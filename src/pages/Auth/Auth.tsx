@@ -13,12 +13,10 @@ import {
 
 import {
   ArrowRight,
-  Database,
   Eye,
   EyeOff,
   LockKeyhole,
   Mail,
-  ShieldCheck,
   UserRound,
 } from "lucide-react";
 
@@ -296,7 +294,12 @@ export default function Auth() {
                 onClick={() => void entrarGoogle()}
                 disabled={enviando || enviandoGoogle}
               >
-                <span className="sp-google-marca" aria-hidden="true">G</span>
+                <svg className="sp-google-marca" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+                  <path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.43h11a9.42 9.42 0 0 1-4.08 6.18v5.14h6.61c3.87-3.56 6.08-8.8 6.08-14.83Z" />
+                  <path fill="#34A853" d="M24 44c5.51 0 10.13-1.83 13.51-4.96l-6.61-5.14C29.07 35.13 26.72 36 24 36c-5.32 0-9.82-3.59-11.43-8.41H5.76v5.29A20 20 0 0 0 24 44Z" />
+                  <path fill="#FBBC05" d="M12.57 27.59a12 12 0 0 1 0-7.18v-5.29H5.76a20 20 0 0 0 0 17.76l6.81-5.29Z" />
+                  <path fill="#EA4335" d="M24 12c3 0 5.69 1.03 7.81 3.05l5.86-5.86A19.24 19.24 0 0 0 24 4 20 20 0 0 0 5.76 15.12l6.81 5.29C14.18 15.59 18.68 12 24 12Z" />
+                </svg>
                 <span>{enviandoGoogle ? "Conectando..." : "Continuar com Google"}</span>
               </button>
 
@@ -442,36 +445,6 @@ export default function Auth() {
             </button>
           </form>
 
-          {modo === "login" && (
-            <div className="sp-seguranca">
-              <div className="sp-seguro">
-                <div className="sp-ico">
-                  <ShieldCheck size={27} strokeWidth={2.1} />
-                </div>
-                <div>
-                  <strong>Seus dados estão protegidos</strong>
-                  <span>
-                    Acesso autenticado e boas práticas de proteção da sua conta.
-                  </span>
-                </div>
-              </div>
-
-              <div className="sp-selos" aria-label="Recursos de segurança">
-                <span>
-                  <LockKeyhole size={18} />
-                  <small>Conexão segura<br />(SSL)</small>
-                </span>
-                <span>
-                  <Database size={18} />
-                  <small>Dados<br />protegidos</small>
-                </span>
-                <span>
-                  <ShieldCheck size={18} />
-                  <small>Privacidade<br />e LGPD</small>
-                </span>
-              </div>
-            </div>
-          )}
 
           <div className="sp-conta">
             {modo === "login" ? (
