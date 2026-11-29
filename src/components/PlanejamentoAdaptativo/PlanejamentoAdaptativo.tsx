@@ -208,10 +208,10 @@ export default function PlanejamentoAdaptativo(props: Props) {
                 <div className="plano-revisao-topo"><div><strong>{r.materia}</strong><span className="plano-assunto">{r.assunto}</span></div>
                   <span className="plano-tag">{info.orientacao.modo}</span></div>
                 <p className="plano-meta">{r.minutos} min · {r.agendada ? nomeDia(r.agendada) : "Sem vaga"}{horarioAtual(r) && ` · ${horarioAtual(r)} sugerido`}</p>
-                <div className="plano-caixa-sugestao" data-orientacao={info.orientacao.modo}>
+                <div className="plano-caixa-sugestao" data-orientacao={info.orientacao.modo} data-rv-nota={info.estado.historico.findLast(h => h.log)?.avaliacao.nota ?? "sem"}>
                   <div className="plano-sugestao-topo"><b>{info.orientacao.modo}</b><span>{r.desempenho === undefined ? "Sem nota medida" : `Último resultado: ${Math.round(r.desempenho)}%`}</span></div>
                   <p className="plano-orientacao">{r.motivo}. {info.orientacao.acao}</p>
-                <small>Ideal {nomeDia(r.ideal)} · prazo {nomeDia(r.limite)} · {r.retencao === undefined ? "Sem estimativa de retenção" :
+                <small>Ideal {nomeDia(r.ideal)} · alocada {r.agendada ? nomeDia(r.agendada) : "Sem vaga"} · prazo {nomeDia(r.limite)} · {r.retencao === undefined ? "Sem estimativa de retenção" :
                   `Retenção estimada ${Math.round(r.retencao * 100)}%`} {info.estado.cartao && `· Dificuldade ${info.estado.cartao.difficulty.toFixed(1)}`}</small>
                 {r.retencao !== undefined && <BarraIndicador valor={Math.round(r.retencao * 100)} rotulo="Retenção estimada" />}
                 </div>

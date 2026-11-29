@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import "./Revisoes.css";
+import "./RevisoesVisual.css";
+import { IconeRevisao, NumeroAnimado } from "./RevisoesVisual";
 
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
@@ -42,6 +44,16 @@ export default function Revisoes() {
   const location = useLocation();
   const revisaoAbertaRef = useRef<string | null>(null);
   const nomesSimulados = useNomesSimuladosDeRevisoes(revisoes);
+  const [filtroVisual, setFiltroVisual] = useState("todos");
+  const [entradaVisual, setEntradaVisual] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntradaVisual(false), 1100);
+    return () => window.clearTimeout(timer);
+  }, []);
+  function filtrarVisual(grupo: string) {
+    setEntradaVisual(false);
+    setFiltroVisual(atual => grupo === "todos" || atual === grupo ? "todos" : grupo);
+  }
   const [revisaoParaVincular, setRevisaoParaVincular] = useState<string | null>(null);
   const [destinoRevisao, setDestinoRevisao] = useState("");
   const destinosRevisao = useMemo(() => materias.flatMap((materia) =>
@@ -336,8 +348,8 @@ export default function Revisoes() {
   };
 
   return (
-    <section className="revisoes-container">
-      <h1 className="revisoes-title">🔁 Revisões</h1>
+    <section className={`revisoes-container revisoes-visual${entradaVisual ? " rv-entrada" : ""}`}>
+      <div className="rv-hero"><span className="rv-tile"><IconeRevisao nome="loop" tamanho={30} /></span><h1 className="revisoes-title">Revisões</h1></div>
       {((import.meta.env.DEV && import.meta.env.VITE_PLANO_ADAPTATIVO === "true") || fsrsCompartilhamentoHabilitado()) &&
         <Suspense fallback={<p role="status">Carregando planejamento…</p>}><PlanejamentoDaConta modo="revisoes" /></Suspense>}
       <p className="revisoes-subtitle">
@@ -385,27 +397,28 @@ export default function Revisoes() {
         A agenda agora conta <strong>um único compromisso por assunto principal</strong>. As aulas continuam no plano; não existe checklist ou agenda paralela.
       </p>
       <div className="revisoes-resumo">
-        <ResumoCard titulo="Atrasadas" valor={atrasadas.length} classe="resumo-atrasado" />
-        <ResumoCard titulo="Hoje" valor={paraHoje.length} classe="resumo-hoje" />
-        <ResumoCard titulo="Futuras" valor={futuras.length} classe="resumo-futuro" />
-        <ResumoCard titulo="Concluídas" valor={revisoesConcluidas.length} classe="resumo-concluido" />
+        <ResumoCard titulo="Atrasadas" valor={atrasadas.length} classe="resumo-atrasado" ativo={filtroVisual === "atrasadas"} onClick={() => filtrarVisual("atrasadas")} />
+        <ResumoCard titulo="Hoje" valor={paraHoje.length} classe="resumo-hoje" ativo={filtroVisual === "hoje"} onClick={() => filtrarVisual("hoje")} />
+        <ResumoCard titulo="Futuras" valor={futuras.length} classe="resumo-futuro" ativo={filtroVisual === "futuras"} onClick={() => filtrarVisual("futuras")} />
+        <ResumoCard titulo="Concluídas" valor={revisoesConcluidas.length} classe="resumo-concluido" ativo={filtroVisual === "concluidas"} onClick={() => filtrarVisual("concluidas")} />
       </div>
 
-      {revisoesPendentes.length === 0 ? (
+      <div className="rv-filtro-todos"><button type="button" aria-pressed={filtroVisual === "todos"} onClick={() => filtrarVisual("todos")}>Mostrar todas</button></div>
+      {revisoesPendentes.length === 0 && filtroVisual !== "concluidas" ? (
         <div className="revisoes-vazio">
           <h2>Nenhuma revisão pendente</h2>
           <p>Revisões de simulados não são adicionadas a esta agenda. Consulte os erros no diagnóstico do simulado e treine com IA se desejar.</p>
         </div>
       ) : (
         <>
-          {atrasadas.length > 0 && (
-            <GrupoRevisoes titulo="🔴 Revisões atrasadas" revisoes={atrasadas} {...propsGrupo} />
+          {(filtroVisual === "todos" || filtroVisual === "atrasadas") && (atrasadas.length > 0 || filtroVisual === "atrasadas") && (
+            <GrupoRevisoes grupo="atrasadas" titulo="Revisões atrasadas" revisoes={atrasadas} {...propsGrupo} />
           )}
-          {paraHoje.length > 0 && (
-            <GrupoRevisoes titulo="🟡 Revisões de hoje" revisoes={paraHoje} {...propsGrupo} />
+          {(filtroVisual === "todos" || filtroVisual === "hoje") && (paraHoje.length > 0 || filtroVisual === "hoje") && (
+            <GrupoRevisoes grupo="hoje" titulo="Revisões de hoje" revisoes={paraHoje} {...propsGrupo} />
           )}
-          {futuras.length > 0 && (
-            <GrupoRevisoes titulo="🟢 Próximas revisões" revisoes={futuras} {...propsGrupo} />
+          {(filtroVisual === "todos" || filtroVisual === "futuras") && (futuras.length > 0 || filtroVisual === "futuras") && (
+            <GrupoRevisoes grupo="futuras" titulo="Próximas revisões" revisoes={futuras} {...propsGrupo} />
           )}
         </>
       )}
@@ -424,9 +437,10 @@ export default function Revisoes() {
           </div>
         </details>
       )}
-      {revisoesConcluidas.length > 0 && (
+      {(filtroVisual === "todos" || filtroVisual === "concluidas") && (revisoesConcluidas.length > 0 || filtroVisual === "concluidas") && (
         <div className="revisoes-grupo">
-          <h2>✅ Histórico de revisões</h2>
+          <h2>Histórico de revisões</h2>
+          {!revisoesConcluidas.length && <p>Nenhuma revisão concluída.</p>}
           <div className="revisoes-lista">
             {revisoesConcluidas.slice(0, 10).map((revisao) => (
               <div key={revisao.id} className="revisao-card revisao-concluida">
@@ -458,18 +472,15 @@ export default function Revisoes() {
   );
 }
 
-type ResumoCardProps = { titulo: string; valor: number; classe: string };
-
-function ResumoCard({ titulo, valor, classe }: ResumoCardProps) {
-  return (
-    <div className={`revisao-resumo-card ${classe}`}>
-      <span>{titulo}</span>
-      <strong>{valor}</strong>
-    </div>
-  );
+type ResumoCardProps = { titulo: string; valor: number; classe: string; ativo: boolean; onClick: () => void };
+function ResumoCard({ titulo, valor, classe, ativo, onClick }: ResumoCardProps) {
+  return <button type="button" className={`revisao-resumo-card ${classe}`} aria-pressed={ativo} onClick={onClick}>
+    <span>{titulo}</span><NumeroAnimado valor={valor} />
+  </button>;
 }
 
 type GrupoRevisoesProps = {
+  grupo: "atrasadas" | "hoje" | "futuras";
   titulo: string;
   revisoes: Revisao[];
   abrirRevisao: (revisao: Revisao) => void;
@@ -484,7 +495,7 @@ type GrupoRevisoesProps = {
 };
 
 function GrupoRevisoes({
-  titulo,
+  grupo, titulo,
   revisoes,
   abrirRevisao,
   abrirQuestoesIA,
@@ -519,8 +530,9 @@ function GrupoRevisoes({
   }
 
   return (
-    <div className="revisoes-grupo">
-      <h2>{titulo}</h2>
+    <div className="revisoes-grupo" data-rv-grupo={grupo}>
+      <h2>{titulo} <small>({revisoes.length})</small></h2>
+      {!revisoes.length && <p>Nenhuma revisão neste filtro.</p>}
       <div className="revisoes-lista">
         {revisoes.map((revisao) => {
           const diferenca = calcularDiasDiferenca(revisao.dataPrevista);
@@ -594,7 +606,7 @@ function GrupoRevisoes({
                       : `Daqui a ${diferenca} dia(s)`}
                 </small>
 
-                <div className={`revisao-orientacao revisao-orientacao-${plano.modo}`}>
+                <div className={`revisao-orientacao revisao-orientacao-${plano.modo}`} data-rv-nota={typeof plano.percentual !== "number" ? "sem" : plano.modo === "teoria_questoes" ? "fraca" : plano.modo === "ciclo_normal" ? "forte" : "media"}>
                   <div className="revisao-orientacao-topo">
                     <strong>{quando} · {plano.titulo}</strong>
                     {typeof plano.percentual === "number" && typeof plano.total === "number" ? (
@@ -630,7 +642,7 @@ function GrupoRevisoes({
                     className="revisao-iniciar"
                     onClick={() => abrirRevisao(revisao)}
                   >
-                    📚 Resolver revisão
+                    <IconeRevisao nome="livro" /> Resolver revisão
                   </button>
                   <button
                     type="button"
@@ -638,7 +650,7 @@ function GrupoRevisoes({
                     onClick={() => abrirQuestoesIA(revisao)}
                     title={`Abrir Questões IA com ${revisao.materia} → ${revisao.assunto} já preenchidos`}
                   >
-                    ✨ Questões IA
+                    <IconeRevisao nome="ia" /> Questões IA
                   </button>
                   <button
                     type="button"
@@ -646,7 +658,7 @@ function GrupoRevisoes({
                     onClick={() => alternarHistorico(revisao.id)}
                     aria-expanded={mostrandoHistorico}
                   >
-                    📋 Histórico
+                    <IconeRevisao nome="historico" /> Histórico
                   </button>
                   <button
                     type="button"
@@ -654,7 +666,7 @@ function GrupoRevisoes({
                     onClick={() => alternarAvaliacao(revisao.id)}
                     aria-expanded={avaliando}
                   >
-                    ✓ Concluir
+                    <IconeRevisao nome="check" /> Concluir
                   </button>
                   <button
                     type="button"
@@ -664,7 +676,7 @@ function GrupoRevisoes({
                     aria-label="Mais opções da revisão"
                     title="Mais opções"
                   >
-                    •••
+                    <IconeRevisao nome="mais" />
                   </button>
                 </div>
 

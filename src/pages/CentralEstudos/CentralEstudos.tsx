@@ -20,6 +20,8 @@ import { planejarRevisaoPendente } from "../../utils/revisaoAdaptativa";
 import { BANCAS_CONCURSO, solicitarBancaNaFinalizacao } from "../../utils/bancasConcurso";
 import "./CentralEstudos.css";
 import "./CentralEstudosModal.css";
+import "../Revisoes/RevisoesVisual.css";
+import { IconeRevisao } from "../Revisoes/RevisoesVisual";
 
 import MateriaisDoAssunto from "../../components/MateriaisDoAssunto/MateriaisDoAssunto";
 import { formatarDataRevisao } from "../../utils/revisoes";
@@ -103,6 +105,15 @@ export default function CentralEstudos() {
       "pausado",
   };
 
+  const sessaoRevisaoVisual = estado.tipo === "revisao" && Boolean(estado.revisaoId);
+  const [modoFocoRevisao, setModoFocoRevisao] = useState(false);
+  useEffect(() => {
+    if (!sessaoRevisaoVisual) setModoFocoRevisao(false);
+    if (!sessaoRevisaoVisual || !modoFocoRevisao) return;
+    const sair = (evento: KeyboardEvent) => { if (evento.key === "Escape") setModoFocoRevisao(false); };
+    window.addEventListener("keydown", sair);
+    return () => window.removeEventListener("keydown", sair);
+  }, [sessaoRevisaoVisual, modoFocoRevisao]);
   const missaoPlanoAtual = useMemo(
     () =>
       estado.missaoId
@@ -1064,11 +1075,11 @@ const [
   }
 
   return (
-    <section className="central-estudos-container">
+    <section className={`central-estudos-container${sessaoRevisaoVisual ? " revisao-sessao-visual" : ""}${sessaoRevisaoVisual && modoFocoRevisao ? " revisao-foco" : ""}`}>
       <div className="central-estudos-cabecalho">
         <div>
           <h1>
-            ⏱ Central de Estudos
+            {sessaoRevisaoVisual ? "Sessão de revisão" : "⏱ Central de Estudos"}
           </h1>
 
           <p>
@@ -1098,7 +1109,7 @@ const [
       <div className="central-estudos-grid">
         <div className="central-estudos-configuracao">
           <h2>
-            Tipo de atividade
+            {sessaoRevisaoVisual ? "Sessão de revisão" : "Tipo de atividade"}
           </h2>
 
           <div className="central-estudos-tipos">
@@ -1125,7 +1136,7 @@ const [
                 )}
               </label>
 
-              <select
+              {sessaoRevisaoVisual ? <div className="rv-identidade">{estado.materia}</div> : <select
                 value={
                   materiaSelecionada?.id ?? ""
                 }
@@ -1161,7 +1172,7 @@ const [
                     </option>
                   )
                 )}
-              </select>
+              </select>}
             </div>
 
             <div className="central-estudos-campo">
@@ -1171,7 +1182,7 @@ const [
                   : "Assunto"}
               </label>
 
-              {assuntoLivre ? (
+              {sessaoRevisaoVisual ? <div className="rv-identidade">{estado.assunto}</div> : assuntoLivre ? (
                 <input
                   value={
                     estado.assunto
@@ -1306,7 +1317,7 @@ const [
                     onClick={() => atualizarDados({ formatoRevisao: "teoria" })}
                     disabled={estado.ativo}
                   >
-                    📖 Teoria
+                    {sessaoRevisaoVisual ? <IconeRevisao nome="livro" /> : "📖"} Teoria
                   </button>
                   <button
                     type="button"
@@ -1314,7 +1325,7 @@ const [
                     onClick={() => atualizarDados({ formatoRevisao: "questoes" })}
                     disabled={estado.ativo}
                   >
-                    📝 Questões
+                    {sessaoRevisaoVisual ? <IconeRevisao nome="questoes" /> : "📝"} Questões
                   </button>
                 </div>
                 <small>
@@ -1533,6 +1544,7 @@ const [
             materiaisDoConteudo={assuntoSelecionado?.materiais}
             pdfDoConteudo={assuntoSelecionado?.pdf}
             onAtalhosCarregados={setAtalhosMateriais}
+            visualRevisao={sessaoRevisaoVisual ? formatoRevisao : undefined}
           />
 
           <div className="central-estudos-acoes">
@@ -1548,7 +1560,7 @@ const [
                   )
                 }
               >
-                🎥 Aula
+                {sessaoRevisaoVisual ? <IconeRevisao nome="aula" /> : "🎥"} Aula
               </button>
             )}
 
@@ -1564,7 +1576,7 @@ const [
                   )
                 }
               >
-                📝 Questões
+                {sessaoRevisaoVisual ? <IconeRevisao nome="questoes" /> : "📝"} Questões
               </button>
             )}
 
@@ -1576,7 +1588,7 @@ const [
                   iniciarSessao
                 }
               >
-                ▶ Iniciar sessão
+                {sessaoRevisaoVisual ? <IconeRevisao nome="play" /> : "▶"} Iniciar sessão
               </button>
             )}
 
@@ -1589,7 +1601,7 @@ const [
                     pausarSessao
                   }
                 >
-                  ⏸ Pausar
+                  {sessaoRevisaoVisual ? <IconeRevisao nome="pausa" /> : "⏸"} Pausar
                 </button>
               )}
 
@@ -1602,7 +1614,7 @@ const [
                     continuarSessao
                   }
                 >
-                  ▶ Continuar
+                  {sessaoRevisaoVisual ? <><IconeRevisao nome="play" /> Retomar</> : "▶ Continuar"}
                 </button>
               )}
 
@@ -1614,10 +1626,11 @@ const [
                   abrirModalFinalizacao
                 }
               >
-                ✓ Finalizar e salvar
+                {sessaoRevisaoVisual ? <><IconeRevisao nome="stop" /> Terminar sessão</> : "✓ Finalizar e salvar"}
               </button>
             )}
 
+            {sessaoRevisaoVisual && <button type="button" className="rv-foco-btn" aria-pressed={modoFocoRevisao} onClick={() => setModoFocoRevisao(v => !v)}><IconeRevisao nome="foco" />{modoFocoRevisao ? "Sair do foco" : "Modo foco"}</button>}
             <button
               type="button"
               className="central-botao-cancelar"
@@ -1625,7 +1638,7 @@ const [
                 cancelarSessao
               }
             >
-              Limpar
+              {sessaoRevisaoVisual ? "Cancelar" : "Limpar"}
             </button>
           </div>
         </div>

@@ -5,6 +5,7 @@ import {
 } from "react";
 
 import "./MateriaisDoAssunto.css";
+import { IconeRevisao } from "../../pages/Revisoes/RevisoesVisual";
 
 import {
   abrirMaterial,
@@ -14,7 +15,7 @@ import {
 import type { MaterialAssunto } from "../../types";
 import { abrirPdfInterno, ehLinkPdf } from "../../services/leitorMaterial";
 import { listarMateriaisDaEstrutura } from "../../utils/materiaisDoConteudo";
-import { separarMateriaisPorUso } from "../../utils/materiaisLinks";
+import { separarMateriaisPorUso, resolverCategoriaLinkMaterial } from "../../utils/materiaisLinks";
 import { agruparMateriaisDaDisciplina, materialPertenceAMateria } from "../../utils/correspondenciaMateriais";
 
 type AtalhosMateriais = {
@@ -33,6 +34,7 @@ type Props = {
   materiaisDoConteudo?: readonly MaterialAssunto[];
   pdfDoConteudo?: string;
   onAtalhosCarregados?: (atalhos: AtalhosMateriais) => void;
+  visualRevisao?: "teoria" | "questoes";
 };
 
 export default function MateriaisDoAssunto({
@@ -46,6 +48,7 @@ export default function MateriaisDoAssunto({
   materiaisDoConteudo,
   pdfDoConteudo,
   onAtalhosCarregados,
+  visualRevisao,
 }: Props) {
   const [
     materiais,
@@ -151,9 +154,9 @@ export default function MateriaisDoAssunto({
   }
 
   const assuntoSelecionado = Boolean(assunto.trim());
-  const materiaisComuns = assuntoSelecionado
-    ? separarMateriaisPorUso(materiais).vinculados
-    : materiais;
+  const materiaisComuns = assuntoSelecionado && visualRevisao
+    ? [...materiais].sort((a, b) => ordemVisualMaterial(a, visualRevisao) - ordemVisualMaterial(b, visualRevisao))
+    : assuntoSelecionado ? separarMateriaisPorUso(materiais).vinculados : materiais;
   const materiaisCurso = assuntoSelecionado
     ? listarMateriaisDaEstrutura({
         materiais: materiaisDoConteudo,
@@ -218,10 +221,8 @@ export default function MateriaisDoAssunto({
                 key={material.id}
                 className="materiais-assunto-card"
               >
-                <div className="materiais-assunto-icone">
-                  {iconeMaterial(
-                    material
-                  )}
+                <div className="materiais-assunto-icone" data-rv-material={visualRevisao ? tipoVisualMaterial(material) : undefined}>
+                  {visualRevisao ? <IconeRevisao nome={tipoVisualMaterial(material)} tamanho={22} /> : iconeMaterial(material)}
                 </div>
 
                 <div className="materiais-assunto-info">
@@ -266,7 +267,7 @@ export default function MateriaisDoAssunto({
           <div className="materiais-assunto-lista">
             {materiaisCurso.map((material) => (
               <article className="materiais-assunto-card" key={material.id}>
-                <div className="materiais-assunto-icone">{material.tipo === "pdf" ? "📕" : "🔗"}</div>
+                <div className="materiais-assunto-icone" data-rv-material={visualRevisao ? (material.tipo === "pdf" ? "pdf" : "link") : undefined}>{visualRevisao ? <IconeRevisao nome={material.tipo === "pdf" ? "pdf" : "link"} tamanho={22} /> : material.tipo === "pdf" ? "📕" : "🔗"}</div>
                 <div className="materiais-assunto-info">
                   <strong>{material.nome}</strong>
                   <span>Material já associado ao conteúdo do curso</span>
@@ -330,4 +331,16 @@ function iconeMaterial(
   }
 
   return "📄";
+}
+
+function tipoVisualMaterial(material: MaterialEstudo) {
+  const categoria = resolverCategoriaLinkMaterial({ tipo: material.tipo, nome: material.nome, categoria: material.categoriaLink });
+  if (categoria === "aula" || categoria === "questoes") return categoria;
+  if (material.mimeType?.includes("pdf") || (material.url && ehLinkPdf(material.url))) return "pdf" as const;
+  if (material.mimeType?.includes("image")) return "foto" as const;
+  return material.tipo === "link" ? "link" as const : "texto" as const;
+}
+function ordemVisualMaterial(material: MaterialEstudo, formato: "teoria" | "questoes") {
+  const ordem = formato === "teoria" ? ["aula", "pdf", "foto", "texto", "link", "questoes"] : ["questoes", "aula", "pdf", "foto", "texto", "link"];
+  return ordem.indexOf(tipoVisualMaterial(material));
 }
