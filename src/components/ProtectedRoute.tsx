@@ -1,3 +1,4 @@
+import TelaCarregamento from "./TelaCarregamento";
 import type {
   ReactNode,
 } from "react";
@@ -26,9 +27,7 @@ export default function ProtectedRoute({
 
   if (carregando) {
     return (
-      <div className="auth-carregando">
-        Verificando sua conta...
-      </div>
+      <TelaCarregamento mensagem="Verificando sua conta..." />
     );
   }
 

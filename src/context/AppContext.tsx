@@ -1,3 +1,4 @@
+import TelaCarregamento from "../components/TelaCarregamento";
 /* Contexto exporta Provider e hook intencionalmente no mesmo módulo. */
 /* oxlint-disable react/only-export-components */
 import {
@@ -2773,7 +2774,7 @@ function EstadoDaConta({
         importarProgressoMateria,
       }}
     >
-      {statusNuvem === "carregando" ? <div role="status">Carregando seus dados...</div> : <ArmazenamentoConta>{children}</ArmazenamentoConta>}
+      {statusNuvem === "carregando" ? <TelaCarregamento mensagem="Carregando seus dados..." /> : <ArmazenamentoConta>{children}</ArmazenamentoConta>}
     </AppContext.Provider>
   );
 }

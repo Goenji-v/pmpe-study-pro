@@ -13,18 +13,17 @@ import {
 
 import {
   ArrowRight,
-  Database,
   Eye,
   EyeOff,
   LockKeyhole,
   Mail,
-  ShieldCheck,
   UserRound,
 } from "lucide-react";
 
-import "./Auth.css";
+import LoginMoldura from "../../components/LoginMoldura";
+import LoginCartao from "../../components/LoginCartao";
+import TelaCarregamento from "../../components/TelaCarregamento";
 import { PARCERIAS_VISIVEIS } from "../../config/recursos";
-import AuthHero from "./AuthHero";
 import {
   limparTentativasLogin,
   obterSegundosBloqueioLogin,
@@ -84,6 +83,8 @@ export default function Auth() {
   const [enviandoGoogle, setEnviandoGoogle] = useState(false);
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
+
+  if (carregando) return <TelaCarregamento mensagem="Verificando sua conta..." />;
 
   if (!carregando && usuario) {
     return (
@@ -257,13 +258,10 @@ export default function Auth() {
   }
 
   return (
-    <main className="auth-pagina">
-      <AuthHero />
-
-      <section className="auth-formulario-area">
-        <div className="auth-formulario-card">
-          <div className="auth-formulario-topo">
-            <span>
+    <LoginMoldura>
+      <LoginCartao>
+          <div className="sp-topo">
+            <span className="sp-eyebrow">
               {modo === "login"
                 ? "ACESSAR CONTA"
                 : modo === "cadastro"
@@ -271,15 +269,15 @@ export default function Auth() {
                   : "RECUPERAR ACESSO"}
             </span>
 
-            <h2>
+            <h1>
               {modo === "login"
                 ? "Entrar"
                 : modo === "cadastro"
                   ? "Cadastro"
                   : "Recuperar senha"}
-            </h2>
+            </h1>
 
-            <p>
+            <p className="sp-login__sub">
               {modo === "login"
                 ? "Use seu e-mail e senha para continuar."
                 : modo === "cadastro"
@@ -289,33 +287,34 @@ export default function Auth() {
           </div>
 
           {modo !== "recuperar" && (
-            <div className="auth-social">
+            <div className="sp-social">
               <button
                 type="button"
-                className="auth-google"
+                className="sp-google"
                 onClick={() => void entrarGoogle()}
                 disabled={enviando || enviandoGoogle}
               >
-                <span className="auth-google-icone" aria-hidden="true">G</span>
+                <svg className="sp-google-marca" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+                  <path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.43h11a9.42 9.42 0 0 1-4.08 6.18v5.14h6.61c3.87-3.56 6.08-8.8 6.08-14.83Z" />
+                  <path fill="#34A853" d="M24 44c5.51 0 10.13-1.83 13.51-4.96l-6.61-5.14C29.07 35.13 26.72 36 24 36c-5.32 0-9.82-3.59-11.43-8.41H5.76v5.29A20 20 0 0 0 24 44Z" />
+                  <path fill="#FBBC05" d="M12.57 27.59a12 12 0 0 1 0-7.18v-5.29H5.76a20 20 0 0 0 0 17.76l6.81-5.29Z" />
+                  <path fill="#EA4335" d="M24 12c3 0 5.69 1.03 7.81 3.05l5.86-5.86A19.24 19.24 0 0 0 24 4 20 20 0 0 0 5.76 15.12l6.81 5.29C14.18 15.59 18.68 12 24 12Z" />
+                </svg>
                 <span>{enviandoGoogle ? "Conectando..." : "Continuar com Google"}</span>
               </button>
 
-              <div className="auth-divisor" aria-hidden="true">
-                <span />
-                <small>ou</small>
-                <span />
-              </div>
+              <div className="sp-ou" aria-hidden="true">ou</div>
             </div>
           )}
 
-          <form onSubmit={enviar} className="auth-formulario">
+          <form onSubmit={enviar} className="sp-form">
             {modo === "cadastro" && (
-              <div className="auth-campo">
+              <div className="sp-campo">
                 <label htmlFor="auth-nome">
                   <span>Nome</span>
                 </label>
-                <div className="auth-input-com-icone">
-                  <UserRound size={19} aria-hidden="true" />
+                <div className="sp-input">
+                  <span className="sp-ico"><UserRound size={19} aria-hidden="true" /></span>
                   <input
                     id="auth-nome"
                     type="text"
@@ -328,12 +327,12 @@ export default function Auth() {
               </div>
             )}
 
-            <div className="auth-campo">
+            <div className="sp-campo">
               <label htmlFor="auth-email">
                 <span>E-mail</span>
               </label>
-              <div className="auth-input-com-icone">
-                <Mail size={19} aria-hidden="true" />
+              <div className="sp-input">
+                <span className="sp-ico"><Mail size={19} aria-hidden="true" /></span>
                 <input
                   id="auth-email"
                   type="email"
@@ -346,12 +345,12 @@ export default function Auth() {
             </div>
 
             {modo !== "recuperar" && (
-              <div className="auth-campo">
+              <div className="sp-campo">
                 <label htmlFor="auth-senha">
                   <span>Senha</span>
                 </label>
-                <div className="auth-input-com-icone auth-input-senha">
-                  <LockKeyhole size={19} aria-hidden="true" />
+                <div className="sp-input sp-input-senha">
+                  <span className="sp-ico"><LockKeyhole size={19} aria-hidden="true" /></span>
                   <input
                     id="auth-senha"
                     type={mostrarSenha ? "text" : "password"}
@@ -363,6 +362,7 @@ export default function Auth() {
                   />
                   <button
                     type="button"
+                    className="sp-olho"
                     onClick={() => setMostrarSenha((valor) => !valor)}
                     aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
                     title={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
@@ -374,12 +374,12 @@ export default function Auth() {
             )}
 
             {modo === "cadastro" && (
-              <div className="auth-campo">
+              <div className="sp-campo">
                 <label htmlFor="auth-confirmar-senha">
                   <span>Confirmar senha</span>
                 </label>
-                <div className="auth-input-com-icone auth-input-senha">
-                  <LockKeyhole size={19} aria-hidden="true" />
+                <div className="sp-input sp-input-senha">
+                  <span className="sp-ico"><LockKeyhole size={19} aria-hidden="true" /></span>
                   <input
                     id="auth-confirmar-senha"
                     type={mostrarConfirmarSenha ? "text" : "password"}
@@ -391,6 +391,7 @@ export default function Auth() {
                   />
                   <button
                     type="button"
+                    className="sp-olho"
                     onClick={() => setMostrarConfirmarSenha((valor) => !valor)}
                     aria-label={mostrarConfirmarSenha ? "Ocultar confirmação da senha" : "Mostrar confirmação da senha"}
                     title={mostrarConfirmarSenha ? "Ocultar senha" : "Mostrar senha"}
@@ -402,8 +403,8 @@ export default function Auth() {
             )}
 
             {modo === "login" && (
-              <div className="auth-acoes-login">
-                <label className="auth-lembrar">
+              <div className="sp-lembra">
+                <label className="sp-lembrar">
                   <input
                     type="checkbox"
                     checked={lembrar}
@@ -415,7 +416,7 @@ export default function Auth() {
 
                 <button
                   type="button"
-                  className="auth-esqueceu"
+                  className="sp-link"
                   onClick={() => trocarModo("recuperar")}
                 >
                   Esqueci minha senha?
@@ -423,17 +424,17 @@ export default function Auth() {
               </div>
             )}
 
-            {erro && <div className="auth-erro">{erro}</div>}
-            {mensagem && <div className="auth-sucesso">{mensagem}</div>}
+            {erro && <div className="sp-erro" role="alert">{erro}</div>}
+            {mensagem && <div className="sp-sucesso" role="status">{mensagem}</div>}
 
             <button
               type="submit"
               disabled={enviando}
-              className="auth-submit"
+              className="sp-botao"
             >
               <span>
                 {enviando
-                  ? "Aguarde..."
+                  ? modo === "login" ? "Entrando..." : "Aguarde..."
                   : modo === "login"
                     ? "Entrar"
                     : modo === "cadastro"
@@ -444,38 +445,8 @@ export default function Auth() {
             </button>
           </form>
 
-          {modo === "login" && (
-            <div className="auth-seguranca">
-              <div className="auth-seguranca-destaque">
-                <div className="auth-seguranca-icone">
-                  <ShieldCheck size={27} strokeWidth={2.1} />
-                </div>
-                <div>
-                  <strong>Seus dados estão protegidos</strong>
-                  <span>
-                    Acesso autenticado e boas práticas de proteção da sua conta.
-                  </span>
-                </div>
-              </div>
 
-              <div className="auth-seguranca-itens" aria-label="Recursos de segurança">
-                <span>
-                  <LockKeyhole size={18} />
-                  <small>Conexão segura<br />(SSL)</small>
-                </span>
-                <span>
-                  <Database size={18} />
-                  <small>Dados<br />protegidos</small>
-                </span>
-                <span>
-                  <ShieldCheck size={18} />
-                  <small>Privacidade<br />e LGPD</small>
-                </span>
-              </div>
-            </div>
-          )}
-
-          <div className="auth-links">
+          <div className="sp-conta">
             {modo === "login" ? (
               <p>
                 Ainda não possui uma conta?{" "}
@@ -489,20 +460,19 @@ export default function Auth() {
               </button>
             )}
 
-            <nav className="auth-legal-links" aria-label="Documentos legais">
+            <nav className="sp-legal" aria-label="Documentos legais">
               <Link to="/termos">Termos de Uso</Link>
               <span aria-hidden="true">•</span>
               <Link to="/privacidade">Política de Privacidade</Link>
             </nav>
 
             {modo === "cadastro" && (
-              <small className="auth-legal-aviso">
+              <small className="sp-legal-aviso">
                 Ao criar sua conta, você declara ter lido os documentos aplicáveis ao uso do Study Pro.
               </small>
             )}
           </div>
-        </div>
-      </section>
-    </main>
+      </LoginCartao>
+    </LoginMoldura>
   );
 }
