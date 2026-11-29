@@ -47,7 +47,7 @@ test("job só marca concluída depois que o lote revisado passa no validador", (
 
 test("revisão abre Questões IA já preenchidas e vinculadas à pendência", () => {
   assert.match(fonteRevisoes, /className="revisao-questoes-ia"/);
-  assert.match(fonteRevisoes, /✨ Questões IA/);
+  assert.match(fonteRevisoes, /<IconeRevisao nome="ia" \/> Questões IA/);
   assert.match(fonteRevisoes, /"pmpe:gerar-ia:modo"/);
   assert.match(fonteRevisoes, /"pmpe:gerar-ia:prefill"/);
   assert.match(fonteRevisoes, /CHAVE_ORIGEM_REVISAO_QUESTOES/);

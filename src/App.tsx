@@ -1,3 +1,4 @@
+import TelaCarregamento from "./components/TelaCarregamento";
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
@@ -10,11 +11,7 @@ const DemoPlanejamento = lazy(() => import("./components/PlanejamentoAdaptativo/
 const Demo = lazy(() => import("./pages/Demo/Demo"));
 
 function CarregandoRota() {
-  return (
-    <div role="status" aria-live="polite">
-      Carregando...
-    </div>
-  );
+  return <TelaCarregamento mensagem="Carregando dados..." />;
 }
 
 export default function App() {

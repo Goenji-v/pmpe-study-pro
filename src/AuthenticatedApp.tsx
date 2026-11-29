@@ -1,3 +1,4 @@
+import TelaCarregamento from "./components/TelaCarregamento";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
@@ -10,11 +11,7 @@ const Convite = lazy(() => import("./pages/Convite/Convite"));
 const PrivateApp = lazy(() => import("./PrivateApp"));
 
 function CarregandoRota() {
-  return (
-    <div role="status" aria-live="polite">
-      Carregando...
-    </div>
-  );
+  return <TelaCarregamento mensagem="Carregando dados..." />;
 }
 
 export default function AuthenticatedApp() {

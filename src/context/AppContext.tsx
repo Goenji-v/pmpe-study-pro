@@ -1,3 +1,4 @@
+import TelaCarregamento from "../components/TelaCarregamento";
 import { CURSO_PORTUGUES_ID, ehConteudoOficialPortugues, ehTrilhaOficialPortugues } from "../data/cursoPortugues";
 import { lazy, Suspense } from "react";
 import { fsrsCompartilhamentoHabilitado } from "../services/inteligenciaRevisao/flagCompartilhamento";
@@ -2748,8 +2749,8 @@ function EstadoDaConta({
         importarProgressoMateria,
       }}
     >
-      {statusNuvem === "carregando" ? <div role="status">Carregando seus dados...</div> : <ArmazenamentoConta>{fsrsCompartilhamentoHabilitado() ?
-        <Suspense fallback={<div role="status">Carregando sincronização de revisões...</div>}>
+      {statusNuvem === "carregando" ? <TelaCarregamento mensagem="Carregando seus dados..." /> : <ArmazenamentoConta>{fsrsCompartilhamentoHabilitado() ?
+        <Suspense fallback={<TelaCarregamento mensagem="Carregando sincronização de revisões..." />}>
           <FsrsSyncProvider>{children}</FsrsSyncProvider>
         </Suspense> : children}</ArmazenamentoConta>}
     </AppContext.Provider>
