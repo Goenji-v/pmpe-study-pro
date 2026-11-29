@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import LoginAtmosfera from "./LoginAtmosfera";
 
 /** Arte e marca independentes, sem interferir no formulário de autenticação. */
 export default function LoginMoldura({ children }: { children: ReactNode }) {
@@ -18,6 +19,7 @@ export default function LoginMoldura({ children }: { children: ReactNode }) {
         </div>
       </section>
       <section className="sp-login__painel">{children}</section>
+      <LoginAtmosfera />
     </main>
   );
 }
