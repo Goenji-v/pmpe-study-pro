@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import "../estilos/telas-study-pro.css";
 
 const Icone = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>

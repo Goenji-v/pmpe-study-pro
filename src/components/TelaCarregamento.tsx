@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import "../estilos/telas-study-pro.css";
 
 type Props = { mensagem?: string; tela?: boolean };
 const m = (arq: string) => ({ "--m": `url(/assets/${arq})` }) as CSSProperties;
