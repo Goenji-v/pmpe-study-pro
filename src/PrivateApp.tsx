@@ -1,3 +1,4 @@
+import TelaCarregamento from "./components/TelaCarregamento";
 import LeitorMaterial from "./components/LeitorMaterial/LeitorMaterial";
 import RetomarNavegacao from "./components/RetomarNavegacao/RetomarNavegacao";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -92,11 +93,7 @@ const DashboardGamificacaoSpotlight = lazy(
 );
 
 function CarregandoRota() {
-  return (
-    <div role="status" aria-live="polite">
-      Carregando...
-    </div>
-  );
+  return <TelaCarregamento mensagem="Carregando dados..." tela={false} />;
 }
 
 function ConteudoPrivado() {

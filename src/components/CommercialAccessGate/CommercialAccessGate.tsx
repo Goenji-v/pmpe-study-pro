@@ -1,3 +1,4 @@
+import TelaCarregamento from "../TelaCarregamento";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useContextoComercial } from "../../hooks/useContextoComercial";
@@ -7,7 +8,7 @@ import "./CommercialAccessGate.css";
 export default function CommercialAccessGate({ children }: { children: ReactNode }) {
   const { contexto, carregando, erro } = useContextoComercial();
   const location = useLocation();
-  if (carregando) return <div className="licenca-estado">Verificando seu acesso...</div>;
+  if (carregando) return <TelaCarregamento mensagem="Verificando seu acesso..." />;
   if (erro) return <div className="licenca-estado licenca-erro"><strong>Não foi possível validar o acesso.</strong><span>{erro}</span></div>;
   if (contexto && !contexto.acessoPermitido) {
     if (PARCERIAS_VISIVEIS && location.pathname === "/meu-acesso") return children;

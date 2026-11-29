@@ -13,6 +13,7 @@ import {
 import { deveAdiarAtualizacaoAutomatica } from "./utils/atualizacaoSegura";
 
 import "./global.css";
+import "./estilos/telas-study-pro.css";
 
 declare const __APP_VERSION__: string;
 

@@ -17,9 +17,51 @@
     <meta name="google" content="notranslate" />
     <meta http-equiv="Content-Language" content="pt-BR" />
     <title>STUDY PRO</title>
+    <style>
+.sp-load{--sp-bg:#121212;--sp-line:#2e2e2e;--sp-text:#f5f5f4;--sp-sol:#ffc20e;--sp-red:#e11d2e}.sp-load{font-family:Barlow,"Segoe UI",sans-serif;color:var(--sp-text)}.sp-load[hidden]{display:none}
+/* ---------- Carregamento ---------- */
+.sp-load{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(ellipse at 50% 42%,#1d1d1d 0,var(--sp-bg) 60%,#0b0b0b 100%)}
+.sp-load--inline{position:static;min-height:60vh;background:none}
+.sp-logo{display:block;width:min(340px,72vw);height:auto}
+.sp-marca{width:min(360px,74vw);display:grid}
+.sp-marca img{display:block;width:100%;height:auto}
+.sp-brilha{position:relative}
+/* faixa de luz que passa só por cima do desenho da logo */
+.sp-brilha::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,236,170,.95) 50%,transparent 62%);background-size:260% 100%;background-position:160% 0;
+  -webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;animation:sp-passa 3.6s ease-in-out 1s infinite}
+.sp-emblema{animation:sp-cai .8s cubic-bezier(.2,.9,.3,1.2) both,sp-flutua 3.4s ease-in-out .8s infinite,sp-brilho 2.6s ease-in-out .8s infinite}
+.sp-nome{animation:sp-sobe .7s ease .3s both}
+.sp-nome::after{animation-delay:1.35s}
+.sp-load__status{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:500;animation:sp-sobe .6s ease .7s both}
+.sp-bolinha{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,194,14,.22);border-top-color:var(--sp-sol);animation:sp-gira .8s linear infinite;flex:none}
+.sp-load__barra{width:200px;height:3px;border-radius:3px;background:var(--sp-line);overflow:hidden}
+.sp-load__barra i{display:block;width:38%;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--sp-red),var(--sp-sol));animation:sp-corre 1.4s ease-in-out infinite}
+@keyframes sp-cai{from{opacity:0;transform:translateY(-26px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes sp-sobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes sp-flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes sp-brilho{0%,100%{filter:drop-shadow(0 0 8px rgba(225,29,46,.35))}50%{filter:drop-shadow(0 0 26px rgba(255,194,14,.5))}}
+@keyframes sp-passa{0%{background-position:160% 0}55%,100%{background-position:-60% 0}}
+@keyframes sp-gira{to{transform:rotate(360deg)}}
+@keyframes sp-corre{0%{transform:translateX(-110%)}100%{transform:translateX(270%)}}
+.sp-sai{animation:sp-some .45s ease forwards}
+.sp-entra{animation:sp-aparece .6s ease both}
+@keyframes sp-some{to{opacity:0;visibility:hidden}}
+@keyframes sp-aparece{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sp-emblema,.sp-nome,.sp-load__status,.sp-brilha::after,.sp-bolinha,.sp-load__barra i,.sp-entra{animation:none}.sp-brilha::after{display:none}.sp-load__barra i{width:100%;opacity:.6}.sp-sai{animation:none;opacity:0;visibility:hidden}}
+
+</style>
   </head>
   <body class="notranslate">
-    <div id="root"></div>
+    <div id="root">
+<div class="sp-load" role="status" aria-live="polite">
+  <div class="sp-marca">
+    <div class="sp-brilha sp-emblema" style="--m:url(/assets/logo-emblema.webp)"><img src="/assets/logo-emblema.webp" alt="Study Pro" width="360" height="172"></div>
+    <div class="sp-brilha sp-nome" style="--m:url(/assets/logo-nome.webp)"><img src="/assets/logo-nome.webp" alt="" width="360" height="52"></div>
+  </div>
+  <div class="sp-load__status"><span class="sp-bolinha" aria-hidden="true"></span><span>Carregando dados...</span></div>
+  <div class="sp-load__barra" aria-hidden="true"><i></i></div>
+</div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
