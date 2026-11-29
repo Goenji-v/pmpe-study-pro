@@ -4,7 +4,7 @@ import { Volume2, VolumeX } from "lucide-react";
 type Som = { contexto: AudioContext; fonte: AudioBufferSourceNode; volume: GainNode };
 const DURACAO = 32;
 const TAXA = 22050;
-const VOLUME = 0.40;
+const VOLUME = 0.70;
 
 /** Trilha original procedural: vento filtrado, acordes suaves e notas espaçadas.
  * Nenhum arquivo externo; reprodução automática quando o navegador permitir. */
