@@ -244,3 +244,6 @@
 .sp-load__barra--progresso i{animation:none;transform:none;transition:width 100ms linear;opacity:1;background:linear-gradient(90deg,var(--sp-red),var(--sp-sol))}
 .sp-load__progresso small{color:var(--sp-muted);font-size:12px;text-align:center}
 @media(prefers-reduced-motion:reduce){.sp-load__barra--progresso i{transition:none;opacity:1}}
+
+/* Áudio ligado por padrão: somente um controle discreto para silenciar. */
+.sp-login .sp-atmosfera__botao{width:42px;height:42px;padding:0;justify-content:center;gap:0}

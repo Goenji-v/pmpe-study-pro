@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 type Som = { contexto: AudioContext; fonte: AudioBufferSourceNode; volume: GainNode };
 const DURACAO = 32;
 const TAXA = 22050;
-const VOLUME = 0.15;
+const VOLUME = 0.25;
 
 /** Trilha original procedural: vento filtrado, acordes suaves e notas espaçadas.
- * Nenhum arquivo externo, reprodução apenas por ação explícita. */
+ * Nenhum arquivo externo; reprodução automática quando o navegador permitir. */
 function criarTrilha(contexto: AudioContext): AudioBuffer {
   const buffer = contexto.createBuffer(1, DURACAO * TAXA, TAXA);
   const dados = buffer.getChannelData(0);
@@ -52,87 +52,104 @@ function encerrar(som: Som, suave: boolean) {
 }
 
 export default function LoginAtmosfera() {
-  const somRef = useRef<Som | null>(null);
-  const [ativo, setAtivo] = useState(false);
-  const [falhou, setFalhou] = useState(false);
+  const [habilitado, setHabilitado] = useState(true);
 
   useEffect(() => {
-    const parar = () => {
-      const som = somRef.current;
-      somRef.current = null;
-      if (som) encerrar(som, false);
-    };
-    const aoOcultar = () => {
-      if (document.visibilityState === "hidden") {
-        parar();
-        setAtivo(false);
-      }
-    };
-    document.addEventListener("visibilitychange", aoOcultar);
-    window.addEventListener("pagehide", parar);
-    return () => {
-      document.removeEventListener("visibilitychange", aoOcultar);
-      window.removeEventListener("pagehide", parar);
-      const som = somRef.current;
-      somRef.current = null;
-      if (som) encerrar(som, true);
-    };
-  }, []);
+    if (!habilitado) return;
+    let encerrado = false;
+    let contexto: AudioContext | null = null;
+    let som: Som | null = null;
 
-  async function alternar() {
-    setFalhou(false);
-    if (somRef.current) {
-      const som = somRef.current;
-      somRef.current = null;
-      encerrar(som, true);
-      setAtivo(false);
-      return;
-    }
-    let contexto: AudioContext | undefined;
-    try {
-      contexto = new AudioContext();
-      const fonte = contexto.createBufferSource();
-      const volume = contexto.createGain();
-      volume.gain.value = 0;
-      const filtro = contexto.createBiquadFilter();
-      filtro.type = "lowpass";
-      filtro.frequency.value = 1800;
-      fonte.connect(filtro);
-      filtro.connect(volume);
-      volume.connect(contexto.destination);
-      const som = { contexto, fonte, volume };
-      somRef.current = som;
-      // O resume ocorre diretamente no clique, respeitando as regras de autoplay.
-      const retomada = contexto.resume();
-      fonte.buffer = criarTrilha(contexto);
-      fonte.loop = true;
-      await retomada;
-      if (somRef.current !== som) return;
-      volume.gain.linearRampToValueAtTime(VOLUME, contexto.currentTime + 1.2);
-      fonte.start();
-      setAtivo(true);
-    } catch {
-      if (contexto && contexto.state !== "closed") void contexto.close().catch(() => undefined);
-      if (somRef.current?.contexto === contexto) {
-        somRef.current = null;
-        setAtivo(false);
-        setFalhou(true);
-      } else if (!somRef.current) {
-        setAtivo(false);
-        setFalhou(true);
+    function iniciarSeDisponivel() {
+      if (encerrado || !contexto || contexto.state !== "running" || som ||
+          document.visibilityState === "hidden") return;
+      try {
+        const fonte = contexto.createBufferSource();
+        const volume = contexto.createGain();
+        const filtro = contexto.createBiquadFilter();
+        filtro.type = "lowpass";
+        filtro.frequency.value = 1800;
+        volume.gain.value = 0;
+        fonte.buffer = criarTrilha(contexto);
+        fonte.loop = true;
+        fonte.connect(filtro);
+        filtro.connect(volume);
+        volume.connect(contexto.destination);
+        volume.gain.linearRampToValueAtTime(VOLUME, contexto.currentTime + 0.8);
+        fonte.start();
+        som = { contexto, fonte, volume };
+      } catch {
+        parar(false);
       }
     }
-  }
+
+    function tentarReproduzir() {
+      if (encerrado || document.visibilityState === "hidden" || som) return;
+      try {
+        if (!contexto || contexto.state === "closed") {
+          contexto = new AudioContext();
+          contexto.addEventListener("statechange", iniciarSeDisponivel);
+        }
+        if (contexto.state === "running") iniciarSeDisponivel();
+        else {
+          // Retentar dentro de um gesto real desbloqueia o áudio quando
+          // a política de autoplay impede a tentativa inicial.
+          void contexto.resume().then(iniciarSeDisponivel).catch(() => undefined);
+        }
+      } catch {
+        // Áudio é opcional: nunca interromper o formulário.
+        parar(false);
+      }
+    }
+
+    function parar(suave: boolean) {
+      const anterior = contexto;
+      const trilha = som;
+      contexto = null;
+      som = null;
+      if (!anterior) return;
+      anterior.removeEventListener("statechange", iniciarSeDisponivel);
+      if (trilha) encerrar(trilha, suave);
+      else if (anterior.state !== "closed") void anterior.close().catch(() => undefined);
+    }
+
+    const aoInteragir = (evento: Event) => {
+      if (!evento.isTrusted) return;
+      if (evento.target instanceof Element && evento.target.closest(".sp-atmosfera")) return;
+      tentarReproduzir();
+    };
+    const aoVisibilidade = () => {
+      if (document.visibilityState === "hidden") parar(false);
+      else tentarReproduzir();
+    };
+    const aoSair = () => parar(false);
+    document.addEventListener("pointerup", aoInteragir, true);
+    document.addEventListener("keydown", aoInteragir, true);
+    document.addEventListener("click", aoInteragir, true);
+    document.addEventListener("visibilitychange", aoVisibilidade);
+    window.addEventListener("pagehide", aoSair);
+    window.addEventListener("pageshow", tentarReproduzir);
+    tentarReproduzir();
+    return () => {
+      encerrado = true;
+      document.removeEventListener("pointerup", aoInteragir, true);
+      document.removeEventListener("keydown", aoInteragir, true);
+      document.removeEventListener("click", aoInteragir, true);
+      document.removeEventListener("visibilitychange", aoVisibilidade);
+      window.removeEventListener("pagehide", aoSair);
+      window.removeEventListener("pageshow", tentarReproduzir);
+      parar(true);
+    };
+  }, [habilitado]);
 
   return (
     <div className="sp-atmosfera">
-      <button type="button" className="sp-atmosfera__botao" aria-pressed={ativo}
-        aria-label={ativo ? "Desativar som ambiente" : "Ativar som ambiente"}
-        onClick={() => void alternar()}>
-        {ativo ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
-        <span>{ativo ? "Som ambiente" : "Ativar som"}</span>
+      <button type="button" className="sp-atmosfera__botao" aria-pressed={habilitado}
+        aria-label={habilitado ? "Silenciar som ambiente" : "Reativar som ambiente"}
+        title={habilitado ? "Silenciar som ambiente" : "Reativar som ambiente"}
+        onClick={() => setHabilitado(valor => !valor)}>
+        {habilitado ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
       </button>
-      {falhou && <span className="sp-atmosfera__erro" role="status">Som indisponível. Tente novamente.</span>}
     </div>
   );
 }
