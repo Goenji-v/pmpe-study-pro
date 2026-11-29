@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import LoginAtmosfera from "./LoginAtmosfera";
+import LoginMusicaYoutube from "./LoginMusicaYoutube";
 
 /** Arte e marca independentes, sem interferir no formulário de autenticação. */
 export default function LoginMoldura({ children }: { children: ReactNode }) {
   return (
-    <main className="sp-login sp-entra">
+    <main className="sp-login sp-entra sp-login--youtube">
       <section className="sp-login__foto" aria-hidden="true">
         <div className="sp-login__arte">
           <div className="sp-login__lobo">
@@ -19,7 +19,7 @@ export default function LoginMoldura({ children }: { children: ReactNode }) {
         </div>
       </section>
       <section className="sp-login__painel">{children}</section>
-      <LoginAtmosfera />
+      <LoginMusicaYoutube />
     </main>
   );
 }
