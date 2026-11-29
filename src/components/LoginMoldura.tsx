@@ -9,6 +9,9 @@ export default function LoginMoldura({ children }: { children: ReactNode }) {
           <div className="sp-login__lobo">
             <img className="sp-login__img" src="/assets/login-lobo.webp" alt="" />
           </div>
+          <div className="sp-login__emblema">
+            <img src="/assets/logo-emblema.webp" alt="" />
+          </div>
           <div className="sp-login__marca">
             <img src="/assets/logo-nome.webp" alt="" />
           </div>

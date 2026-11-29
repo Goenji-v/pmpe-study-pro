@@ -144,8 +144,8 @@
 .sp-login .sp-login__img{position:absolute;inset:0 auto auto 0;width:100%;height:auto;object-fit:initial;object-position:initial;mask-image:linear-gradient(180deg,transparent 0%,#000 7%,#000 83%,transparent 100%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 7%,#000 83%,transparent 100%)}
 .sp-login .sp-login__marca{position:relative;width:86%;margin-top:-10%;z-index:1;isolation:isolate;filter:drop-shadow(0 5px 14px #0009)}
 .sp-login .sp-login__marca img{display:block;width:100%;height:auto}
-.sp-login .sp-login__marca::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 39%,#d99416 46%,#fff6cb 50%,#ffc20e 54%,transparent 61%);background-size:300% 100%;background-position:150% 0;mask:url(/assets/logo-nome.webp) center/100% 100% no-repeat;-webkit-mask:url(/assets/logo-nome.webp) center/100% 100% no-repeat;animation:sp-login-raio 3.8s linear infinite;mix-blend-mode:screen}
-@keyframes sp-login-raio{0%{background-position:150% 0}65%,100%{background-position:-50% 0}}
+.sp-login .sp-login__marca::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 39%,#d99416 46%,#fff6cb 50%,#ffc20e 54%,transparent 61%);background-size:300% 100%;background-position:150% 0;mask:url(/assets/logo-nome.webp) center/100% 100% no-repeat;-webkit-mask:url(/assets/logo-nome.webp) center/100% 100% no-repeat;animation:sp-login-raio 10s linear infinite;mix-blend-mode:screen}
+@keyframes sp-login-raio{0%{background-position:150% 0}88%,100%{background-position:-50% 0}}
 .sp-login .sp-login__painel{padding:clamp(14px,3vw,44px) clamp(24px,5vw,90px) clamp(14px,3vw,44px) 12px;background:linear-gradient(90deg,#12121200,#121212 25%);min-width:0}
 .sp-login .sp-card{max-width:440px;padding:clamp(22px,2.3vw,34px);gap:18px;background:linear-gradient(155deg,#1b1b1bd9,#151515e6);border:1px solid #333;box-shadow:0 16px 70px #0003}
 .sp-login .sp-topo h1{font-size:clamp(30px,3vw,40px)}
@@ -173,3 +173,58 @@
   .sp-login .sp-card{padding:22px;gap:14px}
 }
 @media(prefers-reduced-motion:reduce){.sp-login .sp-login__marca::after{animation:none;display:none}}
+
+/* Refinamento exclusivo do login: continuidade da floresta, emblema e brilho lento. */
+.sp-login{position:relative;isolation:isolate;background:#121212}
+.sp-login::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(90deg,#121212 0%,rgba(18,18,18,.94) 28%,rgba(18,18,18,.56) 66%,rgba(18,18,18,.70) 100%),
+    linear-gradient(180deg,rgba(18,18,18,.20),rgba(18,18,18,.50)),
+    url("/assets/login-lobo.webp") right 17% / cover no-repeat;
+  opacity:.88;
+}
+/* A lateral da mesma fotografia continua a floresta atrás do formulário,
+   sem repetir o rosto ou o letreiro do lobo. */
+.sp-login .sp-login__painel{position:relative;isolation:isolate;background:transparent}
+.sp-login .sp-login__painel::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(18,18,18,.10),rgba(18,18,18,.52) 35%,rgba(18,18,18,.67)),
+    linear-gradient(180deg,rgba(18,18,18,.12),rgba(18,18,18,.48)),
+    url("/assets/login-lobo.webp") right top / 330% auto no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 23%);
+  opacity:.86;
+}
+.sp-login .sp-login__foto{background:transparent}
+.sp-login .sp-login__lobo{
+  mask-image:linear-gradient(90deg,transparent 0%,#000 9%,#000 76%,transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 9%,#000 76%,transparent 100%);
+}
+.sp-login .sp-login__img{
+  mask-image:linear-gradient(180deg,transparent 0%,#000 7%,#000 52%,transparent 59%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 7%,#000 52%,transparent 59%);
+}
+.sp-login .sp-login__emblema{
+  position:absolute;left:50%;bottom:16.5%;transform:translateX(-50%);
+  width:20%;max-width:176px;z-index:2;opacity:.76;
+  filter:brightness(.82) saturate(.75) drop-shadow(0 4px 12px #0008);
+  pointer-events:none;
+}
+.sp-login .sp-login__emblema img{display:block;width:100%;height:auto}
+.sp-login .sp-card{background:linear-gradient(155deg,rgba(27,27,27,.91),rgba(18,18,18,.94));backdrop-filter:blur(8px)}
+.sp-login .sp-login__arte,.sp-login .sp-card{transition:transform .4s cubic-bezier(.2,.75,.2,1),filter .4s ease,box-shadow .4s ease}
+@media(hover:hover) and (pointer:fine){
+  .sp-login .sp-login__arte:hover{transform:translateY(-6px) scale(1.008);filter:drop-shadow(0 12px 18px #0003)}
+  .sp-login .sp-card:hover{transform:translateY(-5px);box-shadow:0 22px 65px #0006}
+}
+@media(max-width:860px){
+  .sp-login::before{background-position:center,center,right top;opacity:.65}
+  .sp-login .sp-login__painel::before{background-size:auto,auto,cover;opacity:.35;mask-image:linear-gradient(180deg,transparent,#000 35%)}
+  .sp-login .sp-login__emblema{width:20%;bottom:17%}
+}
+@media(prefers-reduced-motion:reduce){
+  .sp-login .sp-login__arte,.sp-login .sp-card{transition:none}
+  .sp-login .sp-login__arte:hover,.sp-login .sp-card:hover{transform:none}
+  .sp-login .sp-login__marca::after{animation:none;display:none}
+}
