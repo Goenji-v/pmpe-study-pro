@@ -1,5 +1,6 @@
 import {
   useState,
+  useEffect,
   type FormEvent,
 } from "react";
 
@@ -26,6 +27,7 @@ import TelaCarregamento from "../../components/TelaCarregamento";
 import { PARCERIAS_VISIVEIS } from "../../config/recursos";
 import {
   limparTentativasLogin,
+  falhaCredenciaisLogin,
   obterSegundosBloqueioLogin,
   registrarFalhaLogin,
 } from "../../utils/loginAttemptGuard";
@@ -83,6 +85,14 @@ export default function Auth() {
   const [enviandoGoogle, setEnviandoGoogle] = useState(false);
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
+  const [bloqueio, setBloqueio] = useState(() => obterSegundosBloqueioLogin(window.localStorage));
+
+  const bloqueado = bloqueio > 0;
+  useEffect(() => {
+    if (!bloqueado) return;
+    const timer = window.setInterval(() => setBloqueio(obterSegundosBloqueioLogin(window.localStorage)), 1000);
+    return () => window.clearInterval(timer);
+  }, [bloqueado]);
 
   if (carregando) return <TelaCarregamento mensagem="Verificando sua conta..." />;
 
@@ -120,20 +130,16 @@ export default function Auth() {
 
         const segundosBloqueio = obterSegundosBloqueioLogin(window.localStorage);
         if (segundosBloqueio > 0) {
-          throw new Error(
-            `Muitas tentativas seguidas. Aguarde ${segundosBloqueio}s e tente novamente.`
-          );
+          setBloqueio(segundosBloqueio);
+          return;
         }
 
         try {
           await entrar(email, senha);
           limparTentativasLogin(window.localStorage);
         } catch (erroLogin) {
-          const bloqueioCriado = registrarFalhaLogin(window.localStorage);
-          if (bloqueioCriado > 0) {
-            throw new Error(
-              `Muitas tentativas seguidas. Aguarde ${bloqueioCriado}s e tente novamente.`
-            );
+          if (falhaCredenciaisLogin(erroLogin)) {
+            setBloqueio(registrarFalhaLogin(window.localStorage));
           }
           throw erroLogin;
         }
@@ -424,12 +430,14 @@ export default function Auth() {
               </div>
             )}
 
-            {erro && <div className="sp-erro" role="alert">{erro}</div>}
+            {modo === "login" && bloqueio > 0
+              ? <div className="sp-erro" role="alert">Muitas tentativas seguidas. Aguarde {bloqueio}s. O formulário será liberado automaticamente.</div>
+              : erro && <div className="sp-erro" role="alert">{erro}</div>}
             {mensagem && <div className="sp-sucesso" role="status">{mensagem}</div>}
 
             <button
               type="submit"
-              disabled={enviando}
+              disabled={enviando || (modo === "login" && bloqueio > 0)}
               className="sp-botao"
             >
               <span>
