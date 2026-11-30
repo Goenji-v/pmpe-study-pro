@@ -91,7 +91,7 @@ async function send(d: Device,c: Config,kind: string,id: string,title: string,bo
   if(!endpointAllowed(d.endpoint)||d.subscription.endpoint!==d.endpoint) return false;
   const field = kind==="timer"?"timer_sent":kind==="reviews"?"reviews_sent":"study_sent";
   // Claim before sending: at most one attempt per device and reminder period.
-  let query=db.from(deviceTable).update({[field]:id}).eq("id",d.id).eq("user_id",d.user_id).gt("expires_at",new Date().toISOString()).or(field+".is.null,"+field+".neq."+id);
+  let query=db.from(deviceTable).update({[field]:id}).eq("id",d.id).eq("user_id",d.user_id).eq("session_id",d.session_id).eq("endpoint",d.endpoint).gt("expires_at",new Date().toISOString()).or(field+".is.null,"+field+".neq."+id);
   if(kind==="timer") query=query.eq("timer_id",id).lte("timer_due",new Date().toISOString());
   const claim=await query.select("id");
   if(claim.error||!claim.data?.length) return false;
@@ -104,12 +104,12 @@ async function send(d: Device,c: Config,kind: string,id: string,title: string,bo
 }
 async function dispatch(c: Config) {
   const now=new Date();
-  const {data,error}=await db.from(deviceTable).select("*").gt("expires_at",now.toISOString()).order("checked_at",{ascending:true}).limit(25);
+  const {data,error}=await db.from(deviceTable).select("*").gt("expires_at",now.toISOString()).order("checked_at",{ascending:true}).limit(20);
   if(error) throw new Error("consulta indisponível");
-  let sent=0;
-  for(const d of (data??[]) as Device[]) {
+  const counts=await Promise.all(((data??[]) as Device[]).map(async(d)=>{
+    let sent=0;
     const state=await db.from("configuracoes").select("dados").eq("user_id",d.user_id).maybeSingle();
-    if(state.error) continue;
+    if(state.error || !state.data?.dados?.appState) return 0;
     const routine=daily(state.data?.dados?.appState,d,now);
     if(d.timer_id&&d.timer_due&&d.timer_due<=now.toISOString()&&d.timer_sent!==d.timer_id)
       sent+=Number(await send(d,c,"timer",d.timer_id,"Study Pro · 1 hora de estudo","Seu cronômetro pode continuar ativo. Confira se deseja pausar ou finalizar.","/central-estudos"));
@@ -118,8 +118,9 @@ async function dispatch(c: Config) {
     if(routine.study&&d.study_sent!==routine.day)
       sent+=Number(await send(d,c,"study",routine.day,"Study Pro · Lembrete de estudo","Você ainda não registrou estudo hoje. Que tal uma sessão?","/central-estudos"));
     await db.from(deviceTable).update({checked_at:now.toISOString()}).eq("id",d.id);
-  }
-  return {checked:data?.length??0,sent};
+    return sent;
+  }));
+  return {checked:data?.length??0,sent:counts.reduce((a,b)=>a+b,0)};
 }
 
 Deno.serve(async(req:Request)=>{
@@ -156,7 +157,7 @@ Deno.serve(async(req:Request)=>{
     if(input.action==="timer") {
       const timerId=input.timerId;
       const remaining=Number(input.remaining);
-      if(timerId!==null&&(typeof timerId!=="string"||!/^[\w:-]{1,100}$/.test(timerId))) return response(req,{error:"Sessão inválida"},400);
+      if(timerId!==null&&(typeof timerId!=="string"||!/^[\w:.-]{1,100}$/.test(timerId))) return response(req,{error:"Sessão inválida"},400);
       if(timerId!==null&&(!Number.isFinite(remaining)||remaining<0||remaining>3600)) return response(req,{error:"Tempo inválido"},400);
       const result=await db.from(deviceTable).update({timer_id:timerId,timer_due:timerId===null||input.paused===true?null:new Date(Date.now()+remaining*1000).toISOString()}).eq("id",id).eq("user_id",user.id).eq("session_id",sid).select("id");
       return response(req,{ok:!result.error&&!!result.data?.length},result.error||!result.data?.length?409:200);
