@@ -52,7 +52,10 @@ export default function LembretesEstudo() {
     setPreferencia(ler(prefixo + "preferencia") ?? "pendente");
     setPainel(false);
     const t = window.setTimeout(() => setPronto(true), 1500);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      if (contaAtual.current === prefixo) contaAtual.current = "";
+    };
   }, [prefixo]);
   useEffect(() => {
     const abrir = () => setPainel(true);
