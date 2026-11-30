@@ -1,3 +1,4 @@
+import LembretesEstudo from "./components/LembretesEstudo/LembretesEstudo";
 import TelaCarregamento from "./components/TelaCarregamento";
 import LeitorMaterial from "./components/LeitorMaterial/LeitorMaterial";
 import RetomarNavegacao from "./components/RetomarNavegacao/RetomarNavegacao";
@@ -136,6 +137,7 @@ function ConteudoPrivado() {
           )}
           <DeferredAppExtras />
           <CronometroProvider>
+            <LembretesEstudo />
             <QuestaoIACronometroBridge />
             <CentralRedacaoBridge />
             {PARCERIAS_VISIVEIS && <MentoriaCronometroBridge />}
