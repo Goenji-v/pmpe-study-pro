@@ -1,155 +1,165 @@
-import { useEffect, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Music, Volume2, VolumeX } from "lucide-react";
 
-type Som = { contexto: AudioContext; fonte: AudioBufferSourceNode; volume: GainNode };
-const DURACAO = 32;
-const TAXA = 22050;
 const VOLUME = 0.70;
+const BANCO = "study-pro-trilha-login";
+const LIMITE = 12 * 1024 * 1024;
 
-/** Trilha original procedural: vento filtrado, acordes suaves e notas espaçadas.
- * Nenhum arquivo externo; reprodução automática quando o navegador permitir. */
-function criarTrilha(contexto: AudioContext): AudioBuffer {
-  const buffer = contexto.createBuffer(1, DURACAO * TAXA, TAXA);
-  const dados = buffer.getChannelData(0);
-  const tau = Math.PI * 2;
-  const frequencia = (hz: number) => tau * Math.round(hz * DURACAO) / DURACAO;
-  const graves = [73.416, 110, 146.832, 174.614].map(frequencia);
-  const notas = [293.665, 349.228, 261.626, 220, 293.665, 440, 349.228, 261.626].map(frequencia);
-  let aleatorio = 48171;
-  let vento = 0;
-  for (let i = 0; i < dados.length; i++) {
-    const t = i / TAXA;
-    const fase = tau * t / DURACAO;
-    const pad = 0.24 * Math.sin(graves[0] * t)
-      + 0.12 * Math.sin(graves[1] * t + 0.18 * Math.sin(fase))
-      + 0.08 * Math.sin(graves[2] * t) * (0.6 + 0.4 * Math.cos(fase))
-      + 0.06 * Math.sin(graves[3] * t) * (0.5 - 0.5 * Math.cos(fase));
-    const bloco = Math.min(7, Math.floor(t / 4));
-    const local = t - bloco * 4;
-    const envelope = Math.pow(Math.sin(Math.PI * local / 4), 2) * Math.exp(-0.28 * local);
-    const melodia = 0.09 * envelope * (Math.sin(notas[bloco] * local) + 0.18 * Math.sin(2 * notas[bloco] * local));
-    aleatorio = (Math.imul(aleatorio, 1664525) + 1013904223) >>> 0;
-    vento += 0.032 * ((aleatorio / 4294967296 * 2 - 1) - vento);
-    const borda = Math.min(1, t / 0.5, (DURACAO - t) / 0.5);
-    dados[i] = pad * (0.82 + 0.18 * Math.cos(fase * 2))
-      + melodia + vento * 0.25 * borda * (0.65 + 0.35 * Math.sin(fase * 3));
-  }
-  return buffer;
+function abrirBanco(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const pedido = indexedDB.open(BANCO, 1);
+    pedido.onupgradeneeded = () => pedido.result.createObjectStore("trilha");
+    pedido.onsuccess = () => resolve(pedido.result);
+    pedido.onerror = () => reject(pedido.error);
+    pedido.onblocked = () => reject(new Error("Armazenamento indisponível"));
+  });
 }
 
-function encerrar(som: Som, suave: boolean) {
-  const { contexto, fonte, volume } = som;
-  if (contexto.state === "closed") return;
-  if (!suave || contexto.state !== "running") {
-    void contexto.close().catch(() => undefined);
-    return;
-  }
-  const agora = contexto.currentTime;
-  volume.gain.cancelScheduledValues(agora);
-  volume.gain.setTargetAtTime(0, agora, 0.07);
-  fonte.onended = () => { void contexto.close().catch(() => undefined); };
-  try { fonte.stop(agora + 0.28); } catch { void contexto.close().catch(() => undefined); }
+async function lerTrilha(): Promise<Blob | null> {
+  const db = await abrirBanco();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("trilha", "readonly");
+    const pedido = tx.objectStore("trilha").get("audio");
+    pedido.onsuccess = () => resolve(pedido.result instanceof Blob ? pedido.result : null);
+    pedido.onerror = () => reject(pedido.error);
+    tx.oncomplete = () => db.close();
+    tx.onabort = () => { db.close(); reject(tx.error); };
+  });
 }
 
+async function guardarTrilha(arquivo: Blob): Promise<void> {
+  const db = await abrirBanco();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("trilha", "readwrite");
+    tx.objectStore("trilha").put(arquivo, "audio");
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onabort = () => { db.close(); reject(tx.error); };
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/** Áudio local, sem player externo. A seleção é armazenada somente neste navegador. */
 export default function LoginAtmosfera() {
-  const [habilitado, setHabilitado] = useState(true);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const urlRef = useRef<string | null>(null);
+  const mudoRef = useRef(false);
+  const selecaoRef = useRef(0);
+  const montadoRef = useRef(false);
+  const [temTrilha, setTemTrilha] = useState(false);
+  const [mudo, setMudo] = useState(false);
+  const [aviso, setAviso] = useState("");
+
+  function tentarTocar() {
+    const audio = audioRef.current;
+    if (audio && urlRef.current && !mudoRef.current && document.visibilityState === "visible") {
+      void audio.play().catch(() => undefined);
+    }
+  }
+
+  function carregar(arquivo: Blob) {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = URL.createObjectURL(arquivo);
+    audio.src = urlRef.current;
+    audio.volume = VOLUME;
+    audio.loop = true;
+    audio.muted = mudoRef.current;
+    setTemTrilha(true);
+    tentarTocar();
+  }
 
   useEffect(() => {
-    if (!habilitado) return;
-    let encerrado = false;
-    let contexto: AudioContext | null = null;
-    let som: Som | null = null;
-
-    function iniciarSeDisponivel() {
-      if (encerrado || !contexto || contexto.state !== "running" || som ||
-          document.visibilityState === "hidden") return;
-      try {
-        const fonte = contexto.createBufferSource();
-        const volume = contexto.createGain();
-        const filtro = contexto.createBiquadFilter();
-        filtro.type = "lowpass";
-        filtro.frequency.value = 1800;
-        volume.gain.value = 0;
-        fonte.buffer = criarTrilha(contexto);
-        fonte.loop = true;
-        fonte.connect(filtro);
-        filtro.connect(volume);
-        volume.connect(contexto.destination);
-        volume.gain.linearRampToValueAtTime(VOLUME, contexto.currentTime + 0.8);
-        fonte.start();
-        som = { contexto, fonte, volume };
-      } catch {
-        parar(false);
+    montadoRef.current = true;
+    let cancelado = false;
+    const audio = audioRef.current;
+    const versao = selecaoRef.current;
+    const tocar = () => {
+      if (audio && urlRef.current && !mudoRef.current && document.visibilityState === "visible") {
+        void audio.play().catch(() => undefined);
       }
-    }
-
-    function tentarReproduzir() {
-      if (encerrado || document.visibilityState === "hidden" || som) return;
-      try {
-        if (!contexto || contexto.state === "closed") {
-          contexto = new AudioContext();
-          contexto.addEventListener("statechange", iniciarSeDisponivel);
-        }
-        if (contexto.state === "running") iniciarSeDisponivel();
-        else {
-          // Retentar dentro de um gesto real desbloqueia o áudio quando
-          // a política de autoplay impede a tentativa inicial.
-          void contexto.resume().then(iniciarSeDisponivel).catch(() => undefined);
-        }
-      } catch {
-        // Áudio é opcional: nunca interromper o formulário.
-        parar(false);
-      }
-    }
-
-    function parar(suave: boolean) {
-      const anterior = contexto;
-      const trilha = som;
-      contexto = null;
-      som = null;
-      if (!anterior) return;
-      anterior.removeEventListener("statechange", iniciarSeDisponivel);
-      if (trilha) encerrar(trilha, suave);
-      else if (anterior.state !== "closed") void anterior.close().catch(() => undefined);
-    }
-
-    const aoInteragir = (evento: Event) => {
-      if (!evento.isTrusted) return;
-      if (evento.target instanceof Element && evento.target.closest(".sp-atmosfera")) return;
-      tentarReproduzir();
     };
-    const aoVisibilidade = () => {
-      if (document.visibilityState === "hidden") parar(false);
-      else tentarReproduzir();
+    const interagir = (evento: Event) => {
+      if (evento.isTrusted && !(evento.target instanceof Element && evento.target.closest(".sp-atmosfera"))) tocar();
     };
-    const aoSair = () => parar(false);
-    document.addEventListener("pointerup", aoInteragir, true);
-    document.addEventListener("keydown", aoInteragir, true);
-    document.addEventListener("click", aoInteragir, true);
-    document.addEventListener("visibilitychange", aoVisibilidade);
-    window.addEventListener("pagehide", aoSair);
-    window.addEventListener("pageshow", tentarReproduzir);
-    tentarReproduzir();
+    const visibilidade = () => {
+      if (document.visibilityState === "hidden") audio?.pause();
+      else tocar();
+    };
+    const sair = () => audio?.pause();
+    void lerTrilha().then(arquivo => {
+      if (cancelado || selecaoRef.current !== versao || !arquivo || !audio) return;
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+      urlRef.current = URL.createObjectURL(arquivo);
+      audio.src = urlRef.current;
+      audio.volume = VOLUME;
+      audio.loop = true;
+      audio.muted = mudoRef.current;
+      setTemTrilha(true);
+      tocar();
+    }).catch(() => undefined);
+    document.addEventListener("pointerup", interagir, true);
+    document.addEventListener("keydown", interagir, true);
+    document.addEventListener("click", interagir, true);
+    document.addEventListener("visibilitychange", visibilidade);
+    window.addEventListener("pagehide", sair);
+    window.addEventListener("pageshow", tocar);
     return () => {
-      encerrado = true;
-      document.removeEventListener("pointerup", aoInteragir, true);
-      document.removeEventListener("keydown", aoInteragir, true);
-      document.removeEventListener("click", aoInteragir, true);
-      document.removeEventListener("visibilitychange", aoVisibilidade);
-      window.removeEventListener("pagehide", aoSair);
-      window.removeEventListener("pageshow", tentarReproduzir);
-      parar(true);
+      cancelado = true;
+      montadoRef.current = false;
+      document.removeEventListener("pointerup", interagir, true);
+      document.removeEventListener("keydown", interagir, true);
+      document.removeEventListener("click", interagir, true);
+      document.removeEventListener("visibilitychange", visibilidade);
+      window.removeEventListener("pagehide", sair);
+      window.removeEventListener("pageshow", tocar);
+      if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+      urlRef.current = null;
     };
-  }, [habilitado]);
+  }, []);
 
+  function selecionar(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivo = evento.target.files?.[0];
+    if (!arquivo) return;
+    if (!arquivo.type.startsWith("audio/") && !/\.(mp3|ogg|m4a|wav)$/i.test(arquivo.name)) {
+      setAviso("Selecione um arquivo de áudio.");
+      return;
+    }
+    if (arquivo.size > LIMITE) { setAviso("Selecione um áudio de até 12 MB."); return; }
+    selecaoRef.current += 1;
+    setAviso("");
+    mudoRef.current = false;
+    setMudo(false);
+    carregar(arquivo);
+    void guardarTrilha(arquivo).catch(() => {
+      if (montadoRef.current) setAviso("O som toca nesta sessão; não foi possível guardar o arquivo.");
+    });
+  }
+
+  function alternar() {
+    if (!temTrilha) { inputRef.current?.click(); return; }
+    const audio = audioRef.current;
+    mudoRef.current = !mudoRef.current;
+    setMudo(mudoRef.current);
+    if (audio) {
+      audio.muted = mudoRef.current;
+      if (mudoRef.current) audio.pause();
+      else tentarTocar();
+    }
+  }
+  const rotulo = !temTrilha ? "Selecionar trilha de login (uma vez)" : mudo ? "Reativar som ambiente" : "Silenciar som ambiente";
   return (
     <div className="sp-atmosfera">
-      <button type="button" className="sp-atmosfera__botao" aria-pressed={habilitado}
-        aria-label={habilitado ? "Silenciar som ambiente" : "Reativar som ambiente"}
-        title={habilitado ? "Silenciar som ambiente" : "Reativar som ambiente"}
-        onClick={() => setHabilitado(valor => !valor)}>
-        {habilitado ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
+      <audio ref={audioRef} loop preload="none" onError={() => { if (urlRef.current) { setTemTrilha(false); setAviso("Não foi possível tocar o áudio. Selecione novamente."); } }} />
+      <input ref={inputRef} type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav" hidden onChange={selecionar} />
+      <button type="button" className="sp-atmosfera__botao" aria-label={rotulo} title={rotulo}
+        aria-pressed={temTrilha && !mudo} onClick={alternar}>
+        {!temTrilha ? <Music size={20} aria-hidden="true" /> : mudo ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
       </button>
+      {aviso && <span className="sp-atmosfera__erro" role="status">{aviso}</span>}
     </div>
   );
 }
