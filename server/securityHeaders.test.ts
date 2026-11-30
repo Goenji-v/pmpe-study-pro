@@ -6,6 +6,7 @@ const vercelConfig = JSON.parse(
   readFileSync(new URL("../vercel.json", import.meta.url), "utf8")
 ) as {
   headers?: Array<{
+    source?: string;
     headers?: Array<{ key?: string; value?: string }>;
   }>;
 };
@@ -49,4 +50,15 @@ test("CSP mantém compatibilidade com estilos e recursos gerados no navegador", 
   assert.match(csp, /img-src 'self' data: blob: https:/);
   assert.match(csp, /worker-src 'self' blob:/);
   assert.match(csp, /upgrade-insecure-requests/);
+});
+
+
+test("prévia permite somente o clipe oficial na rota de login", () => {
+  const regras = vercelConfig.headers ?? [];
+  const global = obterCsp();
+  const login = regras.find(regra => regra.source === "/login")?.headers
+    ?.find(cabecalho => cabecalho.key === "Content-Security-Policy")?.value;
+  assert.ok(login);
+  assert.equal(login, global.replace("frame-src 'none';", "frame-src https://www.youtube-nocookie.com/embed/kXYiU_JCYtU;"));
+  assert.equal(regras.filter(regra => regra.headers?.some(cabecalho => cabecalho.key === "Content-Security-Policy")).length, 2);
 });
