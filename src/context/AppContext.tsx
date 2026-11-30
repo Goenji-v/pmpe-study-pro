@@ -2279,10 +2279,15 @@ function EstadoDaConta({
     }
 
     let ultimaAtualizacaoAoRetomar = 0;
+    let consultaAoRetomarEmCurso = false;
 
     function atualizarAoRetomar() {
       if (
         document.visibilityState === "hidden" ||
+        !navegadorEstaOnline() ||
+        !nuvemInicializadaRef.current ||
+        hidratandoRef.current ||
+        consultaAoRetomarEmCurso ||
         conflitoRef.current ||
         obterEstadoPendenteSincronizacao(idDaConta)
       ) {
@@ -2290,17 +2295,13 @@ function EstadoDaConta({
       }
 
       const agora = Date.now();
-      if (
-        agora - ultimaAtualizacaoAoRetomar <
-        5000
-      ) {
-        return;
-      }
+      if (agora - ultimaAtualizacaoAoRetomar < 5000) return;
       ultimaAtualizacaoAoRetomar = agora;
+      consultaAoRetomarEmCurso = true;
 
       void sincronizarAgora().catch(() => {
         // O estado visual da nuvem já registra qualquer falha.
-      });
+      }).finally(() => { consultaAoRetomarEmCurso = false; });
     }
 
     function mudouVisibilidade() {
