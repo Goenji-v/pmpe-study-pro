@@ -19,10 +19,11 @@ function gravar(chave: string, valor: string) {
 function suportado() {
   return typeof Notification !== "undefined" && window.isSecureContext;
 }
-async function entregar(titulo: string, corpo: string, rota: string, tag: string) {
+async function entregar(titulo: string, corpo: string, rota: string, tag: string, permitido: () => boolean) {
   if (!suportado() || Notification.permission !== "granted") return false;
   try {
     const registro = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+    if (!permitido()) return false;
     if (registro?.active) {
       await registro.showNotification(titulo, {
         body: corpo, tag, icon: "/assets/study-pro-favicon-v8.svg", data: { rota },
@@ -55,9 +56,18 @@ export default function LembretesEstudo() {
   }, [prefixo]);
   useEffect(() => {
     const abrir = () => setPainel(true);
+    const atualizarPreferencia = (evento: StorageEvent) => {
+      if (prefixo && evento.key === prefixo + "preferencia") {
+        setPreferencia(evento.newValue ?? "pendente");
+      }
+    };
     window.addEventListener(EVENTO, abrir);
-    return () => window.removeEventListener(EVENTO, abrir);
-  }, []);
+    window.addEventListener("storage", atualizarPreferencia);
+    return () => {
+      window.removeEventListener(EVENTO, abrir);
+      window.removeEventListener("storage", atualizarPreferencia);
+    };
+  }, [prefixo]);
   const escolher = useCallback(async (ativar: boolean) => {
     if (!prefixo) return;
     let valor = "desativado";
@@ -76,11 +86,14 @@ export default function LembretesEstudo() {
     if (!prefixo || contaAtual.current !== prefixo) return;
     const chave = prefixo + tipo;
     const executar = async () => {
-      if (contaAtual.current !== prefixo || ler(chave) === id || ler(prefixo + "preferencia") !== "ativado") return;
-      if (await entregar(titulo, corpo, rota, prefixo + tipo + ":" + id)) gravar(chave, id);
+      const permitido = () => contaAtual.current === prefixo && ler(chave) !== id && ler(prefixo + "preferencia") === "ativado";
+      if (!permitido()) return;
+      if (await entregar(titulo, corpo, rota, prefixo + tipo + ":" + id, permitido)) gravar(chave, id);
     };
-    if (navigator.locks) await navigator.locks.request(chave, executar);
-    else await executar();
+    try {
+      if (navigator.locks) await navigator.locks.request(chave, executar);
+      else await executar();
+    } catch { /* uma falha de entrega não interrompe o estudo */ }
   }, [prefixo]);
   const alerta = chaveAlertaCronometro(sessaoAtiva, segundosDecorridos);
   useEffect(() => {
@@ -90,7 +103,17 @@ export default function LembretesEstudo() {
       gravar(chave, alerta);
       showToast("Seu cronômetro já está há 1 hora em atividade. Confira se ainda está estudando.", "warning");
     }
-    if (preferencia === "ativado") void notificar("cronometro", alerta, "Study Pro · 1 hora de estudo", "Seu cronômetro continua ativo. Confira se deseja pausar ou finalizar.", "/central-estudos");
+    if (preferencia !== "ativado") return;
+    const verificar = () => {
+      if (ler(prefixo + "cronometro") !== alerta) void notificar("cronometro", alerta, "Study Pro · 1 hora de estudo", "Seu cronômetro continua ativo. Confira se deseja pausar ou finalizar.", "/central-estudos");
+    };
+    verificar();
+    const timer = window.setInterval(verificar, 30000);
+    window.addEventListener("focus", verificar);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", verificar);
+    };
   }, [alerta, prefixo, pronto, preferencia, notificar, showToast]);
   useEffect(() => {
     if (!pronto || preferencia !== "ativado" || !prefixo) return;
@@ -109,7 +132,7 @@ export default function LembretesEstudo() {
       document.removeEventListener("visibilitychange", verificar);
     };
   }, [pronto, preferencia, prefixo, revisoes, sessoes, cronometroAtivo, notificar]);
-  if (!prefixo || !pronto || (!painel && (preferencia !== "pendente" || !suportado() || Notification.permission === "denied"))) return null;
+  if (!prefixo || !pronto || (!painel && (preferencia !== "pendente" || (suportado() && Notification.permission === "denied")))) return null;
   return <section className="lembretes-estudo" aria-label="Configurar lembretes de estudo">
     <strong>Lembretes do Study Pro</strong>
     <p>Receba avisos de revisões, rotina de estudo e cronômetro neste dispositivo.</p>
