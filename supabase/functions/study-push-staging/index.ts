@@ -1,6 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.112.4";
 import webpush from "npm:web-push@3.6.7";
-import { timingSafeEqual } from "node:crypto";
 import { Buffer } from "node:buffer";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
@@ -17,7 +16,7 @@ type Device = {
   timer_id: string | null; timer_due: string | null; timer_sent: string | null;
   reviews_sent: string | null; study_sent: string | null;
 };
-type Config = { cron_secret: string; public_key: string | null; private_key: string | null };
+type Config = { public_key: string | null; private_key: string | null };
 
 function headers(req: Request) {
   const origin = req.headers.get("origin") ?? "";
@@ -54,7 +53,7 @@ function sessionId(token: string) {
   } catch { return null; }
 }
 async function config(): Promise<Config> {
-  const { data, error } = await db.from(configTable).select("cron_secret,public_key,private_key").eq("id",true).single();
+  const { data, error } = await db.from(configTable).select("public_key,private_key").eq("id",true).single();
   if(error || !data) throw new Error("configuração indisponível");
   if(!data.public_key || !data.private_key) {
     const keys = webpush.generateVAPIDKeys();
@@ -63,10 +62,6 @@ async function config(): Promise<Config> {
     return config();
   }
   return data;
-}
-function equalSecret(a: string, b: string) {
-  const aa = Buffer.from(a), bb = Buffer.from(b);
-  return aa.length === bb.length && timingSafeEqual(aa,bb);
 }
 function dateParts(date: Date, timezone: string) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(date).map(x=>[x.type,x.value]));
@@ -131,8 +126,10 @@ Deno.serve(async(req:Request)=>{
     if(raw.length>12000) return response(req,{error:"Pedido muito grande"},413);
     const input=JSON.parse(raw);
     if(input.action==="dispatch") {
-      const {data: gate,error: gateError}=await db.from(configTable).select("cron_secret").eq("id",true).single();
-      if(gateError||!gate||!equalSecret(req.headers.get("x-study-cron")??"",gate.cron_secret)) return response(req,{error:"Não autorizado"},401);
+      const nonce=req.headers.get("x-study-cron")??"";
+      if(!/^[a-f0-9-]{72}$/.test(nonce)) return response(req,{error:"Não autorizado"},401);
+      const gate=await db.from(configTable).update({dispatch_nonce:null,dispatch_until:null}).eq("id",true).eq("dispatch_nonce",nonce).gt("dispatch_until",new Date().toISOString()).select("id");
+      if(gate.error||!gate.data?.length) return response(req,{error:"Não autorizado"},401);
       return response(req,await dispatch(await config()));
     }
     const token=(req.headers.get("authorization")??"").replace(/^Bearer /i,"");
