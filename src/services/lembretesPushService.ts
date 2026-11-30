@@ -20,7 +20,7 @@ function idDevice(uid: string) {
 async function invoke(uid: string, body: Record<string,unknown>) {
   const {data} = await supabase.auth.getSession();
   if(data.session?.user.id!==uid) throw new Error("Conta alterada");
-  const result=await supabase.functions.invoke("study-push-staging",{body});
+  const result=await supabase.functions.invoke("study-push-staging",{body,headers:{Authorization:"Bearer "+data.session.access_token}});
   if(result.error || result.data?.ok===false) throw new Error("Web Push indisponível");
   return result.data;
 }
