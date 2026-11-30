@@ -247,6 +247,13 @@ export function AuthProvider({
   }
 
   async function sair() {
+    if (import.meta.env.VITE_STUDY_PUSH === "1" && import.meta.env.VITE_STUDY_PRO_STAGING_GUARD === "1" && sessao?.user.id) {
+      const uid = sessao.user.id;
+      await Promise.race([
+        import("../services/lembretesPushService").then(m => m.desativarPush(uid)).catch(() => undefined),
+        new Promise<void>(resolve => window.setTimeout(resolve, 2500)),
+      ]);
+    }
     const {
       error,
     } =
