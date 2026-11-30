@@ -46,6 +46,7 @@ export default function LembretesEstudo() {
   const [painel, setPainel] = useState(false);
   const [pronto, setPronto] = useState(false);
   const [remoto, setRemoto] = useState(false);
+  const [pushFalhou, setPushFalhou] = useState(false);
   const [timerRemoto, setTimerRemoto] = useState(false);
   const segundosRef = useRef(segundosDecorridos);
   useEffect(() => { segundosRef.current = segundosDecorridos; }, [segundosDecorridos]);
@@ -54,6 +55,7 @@ export default function LembretesEstudo() {
     contaAtual.current = prefixo;
     setPronto(false);
     setRemoto(false);
+    setPushFalhou(false);
     setTimerRemoto(false);
     if (!prefixo) return;
     setPreferencia(ler(prefixo + "preferencia") ?? "pendente");
@@ -69,6 +71,7 @@ export default function LembretesEstudo() {
     const atualizarPreferencia = (evento: StorageEvent) => {
       if (prefixo && evento.key === prefixo + "preferencia") {
         setPreferencia(evento.newValue ?? "pendente");
+        if (evento.newValue !== "ativado") { setRemoto(false); setTimerRemoto(false); }
       }
     };
     window.addEventListener(EVENTO, abrir);
@@ -86,7 +89,10 @@ export default function LembretesEstudo() {
       catch { valor = "desativado"; }
     }
     gravar(prefixo + "preferencia", valor);
-    if (PUSH_PREVIA) gravar(prefixo + "push-consent", valor === "ativado" ? "1" : "0");
+    if (PUSH_PREVIA) {
+      gravar(prefixo + "push-consent", valor === "ativado" ? "1" : "0");
+      setPushFalhou(false);
+    }
     if (PUSH_PREVIA && !ativar && usuario?.id) {
       setRemoto(false);
       setTimerRemoto(false);
@@ -105,7 +111,7 @@ export default function LembretesEstudo() {
     void import("../../services/lembretesPushService").then(m => m.ativarPush(uid)).then(() => {
       if (ativo) setRemoto(true);
     }).catch(() => {
-      if (ativo) { setRemoto(false); showToast("Lembretes locais ativos; envio com site fechado indisponível neste dispositivo.", "info"); }
+      if (ativo) { setRemoto(false); setPushFalhou(true); showToast("Lembretes locais ativos; envio com site fechado indisponível neste dispositivo.", "info"); }
     });
     return () => { ativo = false; };
   }, [pronto, usuario?.id, preferencia, prefixo, showToast]);
@@ -136,6 +142,7 @@ export default function LembretesEstudo() {
       else await executar();
     } catch { /* uma falha de entrega não interrompe o estudo */ }
   }, [prefixo]);
+  const aguardandoPush = PUSH_PREVIA && preferencia === "ativado" && ler(prefixo + "push-consent") === "1" && !remoto && !pushFalhou;
   const alerta = chaveAlertaCronometro(sessaoAtiva, segundosDecorridos);
   useEffect(() => {
     if (!alerta || !prefixo || !pronto) return;
@@ -144,7 +151,7 @@ export default function LembretesEstudo() {
       gravar(chave, alerta);
       showToast("Seu cronômetro já está há 1 hora em atividade. Confira se ainda está estudando.", "warning");
     }
-    if (preferencia !== "ativado" || (remoto && timerRemoto)) return;
+    if (preferencia !== "ativado" || aguardandoPush || (remoto && timerRemoto)) return;
     const verificar = () => {
       if (ler(prefixo + "cronometro") !== alerta) void notificar("cronometro", alerta, "Study Pro · 1 hora de estudo", "Seu cronômetro continua ativo. Confira se deseja pausar ou finalizar.", "/central-estudos");
     };
@@ -155,9 +162,9 @@ export default function LembretesEstudo() {
       window.clearInterval(timer);
       window.removeEventListener("focus", verificar);
     };
-  }, [alerta, prefixo, pronto, preferencia, notificar, showToast, remoto, timerRemoto]);
+  }, [alerta, prefixo, pronto, preferencia, notificar, showToast, remoto, timerRemoto, aguardandoPush]);
   useEffect(() => {
-    if (!pronto || preferencia !== "ativado" || !prefixo || remoto) return;
+    if (!pronto || preferencia !== "ativado" || !prefixo || remoto || aguardandoPush) return;
     const verificar = () => {
       const rotina = lembretesDoDia(revisoes, sessoes, new Date(), cronometroAtivo);
       if (rotina.revisoes > 0) void notificar("revisoes", rotina.dia, "Study Pro · Revisões", "Você tem revisões pendentes. Confira sua agenda.", "/revisoes");
@@ -172,7 +179,7 @@ export default function LembretesEstudo() {
       window.removeEventListener("focus", verificar);
       document.removeEventListener("visibilitychange", verificar);
     };
-  }, [pronto, preferencia, prefixo, revisoes, sessoes, cronometroAtivo, notificar, remoto]);
+  }, [pronto, preferencia, prefixo, revisoes, sessoes, cronometroAtivo, notificar, remoto, aguardandoPush]);
   if (!prefixo || !pronto || (!painel && (preferencia !== "pendente" || (suportado() && Notification.permission === "denied")))) return null;
   return <section className="lembretes-estudo" aria-label="Configurar lembretes de estudo">
     <strong>Lembretes do Study Pro</strong>
