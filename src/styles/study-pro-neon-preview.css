@@ -1,0 +1,212 @@
+/* Study Pro — identidade interna experimental. Remova esta folha e a classe
+   study-pro-neon para voltar ao visual anterior. Temas claros/especiais, login,
+   dados e regras de negócio permanecem intactos. */
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) {
+  --spn-bg:#0b0b0b;
+  --spn-panel:#151515;
+  --spn-soft:#1c1c1c;
+  --spn-line:#383838;
+  --spn-white:#f7f7f7;
+  --spn-muted:#b7b7b7;
+  --spn-gold:#ffc20e;
+  --spn-gold-line:#d5a30f;
+  --spn-gold-glow:0 0 10px #ffc20e30;
+  --spn-white-glow:0 0 8px #ffffff20;
+  --study-page-bg:var(--spn-bg);
+  --study-page-bg-soft:#101010;
+  --study-surface:var(--spn-panel);
+  --study-surface-strong:#181818;
+  --study-surface-soft:#111111;
+  --study-border:var(--spn-line);
+  --study-text:var(--spn-white);
+  --study-text-soft:#dedede;
+  --study-muted:var(--spn-muted);
+  --study-header-bg:#101010;
+  --study-sidebar-bg:#101010;
+  --study-accent:var(--spn-gold);
+  --study-accent-strong:#ffda62;
+  --study-accent-soft:#ffc20e12;
+  --study-accent-border:#ffc20e80;
+  --study-accent-glow:#ffc20e30;
+  --study-skin-surface:#151515;
+  --study-skin-surface-strong:#1c1c1c;
+  --study-skin-border:#383838;
+  --study-skin-shadow:#0005;
+  --premium-shell:var(--spn-bg);
+  --premium-shell-2:#111111;
+  --premium-surface:#151515;
+  --premium-surface-strong:#1c1c1c;
+  --premium-border:#383838;
+  --premium-border-strong:#777;
+  --premium-blue:var(--spn-gold);
+  --premium-blue-strong:#ffc20e;
+  --premium-gold:var(--spn-gold);
+  --premium-text:var(--spn-white);
+  --premium-muted:var(--spn-muted);
+  color-scheme:dark;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) :is(body,.layout.study-pro-neon,.layout.study-pro-neon .content,.layout.study-pro-neon .page) {
+  background:var(--spn-bg) !important;
+  color:var(--spn-white) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.header,.sidebar,.sidebar-logo) {
+  background:#101010 !important;
+  border-color:var(--spn-line) !important;
+  box-shadow:none !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.header-brand-copy strong span,.header-concurso,.sidebar-secao-label,.dashboard-pro-kicker) {
+  color:var(--spn-gold) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.header-concurso,.header-brand-mark-shell) {
+  background:#151515 !important;
+  border-color:#ffc20e55 !important;
+  box-shadow:var(--spn-gold-glow) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-link,.sidebar-grupo-botao) {
+  color:var(--spn-white) !important;
+  background:#161616 !important;
+  border-color:#ffffff30 !important;
+  box-shadow:var(--spn-white-glow) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-link-texto,.sidebar-grupo-identidade,.sidebar-grupo-identidade>span:last-child) {
+  color:inherit !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-link-icone,.sidebar-grupo-icone) {
+  color:var(--spn-white) !important;
+  background:#202020 !important;
+  border-color:#ffffff36 !important;
+  box-shadow:none !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-link-ativo,.sidebar-grupo-ativo>.sidebar-grupo-botao,.sidebar-link:hover,.sidebar-grupo-botao:hover) {
+  color:var(--spn-gold) !important;
+  background:#221d0c !important;
+  border-color:var(--spn-gold-line) !important;
+  box-shadow:inset 2px 0 0 var(--spn-gold),var(--spn-gold-glow) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-link-ativo,.sidebar-grupo-ativo,.sidebar-grupo-aberto) :is(.sidebar-link-icone,.sidebar-grupo-icone) {
+  color:var(--spn-gold) !important;
+  background:#231e10 !important;
+  border-color:#ffc20e60 !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-mobile-toggle,.header-search,.header-notification-button,.user-profile-trigger,.cloud-status,.dashboard-pro-search,.dashboard-pro-date,.dashboard-pro-icon) {
+  background:#191919 !important;
+  color:var(--spn-white) !important;
+  border-color:#ffffff40 !important;
+  box-shadow:var(--spn-white-glow) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.header-search,.header-notification-button,.user-profile-trigger,.cloud-status,.sidebar-mobile-toggle):hover {
+  border-color:var(--spn-gold) !important;
+  box-shadow:var(--spn-gold-glow) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.user-profile-dropdown,.cloud-status-painel,.notificacoes-painel,.ui-card,.dashboard-pro-mission,.dashboard-pro-session,.dashboard-pro-stat-art,.dashboard-pro-panel,.dashboard-pro-weekly,.dashboard-geral-donut-card,.dashboard-pro-footer-grid>article,.dashboard-pro-review-counts>div,.dashboard-pro-review-list>div,.plano-conteudo-dia,.plano-resumo-semana,.plano-missao-card,.plano-edital-hero,.plano-edital-missoes-detalhadas article,.central-estudos-configuracao,.central-estudos-cronometro,.central-estudos-resumo,.central-livre-card,.conteudos-painel-form,.conteudos-materia-card,.revisoes-grupo,.revisao-card,.revisao-resumo-card,.revisoes-toolbar,.revisoes-vazio,.cq-secao,.cq-painel,.cq-resumo-card,.cq-assunto-card,.simulados-card,.materiais-cadastro,.materiais-biblioteca,.calendario-painel,.calendario-detalhes,.calendario-resumo-card,.calendario-mini-resumo,.inteligencia-painel,.coach-painel,.ri-painel,.configuracoes-card,.configuracoes-nav,.configuracoes-area-cabecalho,.backup-card,.admin-painel,.ranking-regras,.conquistas-hero,.perfil-secao,.perfil-estatisticas article,.revisao-caderno-diagnostico,.revisao-caderno-proximos-passos) {
+  background:var(--spn-panel) !important;
+  border-color:var(--spn-line) !important;
+  box-shadow:0 10px 24px #0004 !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-mission,.dashboard-pro-session) {
+  background:linear-gradient(145deg,#1b1b1b,#121212) !important;
+  border-color:#ffc20e48 !important;
+  box-shadow:0 0 16px #ffc20e0d !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-header h1,.page h1,.page h2,.page h3) {
+  color:var(--spn-white) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-mission h2,.dashboard-pro-panel-title .dashboard-pro-kicker,.dashboard-pro-weekly .dashboard-pro-kicker,.revisao-conteudo>strong,.plano-edital-hero h2) {
+  color:var(--spn-gold) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-header p,.dashboard-pro-mission p,.dashboard-pro-mission-meta,.dashboard-pro-stat-copy small,.dashboard-pro-panel p,.dashboard-pro-review-title,.header-brand-copy small,.calendario-cabecalho p) {
+  color:var(--spn-muted) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-badge,.ui-badge-info) {
+  color:var(--spn-gold) !important;
+  background:#251e0c !important;
+  border-color:#ffc20e55 !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-timer,.calendario-dia,.plano-edital-semanas-nav button,.plano-edital-dias-nav button,.central-livre-atalhos>button) {
+  background:#111111 !important;
+  border-color:#444 !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-timer.active,.calendario-dia-hoje,.calendario-dia-selecionado,.plano-edital-semanas-nav button.ativo,.plano-edital-dias-nav button.ativo,.configuracoes-nav-item.ativo,.revisao-resumo-card[aria-pressed='true']) {
+  border-color:var(--spn-gold) !important;
+  box-shadow:var(--spn-gold-glow) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),select,textarea) {
+  background-color:#111111 !important;
+  color:var(--spn-white) !important;
+  border-color:#555 !important;
+  accent-color:var(--spn-gold);
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(input[type='checkbox'],input[type='radio'],input[type='range']) {
+  accent-color:var(--spn-gold);
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(button,a[role='button']):not(:disabled):not([aria-disabled='true']):not(.sidebar-mobile-overlay):not(.dashboard-pro-stat-clickable):not(.calendario-dia):not(.revisao-resumo-card) {
+  box-shadow:0 0 0 1px color-mix(in srgb,currentColor 27%,transparent),0 0 7px color-mix(in srgb,currentColor 16%,transparent);
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.ui-button-secondary,.ui-button-ghost,.dashboard-pro-actions button.outline,.dashboard-pro-panel-title button,.cq-botao-secundario,.central-questoes-topo-acoes button.secundario,.rv-filtro-todos button) {
+  background:#1a1a1a !important;
+  color:var(--spn-white) !important;
+  border-color:#ffffff55 !important;
+  box-shadow:var(--spn-white-glow) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.ui-button-primary,.dashboard-pro-v3 .dashboard-pro-mission>.dashboard-pro-actions>.primary,.dashboard-pro-actions .primary,.central-botao-iniciar,.central-botao-continuar,.plano-edital-hero button,.plano-missao-acoes button:first-child,.central-questoes-topo-acoes button:not(.secundario),.cq-vazio button,.configuracoes-acoes button,.central-estudos-revisoes-acesso .central-estudos-item-revisao>button):not(:disabled):not([aria-disabled='true']) {
+  background:var(--spn-gold) !important;
+  color:#151000 !important;
+  border-color:#ffda62 !important;
+  box-shadow:0 0 0 1px #ffc20e80,0 0 12px #ffc20e45 !important;
+  text-shadow:none !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.ui-button-primary,.dashboard-pro-actions .primary,.central-botao-iniciar,.central-botao-continuar,.plano-edital-hero button):hover:not(:disabled) {
+  background:#ffda62 !important;
+  box-shadow:0 0 15px #ffc20e66 !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.ui-button-success,.central-botao-finalizar):not(:disabled) {
+  box-shadow:0 0 9px #4ade8040 !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.ui-button-danger,.central-botao-cancelar):not(:disabled) {
+  box-shadow:0 0 9px #ef444455 !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-progress>div,.dashboard-pro-weekly-progress>div,.ui-progress-primary) {
+  background:linear-gradient(90deg,#b48300,#ffc20e) !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(button,a,select,input,textarea):focus-visible {
+  outline:2px solid var(--spn-gold) !important;
+  outline-offset:3px !important;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(button,[role='button'])[aria-disabled='true'],.study-pro-neon button:disabled {
+  box-shadow:none !important;
+}
+
+@media (prefers-reduced-motion:reduce) {
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(button,a[role="button"],.sidebar-link) { transition:none !important; }
+}
