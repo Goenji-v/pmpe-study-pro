@@ -55,6 +55,25 @@ const AuthContext =
     AuthContextValue | undefined
   >(undefined);
 
+async function revogarLembretesDesteAparelho() {
+  if (import.meta.env.VITE_STUDY_PUSH !== "1" || import.meta.env.VITE_STUDY_PRO_STAGING_GUARD !== "1") return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      (async () => {
+        const { data } = await supabase.auth.getSession();
+        const uid = data.session?.user.id;
+        if (uid) {
+          const m = await import("../services/lembretesPushService");
+          await m.desativarPush(uid);
+        }
+      })(),
+      new Promise<void>(resolve => { timer = setTimeout(resolve, 2500); }),
+    ]);
+  } catch { /* A revogação local da sessão não depende da rede de push. */ }
+  finally { if (timer !== undefined) clearTimeout(timer); }
+}
+
 export function AuthProvider({
   children,
 }: {
@@ -247,13 +266,7 @@ export function AuthProvider({
   }
 
   async function sair() {
-    if (import.meta.env.VITE_STUDY_PUSH === "1" && import.meta.env.VITE_STUDY_PRO_STAGING_GUARD === "1" && sessao?.user.id) {
-      const uid = sessao.user.id;
-      await Promise.race([
-        import("../services/lembretesPushService").then(m => m.desativarPush(uid)).catch(() => undefined),
-        new Promise<void>(resolve => window.setTimeout(resolve, 2500)),
-      ]);
-    }
+    await revogarLembretesDesteAparelho();
     const {
       error,
     } =
