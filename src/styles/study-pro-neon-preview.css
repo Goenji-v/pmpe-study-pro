@@ -422,7 +422,7 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout
   color:#f7f7f7 !important;
 }
 
-html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .sidebar .sidebar-link:not(.sidebar-link-ativo):not(:hover),.sidebar .sidebar-grupo:not(.sidebar-grupo-ativo)>.sidebar-grupo-botao:not(:hover) {
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .sidebar :is(.sidebar-link:not(.sidebar-link-ativo):not(:hover),.sidebar-grupo:not(.sidebar-grupo-ativo)>.sidebar-grupo-botao:not(:hover)) {
   background:#151515 !important;
   border-color:#ffffff1f !important;
   box-shadow:0 0 5px #ffffff0d !important;
@@ -446,3 +446,90 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout
  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-session .dashboard-pro-timer{width:100%;height:auto;aspect-ratio:1}
 }
 @media(prefers-reduced-motion:reduce){html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-stat-art:hover{transform:none !important}}
+
+/* Movimento premium: entradas curtas, brilho automático e resposta tátil.
+   Sem dependências, timers JavaScript ou remount de rotas. */
+@keyframes spn-card-enter {
+  from { opacity:0; translate:0 9px; }
+  to { opacity:1; translate:0 0; }
+}
+@keyframes spn-heading-enter {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+@keyframes spn-neon-breathe {
+  0%,100% { opacity:.38; scale:1; }
+  50% { opacity:.78; scale:1.08; }
+}
+@keyframes spn-gold-sweep {
+  0%,20% { background-position:150% 0; }
+  72%,100% { background-position:-70% 0; }
+}
+@keyframes spn-icon-rise {
+  0%,100% { translate:0 0; }
+  50% { translate:0 -3px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  /* Entradas executadas quando os elementos são montados, inclusive após
+     carregamento lazy. Não animar o contêiner de rotas, modais ou inputs. */
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-header,
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .page-interna > :is(section,div) > :is(header,h1) {
+    animation:spn-heading-enter 340ms ease-out both;
+  }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 :is(.dashboard-pro-mission,.dashboard-pro-session,.dashboard-pro-stat-art,.dashboard-pro-panel,.dashboard-pro-weekly) {
+    animation:spn-card-enter 440ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-session { animation-delay:70ms; }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(1) { animation-delay:110ms; }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(2) { animation-delay:150ms; }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(3) { animation-delay:190ms; }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(4) { animation-delay:230ms; }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 :is(.dashboard-pro-panel,.dashboard-pro-weekly) { animation-delay:240ms; }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .page-interna :is(.revisoes-toolbar,.revisoes-grupo,.central-estudos-configuracao,.central-livre-card,.calendario-painel,.calendario-detalhes,.plano-edital-hero,.plano-resumo-semana,.cq-resumo-card) {
+    animation:spn-card-enter 320ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  /* O feixe usa uma camada de fundo: não intercepta cliques nem cobre texto.
+     Dois ciclos finitos (4s), em vez de brilho incessante. */
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-actions .primary,.ui-button-primary,.central-botao-iniciar,.central-botao-continuar,.plano-edital-hero button):not(:disabled):not([aria-disabled="true"]) {
+    background-image:linear-gradient(115deg,transparent 36%,#fff7 48%,transparent 60%) !important;
+    background-size:250% 100% !important;
+    background-repeat:no-repeat !important;
+    animation:spn-gold-sweep 2s ease-in-out 2;
+  }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-icon > i {
+    animation:spn-icon-rise 1.8s ease-in-out 2;
+  }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(2) .dashboard-pro-stat-icon > i { animation-delay:100ms; }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(3) .dashboard-pro-stat-icon > i { animation-delay:200ms; }
+  /* A luz do cronômetro ativo surge durante a entrada e depois estabiliza. */
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-timer.active::before {
+    animation:spn-neon-breathe 2s ease-in-out 2;
+  }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-link,.sidebar-grupo-botao,.dashboard-pro-actions button,.ui-button,.dashboard-xp-inline-conquistas,.dashboard-materia-card,.dashboard-pro-stat-clickable,.central-botao-iniciar,.central-botao-continuar,.revisao-resumo-card,.header-search,.header-notification-button,.user-profile-trigger) {
+    transition:translate 180ms ease,scale 120ms ease,border-color 180ms ease,box-shadow 200ms ease,background-color 180ms ease,color 180ms ease !important;
+  }
+  /* Resposta imediata também no toque, sem modificar os handlers. */
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-link,.sidebar-grupo-botao,.dashboard-pro-actions button,.ui-button,.dashboard-xp-inline-conquistas,.dashboard-materia-card,.dashboard-pro-stat-clickable,.central-botao-iniciar,.central-botao-continuar,.revisao-resumo-card,.header-search,.header-notification-button,.user-profile-trigger):not(:disabled):not([aria-disabled="true"]):active {
+    scale:.975;
+  }
+  @media(hover:hover) and (pointer:fine) {
+    html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.sidebar-link,.sidebar-grupo-botao,.dashboard-pro-actions button,.ui-button,.dashboard-xp-inline-conquistas,.dashboard-materia-card,.dashboard-pro-stat-clickable,.central-botao-iniciar,.central-botao-continuar,.revisao-resumo-card,.header-search,.header-notification-button,.user-profile-trigger):not(:disabled):not([aria-disabled="true"]):hover {
+      translate:0 -2px;
+    }
+    html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-actions .primary,.ui-button-primary,.central-botao-iniciar,.central-botao-continuar):not(:disabled):hover {
+      animation:spn-gold-sweep 950ms ease-out 1;
+    }
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-header,.dashboard-pro-mission,.dashboard-pro-session,.dashboard-pro-stat-art,.dashboard-pro-panel,.dashboard-pro-weekly,.dashboard-pro-stat-icon>i,.dashboard-pro-timer.active::before,.revisoes-toolbar,.revisoes-grupo,.central-estudos-configuracao,.central-livre-card,.calendario-painel,.calendario-detalhes,.plano-edital-hero,.plano-resumo-semana,.cq-resumo-card) {
+    animation:none !important;
+    translate:none !important;
+    scale:none !important;
+  }
+  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(button,a[role="button"],.sidebar-link) {
+    transition:none !important;
+    translate:none !important;
+    scale:none !important;
+  }
+}
