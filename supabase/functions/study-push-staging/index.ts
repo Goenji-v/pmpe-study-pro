@@ -151,7 +151,8 @@ Deno.serve(async(req:Request)=>{
       if(!subscriptionValid(input.subscription)) return response(req,{error:"Assinatura inválida"},400);
       const existing=await db.from(deviceTable).select("user_id").eq("id",id).maybeSingle();
       if(existing.error||existing.data&&existing.data.user_id!==user.id) return response(req,{error:"Dispositivo indisponível"},409);
-      const result=await db.from(deviceTable).upsert({id,user_id:user.id,session_id:sid,endpoint:input.subscription.endpoint,subscription:input.subscription,timezone:zone(input.timezone),expires_at:new Date(Date.now()+30*86400000).toISOString()},{onConflict:"id"});
+      const row={id,user_id:user.id,session_id:sid,endpoint:input.subscription.endpoint,subscription:input.subscription,timezone:zone(input.timezone),expires_at:new Date(Date.now()+30*86400000).toISOString()};
+      const result=existing.data ? await db.from(deviceTable).update(row).eq("id",id).eq("user_id",user.id) : await db.from(deviceTable).insert(row);
       return response(req,{ok:!result.error},result.error?409:200);
     }
     if(input.action==="timer") {
