@@ -47,6 +47,7 @@ export default function LembretesEstudo() {
   const [pronto, setPronto] = useState(false);
   const [remoto, setRemoto] = useState(false);
   const [pushFalhou, setPushFalhou] = useState(false);
+  const [tentativaPush, setTentativaPush] = useState(0);
   const [timerRemoto, setTimerRemoto] = useState(false);
   const segundosRef = useRef(segundosDecorridos);
   useEffect(() => { segundosRef.current = segundosDecorridos; }, [segundosDecorridos]);
@@ -73,6 +74,7 @@ export default function LembretesEstudo() {
         setPreferencia(evento.newValue ?? "pendente");
         if (evento.newValue !== "ativado") { setRemoto(false); setTimerRemoto(false); }
       }
+      if (PUSH_PREVIA && prefixo && evento.key === prefixo + "push-consent") setTentativaPush(v => v + 1);
     };
     window.addEventListener(EVENTO, abrir);
     window.addEventListener("storage", atualizarPreferencia);
@@ -92,6 +94,7 @@ export default function LembretesEstudo() {
     if (PUSH_PREVIA) {
       gravar(prefixo + "push-consent", valor === "ativado" ? "1" : "0");
       setPushFalhou(false);
+      if (valor === "ativado") setTentativaPush(v => v + 1);
     }
     if (PUSH_PREVIA && !ativar && usuario?.id) {
       setRemoto(false);
@@ -114,7 +117,13 @@ export default function LembretesEstudo() {
       if (ativo) { setRemoto(false); setPushFalhou(true); showToast("Lembretes locais ativos; envio com site fechado indisponível neste dispositivo.", "info"); }
     });
     return () => { ativo = false; };
-  }, [pronto, usuario?.id, preferencia, prefixo, showToast]);
+  }, [pronto, usuario?.id, preferencia, prefixo, showToast, tentativaPush]);
+  useEffect(() => {
+    if (!PUSH_PREVIA || !prefixo || preferencia !== "ativado") return;
+    const reconectar = () => { setPushFalhou(false); setTentativaPush(v => v + 1); };
+    window.addEventListener("online", reconectar);
+    return () => window.removeEventListener("online", reconectar);
+  }, [prefixo, preferencia]);
   const idTimer = sessaoAtiva.status === "parado" ? null : (sessaoAtiva.sessaoId ?? sessaoAtiva.iniciadoEm);
   const pausado = sessaoAtiva.status === "pausado";
   useEffect(() => {
@@ -128,7 +137,7 @@ export default function LembretesEstudo() {
       if (ativo) setTimerRemoto(false);
     });
     return () => { ativo = false; };
-  }, [remoto, usuario?.id, preferencia, idTimer, pausado]);
+  }, [remoto, usuario?.id, preferencia, idTimer, pausado, tentativaPush]);
   const notificar = useCallback(async (tipo: string, id: string, titulo: string, corpo: string, rota: string) => {
     if (!prefixo || contaAtual.current !== prefixo) return;
     const chave = prefixo + tipo;
