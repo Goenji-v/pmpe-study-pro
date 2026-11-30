@@ -99,6 +99,7 @@ const rotasAntecipadas: Record<string, () => Promise<unknown>> = {
   "/central-estudos": () => import("./pages/CentralEstudos/CentralEstudosGateway"),
   "/revisoes": () => import("./pages/Revisoes/Revisoes"),
   "/estudos": () => import("./pages/Estudos/Estudos"),
+  "/conteudos": () => import("./pages/Estudos/Estudos"),
 };
 function useAnteciparNavegacao() {
   useEffect(() => {
