@@ -93,11 +93,44 @@ const DashboardGamificacaoSpotlight = lazy(
   () => import("./components/DashboardGamificacaoSpotlight/DashboardGamificacaoSpotlight")
 );
 
+// Antecipar apenas módulos que o estudante indicou querer abrir.
+const rotasAntecipadas: Record<string, () => Promise<unknown>> = {
+  "/": () => import("./pages/Dashboard/Dashboard"),
+  "/central-estudos": () => import("./pages/CentralEstudos/CentralEstudosGateway"),
+  "/revisoes": () => import("./pages/Revisoes/Revisoes"),
+  "/estudos": () => import("./pages/Estudos/Estudos"),
+};
+function useAnteciparNavegacao() {
+  useEffect(() => {
+    const antecipadas = new Set<string>();
+    function antecipar(evento: Event) {
+      const alvo = evento.target;
+      if (!(alvo instanceof Element)) return;
+      const link = alvo.closest("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.origin !== window.location.origin) return;
+      const rota = link.pathname;
+      const carregar = rotasAntecipadas[rota];
+      const conexao = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      if (!carregar || rota === window.location.pathname || antecipadas.has(rota) ||
+          !navigator.onLine || conexao?.saveData || /2g/.test(conexao?.effectiveType ?? "")) return;
+      antecipadas.add(rota);
+      void carregar().catch(() => antecipadas.delete(rota));
+    }
+    document.addEventListener("pointerover", antecipar, { passive: true });
+    document.addEventListener("focusin", antecipar);
+    return () => {
+      document.removeEventListener("pointerover", antecipar);
+      document.removeEventListener("focusin", antecipar);
+    };
+  }, []);
+}
+
 function CarregandoRota() {
   return <TelaCarregamento mensagem="Carregando dados..." tela={false} />;
 }
 
 function ConteudoPrivado() {
+  useAnteciparNavegacao();
   const location = useLocation();
   const paginaDashboard = location.pathname === "/";
   const paginaGeradorIA = location.pathname === "/gerar-simulado-ia";
