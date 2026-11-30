@@ -33,3 +33,16 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const rota = event.notification.data?.rota;
+  if (!["/revisoes", "/central-estudos"].includes(rota)) return;
+  const url = new URL(rota, self.location.origin).href;
+  event.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const existente = janelas.find(janela => janela.url === url);
+    if (existente) return existente.focus();
+    return self.clients.openWindow(url);
+  })());
+});
