@@ -257,6 +257,8 @@ export default function Auth() {
     setMostrarConfirmarSenha(false);
   }
 
+  if (modo === "login" && enviando) return <TelaCarregamento mensagem="Entrando na sua conta..." />;
+
   return (
     <LoginMoldura>
       <LoginCartao>

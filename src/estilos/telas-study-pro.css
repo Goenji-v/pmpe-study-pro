@@ -228,3 +228,24 @@
   .sp-login .sp-login__arte:hover,.sp-login .sp-card:hover{transform:none}
   .sp-login .sp-login__marca::after{animation:none;display:none}
 }
+
+/* Áudio local opcional, restrito à tela de login. */
+.sp-login .sp-atmosfera{position:absolute;z-index:5;left:clamp(12px,2.2vw,36px);bottom:clamp(12px,2vh,24px);display:grid;justify-items:start;gap:6px}
+.sp-login .sp-atmosfera__botao{display:flex;align-items:center;gap:9px;border:1px solid #ffffff30;border-radius:99px;padding:10px 15px;background:#121212d9;color:#d4d4d4;font:inherit;font-size:13px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px)}
+.sp-login .sp-atmosfera__botao[aria-pressed="true"]{color:var(--sp-sol);border-color:#ffc20e66}
+.sp-login .sp-atmosfera__botao:hover{border-color:var(--sp-sol)}
+.sp-login .sp-atmosfera__erro{color:#f4d0a0;font-size:12px;background:#121212e6;padding:6px 9px;border-radius:8px}
+@media(max-width:860px){.sp-login .sp-atmosfera{top:12px;bottom:auto;left:12px}.sp-login .sp-atmosfera__botao{padding:9px 12px;font-size:12px}}
+
+/* Barra de entrada: avanço visual limitado até os carregamentos reais terminarem. */
+.sp-load__progresso{width:min(320px,76vw);display:grid;gap:10px;justify-items:center}
+.sp-load__percentual{font-size:clamp(25px,4vw,34px);font-weight:750;color:var(--sp-sol);font-variant-numeric:tabular-nums;letter-spacing:.035em}
+.sp-load__barra--progresso{width:100%;height:6px;border-radius:99px;background:#303030;box-shadow:0 0 16px #ffc20e18}
+.sp-load__barra--progresso i{animation:none;transform:none;transition:width 100ms linear;opacity:1;background:linear-gradient(90deg,var(--sp-red),var(--sp-sol))}
+.sp-load__progresso small{color:var(--sp-muted);font-size:12px;text-align:center}
+@media(prefers-reduced-motion:reduce){.sp-load__barra--progresso i{transition:none;opacity:1}}
+
+/* Áudio ligado por padrão: somente um controle discreto para silenciar. */
+.sp-login .sp-atmosfera__botao{width:42px;height:42px;padding:0;justify-content:center;gap:0}
+
+.sp-login .sp-atmosfera audio{display:none}
