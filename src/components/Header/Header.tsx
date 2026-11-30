@@ -9,6 +9,7 @@ import {
 } from "../../context/AppContext";
 
 import CloudStatus from "../CloudStatus/CloudStatus";
+import LoginAtmosfera from "../LoginAtmosfera";
 import UserProfileMenu from "../UserProfileMenu/UserProfileMenu";
 
 export default function Header() {
@@ -74,6 +75,7 @@ export default function Header() {
 
       <div className="header-acoes">
         <CloudStatus />
+        <LoginAtmosfera interno />
         <button type="button" className="header-notification-button" aria-label={claro?'Ativar tema escuro':'Ativar tema claro'} title={claro?'Tema escuro':'Tema claro'} onClick={()=>{try{salvar({tema:claro?'escuro':'claro'});}catch{window.alert('Não foi possível guardar o tema neste navegador.');}}}>{claro?<Moon size={19}/>:<Sun size={19}/>}</button>
         <button
           type="button"

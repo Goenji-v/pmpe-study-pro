@@ -1,4 +1,5 @@
 import TelaCarregamento from "./components/TelaCarregamento";
+import { AtmosferaProvider } from "./components/LoginAtmosfera";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
@@ -17,6 +18,7 @@ function CarregandoRota() {
 export default function AuthenticatedApp() {
   return (
     <AuthProvider>
+      <AtmosferaProvider>
       <Suspense fallback={<CarregandoRota />}>
         <Routes>
           <Route path="/login" element={<Auth />} />
@@ -32,6 +34,7 @@ export default function AuthenticatedApp() {
           <Route path="/*" element={<PrivateApp />} />
         </Routes>
       </Suspense>
+      </AtmosferaProvider>
     </AuthProvider>
   );
 }

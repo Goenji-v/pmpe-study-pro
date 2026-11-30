@@ -7,6 +7,9 @@ type Registrar = (registro: Registro) => () => void;
 type Visual = { mensagem: string; percentual: number };
 type Ciclo = { inicio: number; livreDesde: number | null; mensagem: string };
 const ContextoVisual = createContext<Registrar | null>(null);
+const ContextoCarregando = createContext(false);
+
+export function useCarregamentoVisualAtivo() { return useContext(ContextoCarregando); }
 const m = (arq: string) => ({ "--m": `url(/assets/${arq})` }) as CSSProperties;
 
 /** Coordenador somente visual: nenhuma regra de autenticação ou sincronização.
@@ -56,7 +59,7 @@ export function CarregamentoVisualProvider({ children }: { children: ReactNode }
   }, [ativo]);
 
   return <ContextoVisual.Provider value={registrar}>
-    {children}
+    <ContextoCarregando.Provider value={ativo}>{children}</ContextoCarregando.Provider>
     {visual && <CarregamentoArte mensagem={visual.mensagem} percentual={visual.percentual} tela />}
   </ContextoVisual.Provider>;
 }
