@@ -36,7 +36,7 @@ async function registration() {
 }
 let fila: Promise<unknown> = Promise.resolve();
 function serial<T>(work:()=>Promise<T>):Promise<T>{
-  const next=fila.catch(()=>undefined).then(work);
+  const next=fila.catch(()=>undefined).then(() => navigator.locks ? navigator.locks.request("study-pro-push-device",work) : work());
   fila=next;
   return next;
 }
