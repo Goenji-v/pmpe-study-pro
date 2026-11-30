@@ -96,7 +96,7 @@ async function send(d: Device,c: Config,kind: string,id: string,title: string,bo
   const claim=await query.select("id");
   if(claim.error||!claim.data?.length) return false;
   try {
-    const details=webpush.generateRequestDetails(d.subscription, JSON.stringify({title,body,rota,tag:"study-"+kind+"-"+id}), {TTL:300,urgency:"normal",vapidDetails:{subject,publicKey:c.public_key!,privateKey:c.private_key!}});
+    const details=webpush.generateRequestDetails(d.subscription, JSON.stringify({title,body,rota,tag:"pmpe:"+d.user_id+":lembretes:"+(kind==="timer"?"cronometro":kind==="reviews"?"revisoes":"estudo")+":"+id}), {TTL:300,urgency:"normal",vapidDetails:{subject,publicKey:c.public_key!,privateKey:c.private_key!}});
     const res=await fetch(details.endpoint,{method:"POST",headers:details.headers as HeadersInit,body:details.body as BodyInit,redirect:"error",signal:AbortSignal.timeout(8000)});
     if(res.status===404||res.status===410) await db.from(deviceTable).delete().eq("id",d.id).eq("endpoint",d.endpoint);
     return res.ok;
@@ -130,9 +130,9 @@ Deno.serve(async(req:Request)=>{
     if(raw.length>12000) return response(req,{error:"Pedido muito grande"},413);
     const input=JSON.parse(raw);
     if(input.action==="dispatch") {
-      const c=await config();
-      if(!equalSecret(req.headers.get("x-study-cron")??"",c.cron_secret)) return response(req,{error:"Não autorizado"},401);
-      return response(req,await dispatch(c));
+      const {data: gate,error: gateError}=await db.from(configTable).select("cron_secret").eq("id",true).single();
+      if(gateError||!gate||!equalSecret(req.headers.get("x-study-cron")??"",gate.cron_secret)) return response(req,{error:"Não autorizado"},401);
+      return response(req,await dispatch(await config()));
     }
     const token=(req.headers.get("authorization")??"").replace(/^Bearer /i,"");
     if(!token) return response(req,{error:"Não autorizado"},401);
