@@ -3,7 +3,9 @@ create table if not exists public.study_push_config (
   id boolean primary key default true check(id),
   cron_secret text not null default (gen_random_uuid()::text || gen_random_uuid()::text),
   public_key text,
-  private_key text
+  private_key text,
+  dispatch_nonce text,
+  dispatch_until timestamptz
 );
 alter table public.study_push_config enable row level security;
 revoke all on public.study_push_config from public, anon, authenticated;
