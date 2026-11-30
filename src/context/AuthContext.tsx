@@ -164,11 +164,10 @@ export function AuthProvider({
         });
 
     if (error) {
-      throw new Error(
-        traduzirErro(
-          error.message
-        )
-      );
+      const mensagem = error.name === "AuthRetryableFetchError" || /failed to fetch|network error|load failed/i.test(error.message)
+        ? "Não foi possível conectar ao servidor de login. Verifique a conexão e tente novamente."
+        : traduzirErro(error.message);
+      throw new Error(mensagem, { cause: error });
     }
   }
 
