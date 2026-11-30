@@ -7,6 +7,11 @@ const fallbackProducao =
 const fallbackLocal =
   `http://${window.location.hostname}:3001`;
 
+if (import.meta.env.VITE_STUDY_PRO_STAGING_GUARD === "1" &&
+    urlConfigurada !== "https://pmpe-study-pro-api-staging.onrender.com") {
+  throw new Error("Prévia bloqueada: API de staging obrigatória.");
+}
+
 export const API_BASE_URL =
   urlConfigurada ||
   (import.meta.env.PROD
