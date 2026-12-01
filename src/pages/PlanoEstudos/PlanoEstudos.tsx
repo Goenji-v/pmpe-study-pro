@@ -1,3 +1,4 @@
+import PersonalPlay from "../../components/PersonalPlay/PersonalPlay";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useMemo,
@@ -952,6 +953,19 @@ export default function PlanoEstudos() {
                         </>
                       ) : (
                         <>
+                          {materia && localizacaoAtual && (
+                            <PersonalPlay
+                              materia={materia.nome}
+                              assunto={localizacaoAtual.assunto.nome}
+                              aula={localizacaoAtual.aula?.nome}
+                              chave={[materia.id, localizacaoAtual.modulo.id, localizacaoAtual.assunto.id, localizacaoAtual.aula?.id ?? "assunto"].join(":")}
+                              concluida={localizacaoAtual.aula?.concluida ?? localizacaoAtual.assunto.concluido}
+                              onConcluir={localizacaoAtual.aula ? () => {
+                                const aula = localizacaoAtual.aula;
+                                if (aula && !aula.concluida) definirConclusaoAula(materia.id, localizacaoAtual.assunto.id, aula.id, true, localizacaoAtual.modulo.id);
+                              } : undefined}
+                            />
+                          )}
                           {urlAulaAtual && (
                             <button
                               type="button"

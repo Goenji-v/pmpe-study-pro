@@ -1,3 +1,4 @@
+import PersonalPlay from "../../components/PersonalPlay/PersonalPlay";
 import PerfilAssunto from "../../components/PerfilAssunto/PerfilAssunto";
 import { calcularMetricasDoAssunto } from "../../utils/metricasAssunto";
 import { abrirPdfInterno, ehLinkPdf } from "../../services/leitorMaterial";
@@ -771,6 +772,11 @@ export default function Estudos() {
                                           {aula.nome}
                                         </span>
                                       </label>
+                                      <PersonalPlay materia={materia.nome} assunto={assunto.nome} aula={aula.nome}
+                                        chave={[materia.id, modulo.id, assunto.id, aula.id].join(":")}
+                                        concluida={aula.concluida}
+                                        onConcluir={() => { if (!aula.concluida) definirConclusaoAula(materia.id, assunto.id, aula.id, true, modulo.id); }}
+                                      />
                                       {aula.url && <button type="button" onClick={() => window.open(aula.url, "_blank", "noopener,noreferrer")}>Abrir aula</button>}
                                     </div>
                                   ))}

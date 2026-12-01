@@ -1,0 +1,1 @@
+.personal-play{display:grid;gap:6px;width:100%;padding:8px;border:1px solid #9d7b36;border-radius:8px;min-width:0}.personal-play-actions{display:flex;gap:6px;flex-wrap:wrap}.personal-play button{cursor:pointer;font-size:12px}.personal-play small{overflow-wrap:anywhere;font-size:11px;line-height:1.4}.personal-play-actions button:first-child{border-color:#b59446}
