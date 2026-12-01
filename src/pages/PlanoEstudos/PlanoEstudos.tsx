@@ -28,6 +28,7 @@ import {
 
 import { localizarConteudoDaMissao, localizarConteudosDaMissao } from "../../services/conteudos/localizarConteudo";
 import { criarDadosSessaoDaMissao } from "../../services/conteudos/sincronizacaoCanonica";
+import { materiasDaFonte } from "../../utils/fonteEstudo";
 import { guardarRascunhoSimuladoPdf } from "../../services/simuladoPdfDraft";
 import {
   getMissaoDoDiaOuProxima,
@@ -183,6 +184,7 @@ export default function PlanoEstudos() {
     cronometroAtivo,
   } = useCronometro();
 
+  const materiasPlanejadas = useMemo(() => materiasDaFonte(materias, configuracoes), [materias, configuracoes]);
   const planoCalendario = useMemo(
     () =>
       criarPlanoOperacional(
@@ -200,11 +202,11 @@ export default function PlanoEstudos() {
   const concluidasPlano = useMemo(
     () =>
       obterConclusoesPlanoOperacional(
-        materias,
+        materiasPlanejadas,
         concluidas,
         planoCalendario
       ),
-    [materias, concluidas, planoCalendario]
+    [materiasPlanejadas, concluidas, planoCalendario]
   );
 
   const primeiraPendenciaUtil = getPrimeiraPendenciaUtil(
@@ -348,7 +350,7 @@ export default function PlanoEstudos() {
     const concluindo =
       !concluidaNoPlano;
 
-    const materiaRelacionada = materias.find(
+    const materiaRelacionada = materiasPlanejadas.find(
       (materia) =>
         normalizarTexto(materia.nome) ===
         normalizarTexto(missao.materia)
@@ -423,7 +425,7 @@ export default function PlanoEstudos() {
     }
 
     const base = criarDadosSessaoDaMissao(
-      materias,
+      materiasPlanejadas,
       missao,
       semanaSelecionada,
       diaSelecionado
@@ -868,7 +870,7 @@ export default function PlanoEstudos() {
               {dia.missoes.map((missao: MissaoPlano) => {
                 const missaoExibida = adaptarMissaoFlexivel(missao, diagnosticoSemanal);
                 const concluida = concluidasPlano.includes(missao.id);
-                const materia = materias.find(
+                const materia = materiasPlanejadas.find(
                   (item) => normalizarTexto(item.nome) === normalizarTexto(missaoExibida.materia)
                 );
                 const missaoParaLocalizar = missaoExibida.adaptada ? missaoExibida : missao;

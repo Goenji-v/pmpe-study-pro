@@ -29,7 +29,7 @@ import {
 
 import { obterReferenciasDaMissao, planoPMPE, planoPMPELegado } from "../data/planoPMPE";
 import { criarPrimeiraRevisao, recuperarConclusoesRevisaoPorSessoesOrfas } from "../utils/revisoes";
-import { chaveAssuntoPrincipal } from "../utils/revisoesAssuntoPrincipal";
+import { existeHistoricoDoAssunto } from "../utils/historicoAssuntoEquivalente";
 import { planejarEscopoRevisao } from "../utils/revisaoPorBloco";
 import { filtrarRevisoesRegulares, mesclarRevisoesRegulares } from "../utils/revisoesRegulares";
 import { reconciliarCursosImportados } from "../utils/importacaoCurso";
@@ -2453,21 +2453,7 @@ function EstadoDaConta({
     // Partes do mesmo bloco não agendam ciclos independentes.
     if (concluido && modo === "agora" && escopoRevisao.completo) {
       setRevisoes((anteriores) => {
-        const chavePrincipal = chaveAssuntoPrincipal({
-          materia: materia.nome,
-          assunto: escopoRevisao.assunto,
-          escopoGrupo: escopoRevisao.escopoGrupo,
-        });
-        const jaExiste = anteriores.some((revisao) =>
-          !revisao.concluida && !revisao.integradaEmId &&
-          (chavePrincipal
-            ? chaveAssuntoPrincipal(revisao) === chavePrincipal
-            : revisao.materiaId === materia.id &&
-              (
-                revisao.assuntoId === escopoRevisao.assuntoId ||
-                normalizarTexto(revisao.assunto) === normalizarTexto(escopoRevisao.assunto)
-              ))
-        );
+        const jaExiste = existeHistoricoDoAssunto(anteriores, {materia:materia.nome,materiaId:materia.id,assunto:escopoRevisao.assunto,assuntoId:escopoRevisao.assuntoId,escopoGrupo:escopoRevisao.escopoGrupo}, true);
         if (jaExiste) return anteriores;
         const nova = criarPrimeiraRevisao({
           materiaId: materia.id,
@@ -2486,20 +2472,9 @@ function EstadoDaConta({
           ...anteriores,
         ];
       });
-    } else if (!concluido || modo === "ja-estudado") {
-      // Reabrir parte do bloco cancela somente a revisão pendente do próprio bloco;
-      // tentativas e revisões concluídas nunca são removidas.
-      setRevisoes((anteriores) =>
-        anteriores.filter((revisao) =>
-          revisao.concluida ||
-          revisao.materiaId !== materia.id ||
-          (
-            revisao.assuntoId !== escopoRevisao.assuntoId &&
-            normalizarTexto(revisao.assunto) !== normalizarTexto(escopoRevisao.assunto)
-          )
-        )
-      );
     }
+    // Alterar progresso não exclui revisões do histórico.
+
 
     window.dispatchEvent(new Event("pmpe-materias-atualizadas"));
     window.dispatchEvent(new Event("pmpe-dashboard-atualizado"));

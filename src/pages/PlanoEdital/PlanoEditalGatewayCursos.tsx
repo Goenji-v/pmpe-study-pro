@@ -4,6 +4,8 @@ import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
 import type { ConfiguracoesComEdital } from "../../types/editalInteligente";
 import PlanoEstudos from "../PlanoEstudos/PlanoEstudos";
+import FonteEstudoSelector from "../../components/FonteEstudo/FonteEstudoSelector";
+import { fonteEstudoAtiva } from "../../utils/fonteEstudo";
 import PlanoEditalGateway from "./PlanoEditalGateway";
 
 export default function PlanoEditalGatewayCursos() {
@@ -21,14 +23,16 @@ export default function PlanoEditalGatewayCursos() {
   );
 
   const possuiEdital = Boolean(config.editalAtivo?.analise);
+  const fonte = fonteEstudoAtiva(configuracoes);
+  if (fonte?.tipo === "curso") return <><FonteEstudoSelector /><PlanoEstudos key={fonte.cursoId} /></>;
 
   if (
     !possuiEdital &&
     configuracoes.planoPadraoAtivo === false &&
     temConteudo
   ) {
-    return <PlanoEstudos />;
+    return <><FonteEstudoSelector /><PlanoEstudos /></>;
   }
 
-  return <PlanoEditalGateway />;
+  return <><FonteEstudoSelector /><PlanoEditalGateway key={fonte?.tipo ?? "legado"} /></>;
 }

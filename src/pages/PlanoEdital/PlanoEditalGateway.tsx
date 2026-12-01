@@ -37,6 +37,7 @@ import {
   type AulaRelacionadaAoEdital,
 } from "../../utils/relacionarCursoEdital";
 import PlanoEstudos from "../PlanoEstudos/PlanoEstudos";
+import { fonteEstudoAtiva, materiasDaFonte } from "../../utils/fonteEstudo";
 
 export default function PlanoEditalGateway() {
   const {
@@ -51,6 +52,8 @@ export default function PlanoEditalGateway() {
   } = useApp();
   const config = configuracoes as ConfiguracoesComEdital;
   const configCursos = configuracoes as ConfiguracoesComCursos;
+  const somenteEdital = fonteEstudoAtiva(configuracoes)?.tipo === "edital";
+  const gradeEdital = useMemo(() => somenteEdital ? materiasDaFonte(materias, configuracoes) : materias, [somenteEdital,materias,configuracoes]);
   const cursosAtivosIds = useMemo(
     () => configCursos.cursosAtivosIds ?? [],
     [configCursos.cursosAtivosIds]
@@ -65,7 +68,7 @@ export default function PlanoEditalGateway() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!analise) return;
+    if (!analise || somenteEdital) return;
 
     setMaterias((atuais) =>
       aplicarCursosAtivosNasMaterias(
@@ -80,6 +83,7 @@ export default function PlanoEditalGateway() {
     configCursos.cursos,
     cursosAtivosIds,
     setMaterias,
+    somenteEdital,
   ]);
 
   const planoBase = useMemo(() => {
@@ -88,14 +92,14 @@ export default function PlanoEditalGateway() {
     const gerado = gerarPlanoEdital(
       analise,
       config,
-      materias
+      somenteEdital ? undefined : materias
     );
 
     return preservarIdsPlanoAnterior(
       gerado,
       planoArmazenado
     );
-  }, [analise, config, materias, planoArmazenado]);
+  }, [analise, config, materias, planoArmazenado, somenteEdital]);
 
   const materiasDoEdital = useMemo(
     () =>
@@ -245,12 +249,12 @@ export default function PlanoEditalGateway() {
 
   function localizarMissaoNaGrade(missao: MissaoPlanoEdital) {
     const materia =
-      materias.find(
+      gradeEdital.find(
         (item) =>
           item.id === missao.materiaId ||
           item.idsLegados?.includes(missao.materiaId)
       ) ??
-      materias.find((item) =>
+      gradeEdital.find((item) =>
         materiasEquivalentes(item.nome, missao.materia)
       );
 
@@ -337,6 +341,7 @@ export default function PlanoEditalGateway() {
   }
 
   function aulasDaMissao(missao: MissaoPlanoEdital) {
+    if (somenteEdital) return [];
     const doCurso = encontrarAulasParaMissao(
       cursosSincronizados,
       cursosAtivosIds,
@@ -412,9 +417,9 @@ export default function PlanoEditalGateway() {
         >
           Plano atual
         </button>
-        <button type="button" onClick={() => setModo("anterior")}>
+        {!somenteEdital && <button type="button" onClick={() => setModo("anterior")}>
           Plano anterior
-        </button>
+        </button>}
       </div>
 
       <section className="plano-container plano-unificado">
@@ -433,7 +438,7 @@ export default function PlanoEditalGateway() {
           </div>
         </div>
 
-        {cursosAtivosIds.length > 0 && (
+        {!somenteEdital && cursosAtivosIds.length > 0 && (
           <div className="plano-edital-cursos-ativos plano-unificado-cursos">
             <div>
               <span>CURSO CONECTADO AO PLANO</span>

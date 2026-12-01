@@ -361,6 +361,8 @@ export type SimuladoGerado = {
 };
 
 export type ConfiguracoesApp = {
+  /** Escolha explícita da fonte que alimenta o plano; ausência conserva o modo legado. */
+  fonteEstudo?: { tipo: "edital" } | { tipo: "curso"; cursoId: string };
   /** Novas contas não recebem o plano PMPE sem escolha explícita. */
   planoPadraoAtivo?: boolean;
   armazenamentoPorConta?: boolean;

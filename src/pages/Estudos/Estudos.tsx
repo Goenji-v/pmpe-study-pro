@@ -34,6 +34,8 @@ import type {
 import type { ConfiguracoesComCursos } from "../../types/cursos";
 import type { ConfiguracoesComEdital } from "../../types/editalInteligente";
 import { aplicarCursosAtivosNasMaterias } from "../../utils/importacaoCurso";
+import FonteEstudoSelector from "../../components/FonteEstudo/FonteEstudoSelector";
+import { fonteEstudoAtiva, materiasDaFonte } from "../../utils/fonteEstudo";
 
 import "./Estudos.css";
 
@@ -100,11 +102,13 @@ export default function Estudos() {
     [materias]
   );
 
+  const fonte = fonteEstudoAtiva(configuracoes);
+  const materiasDaVisualizacao = useMemo(() => materiasDaFonte(materias, configuracoes).map(prepararMateriaParaConteudos), [materias,configuracoes]);
   const materiasFiltradas = useMemo(() => {
     const termo = normalizarTexto(busca);
-    if (!termo) return materiasComModulos;
+    if (!termo) return materiasDaVisualizacao;
 
-    return materiasComModulos
+    return materiasDaVisualizacao
       .map((materia) => ({
         ...materia,
         modulos: (materia.modulos ?? [])
@@ -127,7 +131,7 @@ export default function Estudos() {
           ),
       }))
       .filter((materia) => (materia.modulos ?? []).length > 0);
-  }, [materiasComModulos, busca]);
+  }, [materiasDaVisualizacao, busca]);
 
   const assuntoEmEdicao = useMemo(() => {
     if (!editor) return null;
@@ -500,6 +504,7 @@ export default function Estudos() {
           placeholder="Pesquisar matéria, módulo ou assunto" />
       </header>
 
+      <FonteEstudoSelector />
       <div className="conteudos-cadastros conteudos-cadastros-3">
         <article className="conteudos-painel-form">
           <h2>Nova matéria</h2>
@@ -569,10 +574,10 @@ export default function Estudos() {
                 {trilhaFixa && (
                   <button type="button" className="conteudos-importar" onClick={() => abrirImportacao(materia)}>Importar progresso</button>
                 )}
-                {materiaPermiteRenomear(materia) && (
+                {!fonte && materiaPermiteRenomear(materia) && (
                   <button type="button" onClick={() => renomearMateria(materia)}>Editar matéria</button>
                 )}
-                {!trilhaFixa && !cursoImportado && (
+                {!fonte && !trilhaFixa && !cursoImportado && (
                   <button type="button" className="conteudos-excluir" onClick={() => excluirMateria(materia)}>Excluir matéria</button>
                 )}
               </div>
@@ -608,8 +613,8 @@ export default function Estudos() {
                           <span className="conteudos-trilha-fixa">{moduloCurso ? "Curso importado" : "Trilha oficial"}</span>
                         ) : (
                           <>
-                            <button type="button" onClick={() => renomearModulo(materia, modulo)}>Editar</button>
-                            <button type="button" className="conteudos-excluir" onClick={() => excluirModulo(materia, modulo)}>Excluir</button>
+                            {!fonte && <><button type="button" onClick={() => renomearModulo(materia, modulo)}>Editar</button>
+                            <button type="button" className="conteudos-excluir" onClick={() => excluirModulo(materia, modulo)}>Excluir</button></>}
                           </>
                         )}
                       </div>
@@ -735,7 +740,7 @@ export default function Estudos() {
 
                             <button type="button" onClick={() => abrirIA(materia, modulo, assunto)}>🤖 IA</button>
 
-                            {!estruturaProtegida && !assuntoTemAulaImportada(assunto) && (materia.modulos ?? []).filter(destino => !moduloProtegido(materia, destino)).length > 1 && (
+                            {!fonte && !estruturaProtegida && !assuntoTemAulaImportada(assunto) && (materia.modulos ?? []).filter(destino => !moduloProtegido(materia, destino)).length > 1 && (
                               <select
                                 className="conteudos-mover conteudos-mover-compacto"
                                 value={modulo.id}
@@ -748,7 +753,7 @@ export default function Estudos() {
                               </select>
                             )}
 
-                            {!estruturaProtegida && !assuntoTemAulaImportada(assunto) && (
+                            {!fonte && !estruturaProtegida && !assuntoTemAulaImportada(assunto) && (
                               <button
                                 type="button"
                                 className="conteudos-excluir-compacto"
