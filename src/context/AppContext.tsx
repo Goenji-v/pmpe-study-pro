@@ -30,6 +30,7 @@ import {
 import { obterReferenciasDaMissao, planoPMPE, planoPMPELegado } from "../data/planoPMPE";
 import { criarPrimeiraRevisao, recuperarConclusoesRevisaoPorSessoesOrfas } from "../utils/revisoes";
 import { existeHistoricoDoAssunto } from "../utils/historicoAssuntoEquivalente";
+import { atualizarConclusaoDaFonte, fonteEstudoAtiva, materiasDaFonte } from "../utils/fonteEstudo";
 import { planejarEscopoRevisao } from "../utils/revisaoPorBloco";
 import { filtrarRevisoesRegulares, mesclarRevisoesRegulares } from "../utils/revisoesRegulares";
 import { reconciliarCursosImportados } from "../utils/importacaoCurso";
@@ -2346,6 +2347,9 @@ function EstadoDaConta({
     const assunto = localizacao?.assunto;
 
     if (!materia || !assunto) return;
+    const fonteAtiva = fonteEstudoAtiva(configuracoes);
+    const visivel = fonteAtiva ? materiasDaFonte([materia],configuracoes).flatMap(m => (m.modulos ?? []).flatMap(mod => mod.assuntos)).find(a => a.id === assuntoId) : undefined;
+    const idsVisiveis = visivel ? new Set((visivel.aulas ?? []).map(a => a.id)) : undefined;
 
     setMaterias((anteriores) =>
       anteriores.map((itemMateria) =>
@@ -2354,23 +2358,14 @@ function EstadoDaConta({
           : atualizarAssuntoNaArvore(
               itemMateria,
               assuntoId,
-              (itemAssunto) => ({
-                ...itemAssunto,
-                concluido,
-                aulas: preservarAulas
-                  ? itemAssunto.aulas
-                  : itemAssunto.aulas?.map((aula) => ({
-                      ...aula,
-                      concluida: concluido,
-                      concluidaEm: concluido ? (aula.concluidaEm ?? new Date().toISOString()) : undefined,
-                    })),
-                conclusaoOrigem: concluido
-                  ? (modo === "ja-estudado" ? "importado" : "estudo")
-                  : undefined,
-                concluidoEm: concluido ? new Date().toISOString() : undefined,
-                atualizadoEm:
-                  new Date().toISOString(),
-              }),
+              (itemAssunto) => {
+                const agora = new Date().toISOString();
+                const resultado = atualizarConclusaoDaFonte(itemAssunto, idsVisiveis, concluido, preservarAulas, fonteAtiva?.tipo === "curso", agora);
+                return {...itemAssunto, ...resultado,
+                  conclusaoOrigem: resultado.concluido ? (modo === "ja-estudado" ? "importado" : "estudo") : undefined,
+                  concluidoEm: resultado.concluido ? (itemAssunto.concluidoEm ?? agora) : undefined,
+                  atualizadoEm: agora};
+              },
               localizacao?.modulo.id
             )
       )
@@ -2453,7 +2448,7 @@ function EstadoDaConta({
     // Partes do mesmo bloco não agendam ciclos independentes.
     if (concluido && modo === "agora" && escopoRevisao.completo) {
       setRevisoes((anteriores) => {
-        const jaExiste = existeHistoricoDoAssunto(anteriores, {materia:materia.nome,materiaId:materia.id,assunto:escopoRevisao.assunto,assuntoId:escopoRevisao.assuntoId,escopoGrupo:escopoRevisao.escopoGrupo}, true);
+        const jaExiste = existeHistoricoDoAssunto(anteriores, {materia:materia.nome,materiaId:materia.id,assunto:escopoRevisao.assunto,assuntoId:escopoRevisao.assuntoId,escopoGrupo:escopoRevisao.escopoGrupo}, configuracoes.planoPadraoAtivo !== false || (configuracoes as import("../types/cursos").ConfiguracoesComCursos).cursos?.some(curso => curso.id === "rdc-pmpe-g4uvgyi") === true);
         if (jaExiste) return anteriores;
         const nova = criarPrimeiraRevisao({
           materiaId: materia.id,

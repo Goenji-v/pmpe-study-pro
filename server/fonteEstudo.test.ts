@@ -3,7 +3,7 @@ import test from "node:test";
 import type { ConfiguracoesApp, Materia, Assunto } from "../src/types";
 import type { ConfiguracoesComCursos, CursoImportado } from "../src/types/cursos";
 import type { ConfiguracoesComEdital } from "../src/types/editalInteligente";
-import { fonteEstudoAtiva, materiasDaFonte } from "../src/utils/fonteEstudo";
+import { atualizarConclusaoDaFonte, fonteEstudoAtiva, materiasDaFonte } from "../src/utils/fonteEstudo";
 import { criarPlanoAtivo } from "../src/utils/planoAtivo";
 const a: Assunto = {id:"edital-a",nome:"Ortografia",prioridade:"alta",concluido:true,origemEditalId:"edital-a",aulas:[{id:"manual",nome:"Aula escolhida",url:"https://example.com/manual",ordem:1,concluida:true},{id:"curso:c:aula:1",nome:"Aula curso",url:"https://example.com/curso",ordem:2,concluida:false,origemCurso:{cursoId:"c",cursoNome:"Curso",materiaCursoId:"m",materiaCursoNome:"Português",moduloCursoId:"x",moduloCursoNome:"Geral",aulaCursoId:"1"}}]};
 const b: Assunto = {id:"curso-b",nome:"Crase",prioridade:"media",concluido:false,complementarAoEdital:true,aulas:[{...a.aulas![1],id:"curso:c:aula:2",origemCurso:{...a.aulas![1].origemCurso!,aulaCursoId:"2"}}]};
@@ -32,4 +32,11 @@ test("curso indisponível não apaga nem altera a estrutura",()=>{
   const modo={...config,fonteEstudo:{tipo:"curso" as const,cursoId:"desconhecido"}};
   assert.equal(fonteEstudoAtiva(modo),undefined);
   assert.equal(materiasDaFonte(grade,modo),grade);
+});
+
+test("marcar uma fonte não altera as aulas de outra fonte",()=>{
+  const r=atualizarConclusaoDaFonte(a,new Set(["curso:c:aula:1"]),false,false,true,"2026-12-01T10:00:00Z");
+  assert.equal(r.aulas?.[0].concluida,true);
+  const e=atualizarConclusaoDaFonte(a,new Set(["manual"]),true,false,false,"2026-12-01T10:00:00Z");
+  assert.equal(e.aulas?.[1].concluida,false);
 });

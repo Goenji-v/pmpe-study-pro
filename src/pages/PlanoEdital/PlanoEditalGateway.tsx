@@ -128,13 +128,13 @@ export default function PlanoEditalGateway() {
   const plano = useMemo(
     () =>
       planoBase
-        ? adaptarPlanoEditalAoDesempenho(
+        ? somenteEdital ? planoBase : adaptarPlanoEditalAoDesempenho(
             planoBase,
             diagnostico,
             missoesConcluidas
           )
         : undefined,
-    [diagnostico, missoesConcluidas, planoBase]
+    [diagnostico, missoesConcluidas, planoBase, somenteEdital]
   );
 
   const [semanaSelecionada, setSemanaSelecionada] = useState(1);

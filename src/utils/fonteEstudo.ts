@@ -66,3 +66,10 @@ export function materiasDaFonte(materias: Materia[], config: ConfiguracoesApp): 
   }
   return resultado;
 }
+
+/** Marcação por fonte: não marca ou desmarca aulas de outros cursos. */
+export function atualizarConclusaoDaFonte(assunto: Assunto, idsVisiveis: ReadonlySet<string> | undefined, concluido: boolean, preservarAulas: boolean, cursoSelecionado: boolean, agora: string) {
+  const aulas = preservarAulas ? assunto.aulas : assunto.aulas?.map(aula => !idsVisiveis || idsVisiveis.has(aula.id) ? {...aula, concluida:concluido, concluidaEm:concluido ? aula.concluidaEm ?? agora : undefined} : aula);
+  const parcial = cursoSelecionado && idsVisiveis !== undefined && (assunto.aulas ?? []).some(a => !idsVisiveis.has(a.id));
+  return {aulas, concluido:parcial ? Boolean(aulas?.length && aulas.every(a => a.concluida)) : concluido};
+}
