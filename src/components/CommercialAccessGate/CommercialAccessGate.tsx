@@ -6,10 +6,10 @@ import { PARCERIAS_VISIVEIS } from "../../config/recursos";
 import "./CommercialAccessGate.css";
 
 export default function CommercialAccessGate({ children }: { children: ReactNode }) {
-  const { contexto, carregando, erro } = useContextoComercial();
+  const { contexto, carregando, erro, recarregar } = useContextoComercial();
   const location = useLocation();
   if (carregando) return <TelaCarregamento mensagem="Verificando seu acesso..." />;
-  if (erro) return <div className="licenca-estado licenca-erro"><strong>Não foi possível validar o acesso.</strong><span>{erro}</span></div>;
+  if (erro) return <div className="licenca-estado licenca-erro"><strong>Não foi possível validar o acesso.</strong><span>{erro}</span><button type="button" onClick={recarregar}>Tentar novamente</button></div>;
   if (contexto && !contexto.acessoPermitido) {
     if (PARCERIAS_VISIVEIS && location.pathname === "/meu-acesso") return children;
     return (

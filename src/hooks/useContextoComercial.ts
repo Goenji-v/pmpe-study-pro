@@ -13,17 +13,24 @@ export function useContextoComercial() {
 
   useEffect(() => {
     let ativo = true;
+    setErro("");
     if (!usuarioId) {
       setContexto(null);
       setCarregando(false);
       return;
     }
     setCarregando(true);
-    carregarContextoComercial()
+    const controle = new AbortController();
+    const limite = window.setTimeout(() => controle.abort(), 20_000);
+    carregarContextoComercial(controle.signal)
       .then((novo) => { if (ativo) setContexto(novo); })
-      .catch((falha) => { if (ativo) setErro(falha instanceof Error ? falha.message : "Erro ao verificar acesso."); })
-      .finally(() => { if (ativo) setCarregando(false); });
-    return () => { ativo = false; };
+      .catch((falha) => { if (ativo) setErro(controle.signal.aborted ? "A consulta de acesso demorou mais que o esperado." : falha instanceof Error ? falha.message : "Erro ao verificar acesso."); })
+      .finally(() => { window.clearTimeout(limite); if (ativo) setCarregando(false); });
+    return () => {
+      ativo = false;
+      window.clearTimeout(limite);
+      controle.abort();
+    };
   }, [usuarioId, versao]);
 
   return { contexto, carregando, erro, recarregar };

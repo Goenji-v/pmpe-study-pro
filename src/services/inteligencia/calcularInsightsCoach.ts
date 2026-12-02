@@ -227,7 +227,7 @@ function montarLeituraMomento({
   const deltaAcerto = atual.aproveitamento - anterior.aproveitamento;
 
   if (revisoesAtrasadas > 0) {
-    return `Seu ritmo recente tem ${atual.diasAtivos} dias ativos, mas há ${revisoesAtrasadas} revisão${revisoesAtrasadas === 1 ? "" : "ões"} atrasada${revisoesAtrasadas === 1 ? "" : "s"}. Regularizar a fila deve vir antes de aumentar o volume.`;
+    return `Seu ritmo recente tem ${atual.diasAtivos} dias ativos, mas há ${revisoesAtrasadas} ${revisoesAtrasadas === 1 ? "revisão" : "revisões"} atrasada${revisoesAtrasadas === 1 ? "" : "s"}. Regularizar a fila deve vir antes de aumentar o volume.`;
   }
 
   if (deltaAcerto <= -5 && (deltaTempo ?? 0) > 0) {

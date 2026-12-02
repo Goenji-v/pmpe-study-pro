@@ -34,7 +34,7 @@ type PdfJsPage = {
     canvasContext: CanvasRenderingContext2D;
     viewport: { width: number; height: number };
     transform?: number[];
-  }) => { promise: Promise<void> };
+  }) => { promise: Promise<void>; cancel: () => void };
 };
 
 type PdfJsDocument = {
@@ -112,7 +112,10 @@ function PdfAnotavel({
           data: await arquivo.arrayBuffer(),
         }).promise;
 
-        if (cancelado) return;
+        if (cancelado) {
+          await documento.destroy?.();
+          return;
+        }
         setPdf(documento);
         setPaginas(documento.numPages);
       } catch (e) {
@@ -360,6 +363,7 @@ function PaginaPdfAnotavel({
 }) {
   const canvasPdfRef = useRef<HTMLCanvasElement | null>(null);
   const canvasAnotacaoRef = useRef<HTMLCanvasElement | null>(null);
+  const [erroPagina, setErroPagina] = useState(false);
   const desenhoRef = useRef<TracoPdf | null>(null);
   const tamanhoRef = useRef({ width: 1, height: 1 });
   const tracosRef = useRef(tracos);
@@ -367,6 +371,9 @@ function PaginaPdfAnotavel({
 
   useEffect(() => {
     let cancelado = false;
+
+    let tarefa: ReturnType<PdfJsPage["render"]> | undefined;
+    setErroPagina(false);
 
     async function renderizar() {
       const canvas = canvasPdfRef.current;
@@ -405,18 +412,24 @@ function PaginaPdfAnotavel({
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      await paginaPdf.render({
+      tarefa = paginaPdf.render({
         canvasContext: ctx,
         viewport,
         transform: dpr === 1 ? undefined : [dpr, 0, 0, dpr, 0, 0],
-      }).promise;
+      });
+      await tarefa.promise;
       if (!cancelado) redesenharAnotacoes(canvasAnotacaoRef.current, tracosRef.current, tamanhoRef.current);
     }
 
-    void renderizar();
+    void renderizar().catch((erro) => {
+      if (cancelado) return;
+      setErroPagina(true);
+      console.error("Falha ao renderizar página do PDF", numero, erro);
+    });
 
     return () => {
       cancelado = true;
+      tarefa?.cancel();
     };
   }, [larguraDisponivel, numero, pdf, zoom]);
 
@@ -496,6 +509,7 @@ function PaginaPdfAnotavel({
       <div className="pdf-pagina-indicador">
         Página {numero} de {totalPaginas}
       </div>
+      {erroPagina && <p role="alert">Não foi possível exibir a página {numero}.</p>}
       <div className="pdf-pagina">
         <canvas ref={canvasPdfRef} />
         <canvas

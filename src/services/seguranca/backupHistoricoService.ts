@@ -15,8 +15,6 @@ export type BackupHistoricoNuvem = {
   diaLocal: string;
   janela?: string;
   syncRevision: number;
-  estado: EstadoAppNuvem;
-  resumo: ResumoEstadoBackup;
   alteracoes?: ResumoAlteracoesBackup;
 };
 
@@ -43,6 +41,20 @@ type LinhaBackup = {
   created_at: string;
 };
 
+const tiposHistorico: TipoBackupHistorico[] = [
+  "backup_incremental", "backup_oficial_meio_dia", "backup_oficial_fechamento",
+];
+
+export async function carregarBackupHistorico(usuarioId: string, id: string) {
+  const { data, error } = await supabase.from("backups")
+    .select("id,nome,dados,created_at")
+    .eq("user_id", usuarioId).eq("id", id).single();
+  if (error) throw new Error("Não foi possível abrir o backup: " + error.message);
+  const backup = normalizarLinha(data as LinhaBackup);
+  if (!backup) throw new Error("O conteúdo deste backup está indisponível.");
+  return backup;
+}
+
 export async function registrarBackupIncrementalNuvem(
   usuarioId: string,
   estado: EstadoAppNuvem
@@ -57,10 +69,11 @@ export async function registrarBackupIncrementalNuvem(
 
   const { data: recentes, error: erroConsulta } = await supabase
     .from("backups")
-    .select("id,nome,dados,created_at")
+    .select("id,resumo:dados->resumo")
     .eq("user_id", usuarioId)
+    .in("dados->>tipo", tiposHistorico)
     .order("created_at", { ascending: false })
-    .limit(30);
+    .limit(1);
 
   if (erroConsulta) {
     throw new Error(
@@ -68,14 +81,12 @@ export async function registrarBackupIncrementalNuvem(
     );
   }
 
-  const anterior = (recentes ?? [])
-    .map((linha) => normalizarLinha(linha as LinhaBackup))
-    .find(Boolean);
-
-  const alteracoes = calcularAlteracoes(
-    anterior?.resumo,
-    resumo
-  );
+  const anterior = recentes?.[0];
+  let resumoAnterior = anterior?.resumo as ResumoEstadoBackup | undefined;
+  if (anterior && !resumoAnterior) {
+    resumoAnterior = (await carregarBackupHistorico(usuarioId, anterior.id)).resumo;
+  }
+  const alteracoes = calcularAlteracoes(resumoAnterior, resumo);
 
   const criadoEm = agora.toISOString();
   const { error } = await supabase
@@ -117,8 +128,9 @@ export async function listarBackupsHistoricoNuvem(
 
   const { data, error } = await supabase
     .from("backups")
-    .select("id,nome,dados,created_at")
+    .select("id,nome,created_at,tipo:dados->>tipo,diaLocal:dados->>diaLocal,janela:dados->>janela,criadoEm:dados->>criadoEm,syncRevision:dados->syncRevision,alteracoes:dados->alteracoes")
     .eq("user_id", usuarioId)
+    .in("dados->>tipo", tiposHistorico)
     .gte("created_at", limite.toISOString())
     .order("created_at", { ascending: false })
     .limit(120);
@@ -129,9 +141,16 @@ export async function listarBackupsHistoricoNuvem(
     );
   }
 
-  return (data ?? [])
-    .map((linha) => normalizarLinha(linha as LinhaBackup))
-    .filter((backup): backup is BackupHistoricoNuvem => Boolean(backup));
+  return (data ?? []).map((linha) => ({
+    id: linha.id,
+    nome: linha.nome,
+    tipo: linha.tipo as TipoBackupHistorico,
+    criadoEm: linha.criadoEm ?? linha.created_at,
+    diaLocal: linha.diaLocal ?? obterHorarioRecife(new Date(linha.created_at)).dia,
+    janela: linha.janela ?? undefined,
+    syncRevision: Number(linha.syncRevision ?? 0),
+    alteracoes: linha.alteracoes as ResumoAlteracoesBackup | undefined,
+  }));
 }
 
 export function resumirEstado(
@@ -148,7 +167,7 @@ export function resumirEstado(
 
 function normalizarLinha(
   linha: LinhaBackup
-): BackupHistoricoNuvem | null {
+) {
   if (!linha.dados || typeof linha.dados !== "object") {
     return null;
   }

@@ -100,7 +100,11 @@ export function AuthProvider({
       setCarregando(false);
     }
 
-    carregarSessao();
+    void carregarSessao().catch((erro) => {
+      if (!ativo) return;
+      console.error("Erro ao iniciar sessão:", erro);
+      setCarregando(false);
+    });
 
     const {
       data: assinatura,

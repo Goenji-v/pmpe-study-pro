@@ -626,7 +626,7 @@ export default function BancoQuestoes() {
         {carregandoGlobais ? (
           <span>Carregando catálogo compartilhado...</span>
         ) : (
-          <><strong>{questoesFiltradas.length}</strong> questão{questoesFiltradas.length === 1 ? "" : "ões"} neste filtro</>
+          <><strong>{questoesFiltradas.length}</strong> {questoesFiltradas.length === 1 ? "questão" : "questões"} neste filtro</>
         )}
       </div>
 
