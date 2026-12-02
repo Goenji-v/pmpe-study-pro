@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import "./CentroMateriais.css";
+import { PainelArmazenamento } from "./PainelArmazenamento";
 
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
@@ -444,6 +445,8 @@ export default function CentroMateriais() {
           <strong>{materiais.length}</strong>
         </div>
       </div>
+
+      <PainelArmazenamento materiais={materiais} carregando={carregando} />
 
       {erro && (
         <div className="materiais-mensagem materiais-erro">

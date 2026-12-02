@@ -14,3 +14,7 @@ Migração aplicada em 2026-12-02 exclusivamente no Supabase staging: `202612021
 ## Fase 3 — teste de transporte real
 
 Flag temporária de servidor `R2_SMOKE_TEST=true` habilita somente no staging um ciclo PUT condicional / GET com comparação de bytes / DELETE / HEAD 404 em objeto sintético de prefixo __diagnostico. Desativar a flag após validação. Não expõe rota pública, não grava documento real e não utiliza a cota dos estudantes. Em falha ambígua, reconciliar objetos de diagnóstico antes de avançar. O fluxo de materiais ainda usa Supabase; a integração da API com reservas e as permissões por proprietário são pré-requisitos para liberar uploads.
+
+## Fase 4 — orçamento de operações e painel individual
+
+Migração staging `20261202214739_storage_engine_orcamento_e_consumo_privado.sql` cria orçamento mensal UTC de 800 mil operações A e 8 milhões B. A reserva é atômica e contabiliza tentativas, não apenas sucessos. Estes contadores ainda não interceptam o transporte R2: o diagnóstico e operações fora do Estude Pro não são contabilizados. A função pública invoker de leitura retorna somente agregados do usuário autenticado via função privada com auth.uid(), sem acesso às tabelas ou às funções de escrita. Teste transacional confirmou limites, permissões e isolamento de dois usuários; rollback deixou zero registros. Painel somente na prévia mostra consumo catalogado atual e cota R2, com estado de erro e sem habilitar upload. O fluxo de arquivos e o backup existente permanecem inalterados.
