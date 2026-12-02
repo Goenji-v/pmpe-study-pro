@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { diagnosticarR2 } from "./storageEngine.ts";
+import { diagnosticarR2, validarCicloR2 } from "./storageEngine.ts";
 import { supabaseOrigin } from "./backendEnvironment.ts";
 import { corsOptions } from "./corsConfig.ts";
 import { geminiDesativadoNoStaging, isStaging } from "./backendEnvironment.ts";
@@ -686,6 +686,12 @@ app.listen(portaPublica, "0.0.0.0", () => {
   console.log(`Proxy seguro da API online na porta ${portaPublica}`);
   console.log(`API interna isolada na porta ${portaInterna}`);
   if (isStaging(process.env)) {
-    void diagnosticarR2(process.env).then(status => console.log(`[storage-engine] R2: ${status}`));
+    void diagnosticarR2(process.env).then(async status => {
+      console.log(`[storage-engine] R2: ${status}`);
+      if (status === "conectado" && process.env.R2_SMOKE_TEST === "true") {
+        const ciclo = await validarCicloR2(process.env);
+        console.log(`[storage-engine] ciclo R2: ${ciclo}`);
+      }
+    });
   }
 });

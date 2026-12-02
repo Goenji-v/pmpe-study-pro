@@ -10,3 +10,7 @@
 ## Fase 2 — reservas privadas (staging)
 
 Migração aplicada em 2026-12-02 exclusivamente no Supabase staging: `20261202165230_storage_engine_reservas_privadas.sql`. O esquema privado não concede acesso a anon, authenticated ou service_role. A linha de bloqueio serializa reservas, contando pendências e objetos confirmados; uma solicitação repetida não duplica bytes. Confirmação exige tamanho verificado, e liberação deve ocorrer só após comprovar ausência/exclusão do objeto. Nenhum upload usa esta estrutura ainda. Os testes transacionais SQL de limites, idempotência, propriedade e permissões passaram e foram revertidos, sem reservas persistentes. Concorrência real, integração HTTP e orçamento de operações R2 ainda precisam de testes.
+
+## Fase 3 — teste de transporte real
+
+Flag temporária de servidor `R2_SMOKE_TEST=true` habilita somente no staging um ciclo PUT condicional / GET com comparação de bytes / DELETE / HEAD 404 em objeto sintético de prefixo __diagnostico. Desativar a flag após validação. Não expõe rota pública, não grava documento real e não utiliza a cota dos estudantes. Em falha ambígua, reconciliar objetos de diagnóstico antes de avançar. O fluxo de materiais ainda usa Supabase; a integração da API com reservas e as permissões por proprietário são pré-requisitos para liberar uploads.
