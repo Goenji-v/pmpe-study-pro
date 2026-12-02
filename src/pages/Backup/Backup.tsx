@@ -165,7 +165,7 @@ export default function Backup() {
       setUltimoBackup(backup.exportadoEm);
       window.dispatchEvent(new Event("pmpe-backup-atualizado"));
 
-      showToast("Backup completo exportado com sucesso.", "success");
+      showToast("Download solicitado. Confira o arquivo nos downloads do navegador.", "success");
     } catch (erro) {
       console.error("Erro ao exportar backup:", erro);
       showToast(
@@ -390,7 +390,7 @@ export default function Backup() {
           </button>
 
           <div className="backup-info-box">
-            <span>Último backup exportado</span>
+            <span>Última solicitação de download</span>
             <strong>{ultimoBackup ? formatarDataHora(ultimoBackup) : "Nenhum backup registrado"}</strong>
           </div>
         </div>
