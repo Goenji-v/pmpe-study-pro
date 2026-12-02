@@ -7,6 +7,7 @@ import {
 
 import "./CentroMateriais.css";
 import { PainelArmazenamento } from "./PainelArmazenamento";
+import { consultarPilotoR2, R2_LIMITE_PDF } from "../../services/storageR2Service";
 
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
@@ -64,6 +65,13 @@ export default function CentroMateriais() {
 
   const [arquivo, setArquivo] =
     useState<File | null>(null);
+  const [pilotoR2, setPilotoR2] = useState(false);
+  const [usarR2, setUsarR2] = useState(false);
+  useEffect(() => {
+    let ativo = true;
+    void consultarPilotoR2().then(valor => { if (ativo) setPilotoR2(valor); });
+    return () => { ativo = false; };
+  }, []);
 
   const [pesquisa, setPesquisa] =
     useState("");
@@ -315,6 +323,7 @@ export default function CentroMateriais() {
                 )?.id,
               observacao,
               arquivo: arquivo as File,
+              usarR2: pilotoR2 && usarR2,
             })
           : await salvarLinkMaterial({
               nome,
@@ -395,6 +404,7 @@ export default function CentroMateriais() {
     setObservacao("");
     setUrl("");
     setArquivo(null);
+    setUsarR2(false);
 
     const input = document.getElementById(
       "material-arquivo"
@@ -663,12 +673,15 @@ export default function CentroMateriais() {
                   type="file"
                   accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp"
                   onChange={(evento) =>
-                    setArquivo(
-                      evento.target.files?.[0] ?? null
-                    )
+                    { setArquivo(evento.target.files?.[0] ?? null); setUsarR2(false); }
                   }
                 />
 
+                {pilotoR2 && arquivo && /\.pdf$/i.test(arquivo.name) && arquivo.size <= R2_LIMITE_PDF && (
+                  <label className="materiais-piloto-r2">
+                    <input type="checkbox" checked={usarR2} onChange={e => setUsarR2(e.target.checked)} /> Usar R2 (piloto: somente PDF de teste)
+                  </label>
+                )}
                 {arquivo && (
                   <small>
                     {arquivo.name} —{" "}

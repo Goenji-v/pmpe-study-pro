@@ -22,3 +22,5 @@ Migração staging `20261202214739_storage_engine_orcamento_e_consumo_privado.sq
 ## Fase 5 — API piloto de PDF
 
 Migração staging `20261202215304_storage_engine_gateway_servidor.sql` cria gateway restrito por JWT e segredo de servidor independente, armazenado somente como SHA-256 no esquema privado. O catálogo R2 é protegido contra escritas diretas do cliente. O piloto limita PDF a 5 MiB, conta operações antes de tocar no R2, verifica SHA-256 após envio e a cada leitura, confirma catálogo e reserva na mesma transação e só libera bytes depois de DELETE + HEAD 404. Ambiguidades conservam reservas e precisam de reconciliação. Sem credencial e flag R2_UPLOAD_ENABLED=true, upload fica bloqueado. Ainda não liberado ao estudante; falta testar API autenticada e compatibilidade com exportação/restauração/arquivamento.
+
+A interface oferece R2 opcional somente na prévia e somente para PDFs de teste até 5 MiB quando a API informa uploadAtivo=true. A seleção padrão mantém Supabase. Leitura, download e exclusão de caminhos r2/ passam pela API autenticada, sem fallback de upload após resultado ambíguo. Antes de dados reais, validar exportação/restore e fila de reconciliação.

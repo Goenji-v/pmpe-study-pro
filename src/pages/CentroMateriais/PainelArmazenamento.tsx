@@ -40,7 +40,7 @@ function PainelPrevia({ materiais, carregando }: { materiais: MaterialEstudo[]; 
       }
     });
     return () => { ativo = false; subscription.unsubscribe(); };
-  }, []);
+  }, [materiais.length]);
   const arquivos = materiais.filter(item => item.tipo === "arquivo");
   const conhecidos = arquivos.filter(item => Number.isSafeInteger(item.tamanhoBytes) && (item.tamanhoBytes ?? -1) >= 0);
   const total = conhecidos.reduce((soma, item) => soma + (item.tamanhoBytes ?? 0), 0);
@@ -57,7 +57,7 @@ function PainelPrevia({ materiais, carregando }: { materiais: MaterialEstudo[]; 
           <p>{mb(usados)} MB de {mb(consumo.limite_bytes)} MB reservados ou confirmados</p>
           <progress aria-label="Cota R2 utilizada" value={Math.min(usados, consumo.limite_bytes)} max={consumo.limite_bytes} />
         </> : <p role="status">{estado.status === "erro" ? "Consumo R2 indisponível." : "Consultando cota R2..."}</p>}
-        <p>Modo de preparação: novos arquivos ainda são enviados ao Supabase. Nenhum material foi migrado.</p>
+        <p>Os arquivos anteriores permanecem no Supabase. O R2 é um piloto opcional na prévia, quando liberado.</p>
       </div>
     </section>
   );
