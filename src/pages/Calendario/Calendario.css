@@ -421,7 +421,8 @@
 
   .calendario-semana,
   .calendario-grade {
-    min-width: 720px;
+    min-width: 0;
+    gap: 2px;
   }
 }
 
@@ -459,3 +460,14 @@
 .calendario-grupo .calendario-evento {border:0;border-top:1px solid #26374e;border-radius:0;}
 .calendario-grupo button {margin-top:10px;border:1px solid #365775;background:#183651;color:#e8f4ff;border-radius:8px;padding:10px;cursor:pointer;}
 .resumo-semanal-pagina {min-width:0;}
+
+@media (max-width: 700px) {
+  .calendario-semana span { padding-inline: 0; }
+  .calendario-grade .calendario-dia {
+    min-width: 0;
+    padding: 4px 2px;
+    overflow-wrap: anywhere;
+  }
+  .calendario-dia-topo { flex-wrap: wrap; gap: 2px; }
+  .calendario-dia .calendario-planejado { display: none; }
+}

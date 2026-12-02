@@ -168,6 +168,7 @@ export default function UserProfileMenu() {
       <button
         type="button"
         className="user-profile-trigger"
+        aria-label={`Menu do perfil de ${nome}`}
         aria-haspopup="menu"
         aria-expanded={aberto}
         onClick={() => setAberto((valor) => !valor)}

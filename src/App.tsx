@@ -1,4 +1,4 @@
-import TelaCarregamento, { CarregamentoVisualProvider } from "./components/TelaCarregamento";
+import TelaCarregamento from "./components/TelaCarregamento";
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
@@ -16,7 +16,6 @@ function CarregandoRota() {
 export default function App() {
   return (
     <BrowserRouter>
-      <CarregamentoVisualProvider>
       <PWAInstallPrompt />
       <Suspense fallback={<CarregandoRota />}>
         <Routes>
@@ -26,7 +25,6 @@ export default function App() {
           <Route path="/*" element={<AuthenticatedApp />} />
         </Routes>
       </Suspense>
-      </CarregamentoVisualProvider>
     </BrowserRouter>
   );
 }

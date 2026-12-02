@@ -1,3 +1,4 @@
+import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
 import { armazenamentoLocalDaConta as localStorage, armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -103,7 +104,7 @@ export default function NotificationCenter() {
   ]);
 
   const revisoesPendentes = useMemo(
-    () => revisoes.filter((revisao) => !revisao.concluida),
+    () => pendentesUnicasPorAssunto(revisoes),
     [revisoes]
   );
 
@@ -394,7 +395,7 @@ export default function NotificationCenter() {
                   <b>{estadoGeracao.rotulo}</b>
                 </div>
                 <p>
-                  {atividadeGeracao?.quantidade || 0} questão{(atividadeGeracao?.quantidade || 0) === 1 ? "" : "ões"}
+                  {atividadeGeracao?.quantidade || 0} {(atividadeGeracao?.quantidade || 0) === 1 ? "questão" : "questões"}
                   {" · "}
                   {estadoGeracao.descricao}
                 </p>
@@ -459,7 +460,7 @@ export default function NotificationCenter() {
               <button className="notificacao-item revisao-atrasada" type="button" onClick={() => { setAberto(false); navigate("/revisoes"); }}>
                 <strong>⚠️ Atenção, revisão atrasada</strong>
                 <span>
-                  Você tem {revisoesAtrasadas.length} revisão{revisoesAtrasadas.length === 1 ? "" : "ões"} atrasada{revisoesAtrasadas.length === 1 ? "" : "s"}.
+                  Você tem {revisoesAtrasadas.length} {revisoesAtrasadas.length === 1 ? "revisão" : "revisões"} atrasada{revisoesAtrasadas.length === 1 ? "" : "s"}.
                 </span>
                 <small>{revisoesAtrasadas[0].materia} — {revisoesAtrasadas[0].assunto}</small>
               </button>
@@ -469,7 +470,7 @@ export default function NotificationCenter() {
               <button className="notificacao-item revisao-hoje" type="button" onClick={() => { setAberto(false); navigate("/revisoes"); }}>
                 <strong>Revisões para hoje</strong>
                 <span>
-                  {revisoesHoje.length} revisão{revisoesHoje.length === 1 ? "" : "ões"} programada{revisoesHoje.length === 1 ? "" : "s"} para hoje.
+                  {revisoesHoje.length} {revisoesHoje.length === 1 ? "revisão" : "revisões"} programada{revisoesHoje.length === 1 ? "" : "s"} para hoje.
                 </span>
                 <small>{revisoesHoje[0].materia} — {revisoesHoje[0].assunto}</small>
               </button>

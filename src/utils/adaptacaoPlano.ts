@@ -211,7 +211,7 @@ export function adaptarMissaoFlexivel<T extends {
     : dados?.percentualAcertos !== undefined
       ? `${dados.percentualAcertos}% de acertos em ${dados.questoes} questões`
       : dados?.revisoesAtrasadas
-        ? `${dados.revisoesAtrasadas} revisão${dados.revisoesAtrasadas === 1 ? "" : "ões"} atrasada${dados.revisoesAtrasadas === 1 ? "" : "s"}`
+        ? `${dados.revisoesAtrasadas} ${dados.revisoesAtrasadas === 1 ? "revisão" : "revisões"} atrasada${dados.revisoesAtrasadas === 1 ? "" : "s"}`
         : "prioridade calculada pelo desempenho recente";
 
   return {
@@ -336,8 +336,8 @@ function analisarMateria(
 
   const motivos: string[] = [];
   if (percentualAcertos !== undefined && percentualAcertos < 70) motivos.push(`Aproveitamento de ${percentualAcertos}% nos últimos ${JANELA_DIAS} dias.`);
-  if (revisoesAtrasadas > 0) motivos.push(`${revisoesAtrasadas} revisão${revisoesAtrasadas === 1 ? "" : "ões"} atrasada${revisoesAtrasadas === 1 ? "" : "s"}.`);
-  if (revisoesProximas > 0) motivos.push(`${revisoesProximas} revisão${revisoesProximas === 1 ? "" : "ões"} vence${revisoesProximas === 1 ? "" : "m"} entre hoje e os próximos 2 dias.`);
+  if (revisoesAtrasadas > 0) motivos.push(`${revisoesAtrasadas} ${revisoesAtrasadas === 1 ? "revisão" : "revisões"} atrasada${revisoesAtrasadas === 1 ? "" : "s"}.`);
+  if (revisoesProximas > 0) motivos.push(`${revisoesProximas} ${revisoesProximas === 1 ? "revisão" : "revisões"} vence${revisoesProximas === 1 ? "" : "m"} entre hoje e os próximos 2 dias.`);
   if (sessoesIncompletas > 0) motivos.push(`${sessoesIncompletas} sessão${sessoesIncompletas === 1 ? "" : "ões"} com conteúdo ainda pendente.`);
   if (sessoesComDuvida > 0) motivos.push(`${sessoesComDuvida} sessão${sessoesComDuvida === 1 ? "" : "ões"} com dúvida registrada.`);
   if (diasSemEstudar !== undefined && diasSemEstudar >= 5) motivos.push(`${diasSemEstudar} dias sem registro recente de estudo.`);

@@ -67,9 +67,7 @@ export default function DiagnosticoSimuladoIA({
     onTreinoCriado(questoesParaTreino);
 
     setMensagem(
-      `Novo treino criado com ${questoesParaTreino.length} questão${
-        questoesParaTreino.length === 1 ? "" : "ões"
-      }.`
+      `Novo treino criado com ${questoesParaTreino.length} ${questoesParaTreino.length === 1 ? "questão" : "questões"}.`
     );
   }
 

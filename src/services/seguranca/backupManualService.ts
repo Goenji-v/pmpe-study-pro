@@ -100,7 +100,8 @@ export function baixarArquivoBackupStudyPro(
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  // O navegador pode iniciar a leitura do blob depois que o clique retorna.
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 function converterBackupLegado(valor: BackupLegado): EstadoAppNuvem {

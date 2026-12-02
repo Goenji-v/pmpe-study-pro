@@ -28,6 +28,7 @@ import {
 } from "../../services/seguranca/backupAutomaticoService";
 import {
   listarBackupsHistoricoNuvem,
+  carregarBackupHistorico,
   resumirEstado,
   type BackupHistoricoNuvem,
 } from "../../services/seguranca/backupHistoricoService";
@@ -71,6 +72,9 @@ export default function Backup() {
     useState<BackupHistoricoNuvem[]>([]);
   const [carregandoHistorico, setCarregandoHistorico] = useState(false);
 
+  const [erroHistorico, setErroHistorico] = useState(false);
+  const [tentativaHistorico, setTentativaHistorico] = useState(0);
+
   const backupsAutomaticos = useMemo(
     () =>
       usuarioId
@@ -83,8 +87,10 @@ export default function Backup() {
   );
 
   useEffect(() => {
+    setErroHistorico(false);
+    setBackupsHistorico([]);
     if (!usuarioId) {
-      setBackupsHistorico([]);
+      setCarregandoHistorico(false);
       return;
     }
 
@@ -96,6 +102,7 @@ export default function Backup() {
         if (ativo) setBackupsHistorico(itens);
       })
       .catch((erro) => {
+        if (ativo) setErroHistorico(true);
         console.error("Erro ao carregar histórico de backups:", erro);
       })
       .finally(() => {
@@ -105,7 +112,7 @@ export default function Backup() {
     return () => {
       ativo = false;
     };
-  }, [usuarioId, statusNuvem, ultimaSincronizacao]);
+  }, [usuarioId, tentativaHistorico, ultimaSincronizacao]);
 
   const gruposHistorico = useMemo(
     () => agruparHistoricoPorSemana(backupsHistorico),
@@ -158,7 +165,7 @@ export default function Backup() {
       setUltimoBackup(backup.exportadoEm);
       window.dispatchEvent(new Event("pmpe-backup-atualizado"));
 
-      showToast("Backup completo exportado com sucesso.", "success");
+      showToast("Download solicitado. Confira o arquivo nos downloads do navegador.", "success");
     } catch (erro) {
       console.error("Erro ao exportar backup:", erro);
       showToast(
@@ -263,31 +270,27 @@ export default function Backup() {
   async function restaurarBackupHistorico(
     backup: BackupHistoricoNuvem
   ) {
-    const atual = resumirEstado(criarEstadoAtual());
-    const alvo = backup.resumo;
-
-    const confirmar = window.confirm(
-      `Restaurar ${rotuloTipoHistorico(backup)} de ${formatarDataHora(backup.criadoEm)}?\n\n` +
-        `Sessões: ${atual.sessoes} → ${alvo.sessoes}\n` +
-        `Registros de questões: ${atual.questoes} → ${alvo.questoes}\n` +
-        `Revisões: ${atual.revisoes} → ${alvo.revisoes}\n` +
-        `Simulados: ${atual.simulados} → ${alvo.simulados}\n` +
-        `Missões concluídas: ${atual.missoesConcluidas} → ${alvo.missoesConcluidas}\n\n` +
-        "O estado atual será preservado antes da restauração."
-    );
-
-    if (!confirmar) return;
-
+    if (!usuarioId || importando) return;
     try {
       setImportando(true);
-      await restaurarEstadoCompleto(backup.estado);
-      showToast("Backup da linha do tempo restaurado com segurança.", "success");
+      const copia = await carregarBackupHistorico(usuarioId, backup.id);
+      const atual = resumirEstado(criarEstadoAtual());
+      const alvo = copia.resumo;
 
-      if (usuarioId) {
-        setBackupsHistorico(
-          await listarBackupsHistoricoNuvem(usuarioId)
-        );
-      }
+      const confirmar = window.confirm(
+        `Restaurar ${rotuloTipoHistorico(backup)} de ${formatarDataHora(copia.criadoEm)}?\n\n` +
+          `Sessões: ${atual.sessoes} → ${alvo.sessoes}\n` +
+          `Registros de questões: ${atual.questoes} → ${alvo.questoes}\n` +
+          `Revisões: ${atual.revisoes} → ${alvo.revisoes}\n` +
+          `Simulados: ${atual.simulados} → ${alvo.simulados}\n` +
+          `Missões concluídas: ${atual.missoesConcluidas} → ${alvo.missoesConcluidas}\n\n` +
+          "O estado atual será preservado antes da restauração."
+      );
+
+      if (!confirmar) return;
+      await restaurarEstadoCompleto(copia.estado);
+      showToast("Backup da linha do tempo restaurado com segurança.", "success");
+      setTentativaHistorico(valor => valor + 1);
     } catch (erro) {
       console.error("Erro ao restaurar backup da linha do tempo:", erro);
       showToast(
@@ -387,7 +390,7 @@ export default function Backup() {
           </button>
 
           <div className="backup-info-box">
-            <span>Último backup exportado</span>
+            <span>Última solicitação de download</span>
             <strong>{ultimoBackup ? formatarDataHora(ultimoBackup) : "Nenhum backup registrado"}</strong>
           </div>
         </div>
@@ -452,11 +455,16 @@ export default function Backup() {
               Às 12h há um backup oficial completo; às 22h há fechamento se o estado mudou depois do meio-dia.
             </p>
           </div>
-          <strong>{backupsHistorico.length}</strong>
+          <strong>{carregandoHistorico || erroHistorico ? "—" : backupsHistorico.length}</strong>
         </div>
 
         {carregandoHistorico ? (
           <div className="backup-empty">Carregando linha do tempo...</div>
+        ) : erroHistorico ? (
+          <div className="backup-empty" role="alert">
+            Não foi possível consultar a linha do tempo.
+            <button type="button" onClick={() => setTentativaHistorico(valor => valor + 1)}>Tentar novamente</button>
+          </div>
         ) : backupsHistorico.length === 0 ? (
           <div className="backup-empty">A linha do tempo ainda não possui backups.</div>
         ) : (

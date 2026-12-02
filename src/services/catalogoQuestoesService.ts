@@ -405,7 +405,7 @@ async function impedirImportacaoDuplicada(
     : "";
 
   throw new Error(
-    `Importação cancelada: ${duplicados.length} questão${duplicados.length === 1 ? "" : "ões"} desta prova já existe${duplicados.length === 1 ? "" : "m"} na fila (${amostra}${restante}). Nenhuma questão foi duplicada.`
+    `Importação cancelada: ${duplicados.length} ${duplicados.length === 1 ? "questão" : "questões"} desta prova já existe${duplicados.length === 1 ? "" : "m"} na fila (${amostra}${restante}). Nenhuma questão foi duplicada.`
   );
 }
 

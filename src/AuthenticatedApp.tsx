@@ -1,3 +1,4 @@
+import ProtectedRoute from "./components/ProtectedRoute";
 import TelaCarregamento from "./components/TelaCarregamento";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
@@ -29,7 +30,7 @@ export default function AuthenticatedApp() {
                 : <Navigate to="/login" replace />
             }
           />
-          <Route path="/*" element={<PrivateApp />} />
+          <Route path="/*" element={<ProtectedRoute><PrivateApp /></ProtectedRoute>} />
         </Routes>
       </Suspense>
     </AuthProvider>

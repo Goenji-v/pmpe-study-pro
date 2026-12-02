@@ -492,9 +492,7 @@ export default function ResolverSimuladoIA() {
 
       const confirmar =
         window.confirm(
-          `Ainda faltam ${faltam} questão${
-            faltam === 1 ? "" : "ões"
-          }. Deseja finalizar mesmo assim?`
+          `Ainda faltam ${faltam} ${faltam === 1 ? "questão" : "questões"}. Deseja finalizar mesmo assim?`
         );
 
       if (!confirmar) {
@@ -554,7 +552,7 @@ export default function ResolverSimuladoIA() {
         : montarMensagemRevisaoAutomatica(resumoRevisoes);
 
       setMensagem(
-        `${respondidas} questão${respondidas === 1 ? "" : "ões"} contabilizada${
+        `${respondidas} ${respondidas === 1 ? "questão" : "questões"} contabilizada${
           respondidas === 1 ? "" : "s"
         } na meta diária${registroSimulado}.${revisaoAutomatica}${
           avisoSincronizacao ? ` ${avisoSincronizacao}` : ""
@@ -907,11 +905,7 @@ export default function ResolverSimuladoIA() {
     setResumoRevisaoFinal(null);
 
     setMensagem(
-      `Treino criado com ${novasQuestoes.length} questão${
-        novasQuestoes.length === 1
-          ? ""
-          : "ões"
-      }.`
+      `Treino criado com ${novasQuestoes.length} ${novasQuestoes.length === 1 ? "questão" : "questões"}.`
     );
   }
 
@@ -1783,17 +1777,13 @@ function montarMensagemRevisaoAutomatica(
   resumo: ResumoRevisoesResultadoIA
 ) {
   if (resumo.criadas > 0) {
-    return ` ${resumo.criadas} revisão${
-      resumo.criadas === 1 ? "" : "ões"
-    } automática${resumo.criadas === 1 ? "" : "s"} agendada${
+    return ` ${resumo.criadas} ${resumo.criadas === 1 ? "revisão" : "revisões"} automática${resumo.criadas === 1 ? "" : "s"} agendada${
       resumo.criadas === 1 ? "" : "s"
     }.`;
   }
 
   if (resumo.atualizadas > 0) {
-    return ` ${resumo.atualizadas} revisão${
-      resumo.atualizadas === 1 ? "" : "ões"
-    } pendente${resumo.atualizadas === 1 ? "" : "s"} antecipada${
+    return ` ${resumo.atualizadas} ${resumo.atualizadas === 1 ? "revisão" : "revisões"} pendente${resumo.atualizadas === 1 ? "" : "s"} antecipada${
       resumo.atualizadas === 1 ? "" : "s"
     }.`;
   }
