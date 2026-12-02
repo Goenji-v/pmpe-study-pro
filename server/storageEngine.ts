@@ -108,3 +108,11 @@ export async function validarCicloR2(env: Env, enviar: typeof fetch = fetch): Pr
   }
   return valid ? "validado" : "falha";
 }
+
+export async function requisicaoMaterialR2(env: Env, method: "PUT" | "GET" | "HEAD" | "DELETE", userId: string, id: string, bytes?: Uint8Array, enviar: typeof fetch = fetch) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  if (!uuid.test(userId) || !uuid.test(id)) throw new Error("Identificador R2 inválido");
+  const req = prepararRequisicaoR2(env, method, "materiais/" + userId + "/" + id, bytes);
+  if (!req) throw new Error("Configuração R2 indisponível");
+  return enviar(req.url, { method, headers: req.headers, body: bytes ? new Uint8Array(bytes) : undefined, redirect: "error", signal: AbortSignal.timeout(20000) });
+}

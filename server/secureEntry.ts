@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { diagnosticarR2, validarCicloR2 } from "./storageEngine.ts";
+import { criarRouterMateriaisR2 } from "./storageMateriaisR2.ts";
 import { supabaseOrigin } from "./backendEnvironment.ts";
 import { corsOptions } from "./corsConfig.ts";
 import { geminiDesativadoNoStaging, isStaging } from "./backendEnvironment.ts";
@@ -80,6 +81,7 @@ if (!isStaging(process.env)) app.post(
 
 app.use("/api", validarTamanhoDaRequisicao);
 app.use("/api", autenticarEControlarUso);
+if (isStaging(process.env)) app.use("/api/storage-r2", criarRouterMateriaisR2(process.env,supabaseUrl,anonKeyServidor));
 
 app.post(
   "/api/analisar-edital",
@@ -663,7 +665,8 @@ function validarTamanhoDaRequisicao(
     req.path === "/analisar-prova" ||
     req.path === "/analisar-edital" ||
     req.path === "/analisar-curso-midia";
-  const limite = importacao ? 40 * 1024 * 1024 : 2 * 1024 * 1024;
+  const pilotoR2 = req.method === "POST" && req.path === "/storage-r2/arquivos" && isStaging(process.env);
+  const limite = importacao ? 40 * 1024 * 1024 : pilotoR2 ? 8 * 1024 * 1024 : 2 * 1024 * 1024;
 
   if (Number.isFinite(bytes) && bytes > limite) {
     res.status(413).json({
