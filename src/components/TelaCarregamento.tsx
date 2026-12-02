@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { calcularProgressoEntrada } from "../utils/progressoEntrada";
+import { avaliarEsperaEntrada, calcularProgressoEntrada } from "../utils/progressoEntrada";
 
 type Props = { mensagem?: string; tela?: boolean };
 type Registro = { mensagem: string; tela: boolean };
 type Registrar = (registro: Registro) => () => void;
-type Visual = { mensagem: string; percentual: number };
+type Visual = { mensagem: string; percentual: number; lenta?: boolean };
 type Ciclo = { inicio: number; livreDesde: number | null; mensagem: string };
 const ContextoVisual = createContext<Registrar | null>(null);
 const m = (arq: string) => ({ "--m": `url(/assets/${arq})` }) as CSSProperties;
@@ -39,6 +39,12 @@ export function CarregamentoVisualProvider({ children }: { children: ReactNode }
       const atual = ciclo.current;
       if (!atual) return;
       const agora = performance.now();
+      const espera = avaliarEsperaEntrada(agora - atual.inicio, [...pendencias.current.values()]);
+      if (espera.liberarOverlay) {
+        ciclo.current = null;
+        setVisual(null);
+        return;
+      }
       const resultado = calcularProgressoEntrada({
         decorrido: agora - atual.inicio,
         livrePor: atual.livreDesde === null || pendencias.current.size > 0 ? null : agora - atual.livreDesde,
@@ -48,7 +54,9 @@ export function CarregamentoVisualProvider({ children }: { children: ReactNode }
         ciclo.current = null;
         setVisual(null);
       } else {
-        setVisual({ mensagem: resultado.percentual === 100 ? "Tudo pronto!" : atual.mensagem, percentual: resultado.percentual });
+        const etapa = [...pendencias.current.values()].find(p => p.tela)?.mensagem ?? [...pendencias.current.values()].at(-1)?.mensagem ?? atual.mensagem;
+        const mensagem = resultado.percentual === 100 ? "Tudo pronto!" : etapa;
+        setVisual(anterior => anterior?.percentual === resultado.percentual && anterior.mensagem === mensagem && Boolean(anterior.lenta) === espera.lenta ? anterior : {mensagem, percentual: resultado.percentual, lenta: espera.lenta});
       }
     };
     const intervalo = window.setInterval(atualizar, 50);
@@ -57,11 +65,21 @@ export function CarregamentoVisualProvider({ children }: { children: ReactNode }
 
   return <ContextoVisual.Provider value={registrar}>
     {children}
-    {visual && <CarregamentoArte mensagem={visual.mensagem} percentual={visual.percentual} tela />}
+    {visual && <CarregamentoArte mensagem={visual.mensagem} percentual={visual.percentual} lenta={visual.lenta} tela />}
   </ContextoVisual.Provider>;
 }
 
-function CarregamentoArte({ mensagem = "Carregando dados...", tela = true, percentual }: Props & { percentual?: number }) {
+function CarregamentoArte({ mensagem = "Carregando dados...", tela = true, percentual, lenta }: Props & { percentual?: number; lenta?: boolean }) {
+  const [esperaLonga, setEsperaLonga] = useState(false);
+  useEffect(() => {
+    if (percentual !== undefined) return;
+    const timer = window.setTimeout(() => setEsperaLonga(true), 12000);
+    return () => window.clearTimeout(timer);
+  }, [percentual]);
+  const recuperacao = percentual === undefined ? esperaLonga : lenta;
+  function tentarNovamente() {
+    if (window.confirm("Recarregar esta página? Seus dados salvos permanecem. Se houver uma atividade não salva nesta aba, cancele para preservá-la.")) window.location.reload();
+  }
   return (
     <div className={tela ? "sp-load" : "sp-load sp-load--inline"}>
       <div className="sp-marca">
@@ -82,8 +100,13 @@ function CarregamentoArte({ mensagem = "Carregando dados...", tela = true, perce
           <div className="sp-load__barra sp-load__barra--progresso" role="progressbar" aria-label="Progresso visual da entrada" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentual}>
             <i style={{ width: `${percentual}%` }} />
           </div>
-          <small>Preparando seu ambiente de estudos</small>
+          <small>{recuperacao ? "A etapa ainda não terminou" : "Preparando seu ambiente de estudos"}</small>
         </div>}
+      {recuperacao && <div className="sp-load__recuperacao" role="status">
+        <strong>A entrada está demorando mais que o normal.</strong>
+        <p>Confira sua conexão. Você pode tentar novamente sem apagar os dados do navegador.</p>
+        <button type="button" onClick={tentarNovamente}>Tentar novamente</button>
+      </div>}
     </div>
   );
 }
