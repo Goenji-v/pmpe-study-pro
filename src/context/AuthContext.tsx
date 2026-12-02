@@ -100,7 +100,11 @@ export function AuthProvider({
       setCarregando(false);
     }
 
-    carregarSessao();
+    void carregarSessao().catch((erro) => {
+      // Uma falha inesperada não confirma identidade nem libera rotas privadas.
+      // O loader oferece recuperação manual em vez de ficar sem uma saída.
+      if (ativo) console.error("Falha inesperada ao verificar sessão:", erro);
+    });
 
     const {
       data: assinatura,

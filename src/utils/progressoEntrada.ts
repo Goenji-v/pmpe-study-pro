@@ -13,3 +13,9 @@ export function calcularProgressoEntrada({ decorrido, livrePor, reduzirMovimento
     encerrar: completo && tempoCompleto >= final,
   };
 }
+
+/** Não inventa conclusão. Após 12s, oferece recuperação ou devolve o shell já montado. */
+export function avaliarEsperaEntrada(decorrido: number, pendencias: readonly { tela: boolean }[]) {
+  const lenta = decorrido >= 12000 && pendencias.length > 0;
+  return { lenta, liberarOverlay: lenta && pendencias.every(p => !p.tela) };
+}
