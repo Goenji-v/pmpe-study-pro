@@ -31,3 +31,9 @@
 .admin-estado { padding: 32px; color: #94a3b8; text-align: center; background: #1e293b; border: 1px solid #334155; border-radius: 16px; }
 @media (max-width: 1000px) { .admin-cards { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 700px) { .admin-cabecalho, .admin-painel-topo { flex-direction: column; } .admin-seguranca, .admin-painel-topo input { width: 100%; max-width: none; } .admin-cards { grid-template-columns: 1fr; } }
+
+.admin-backup-painel { margin-bottom: 22px; }
+.admin-backup-atualizar { color: inherit; background: #0f172a; border: 1px solid #475569; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+.admin-backup-atualizar:disabled { opacity: .6; cursor: default; }
+.admin-backup-painel progress { width: 100%; max-width: 550px; accent-color: #60a5fa; }
+.admin-backup-nota { color: #94a3b8; font-size: 13px; }

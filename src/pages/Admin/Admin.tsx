@@ -15,6 +15,7 @@ import {
   type ResumoAdmin,
   type UsuarioAdmin,
 } from "../../services/adminService";
+import PainelBackupAdmin from "./PainelBackupAdmin";
 import "./Admin.css";
 
 const resumoVazio: ResumoAdmin = {
@@ -81,6 +82,7 @@ export default function Admin() {
         <Card titulo="Acertos" valor={resumo.acertosNoMes} detalhe="Acertos registrados" />
       </div>
 
+      <PainelBackupAdmin />
       <AdminEditaisCatalogo />
 
       {PARCERIAS_VISIVEIS && (
