@@ -85,6 +85,7 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
     const liberar=()=>{ if(!liberado){ liberado=true; ativo=false; } };
     // Mantém o slot até concluir o trabalho e liberar a resposta.
     res.once("finish",liberar);
+    res.once("close",()=>{ if(!res.locals.backupInFlight)liberar(); });
     res.locals.backupConfig=config;
     res.locals.backupLiberar=liberar;
     next();
@@ -100,6 +101,7 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
   }
 
   router.get("/catalogo",async(req,res)=>{
+    res.locals.backupInFlight=true;
     try {
       const after=req.query.after;
       if (after !== undefined && (typeof after!=="string" || !uuid.test(after))) {res.status(400).end();return;}
@@ -115,11 +117,12 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
       });
       res.json({materiais,proximo:materiais.length===50?materiais[49].id:null});
     } catch { if(!res.headersSent)res.status(503).end(); }
-    finally { if(res.destroyed)res.locals.backupLiberar(); }
+    finally { res.locals.backupInFlight=false; if(res.destroyed)res.locals.backupLiberar(); }
   });
 
   // Apenas Supabase. R2 permanece no canal rclone já validado.
   router.get("/arquivos/:owner/:id",async(req,res)=>{
+    res.locals.backupInFlight=true;
     try {
       const owner=String(req.params.owner),id=String(req.params.id);
       if (!uuid.test(owner)||!uuid.test(id)){res.status(400).end();return;}
@@ -143,7 +146,7 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
       res.setHeader("X-Backup-SHA256",arquivo.sha256);
       res.send(arquivo.bytes);
     } catch { if(!res.headersSent)res.status(503).end(); }
-    finally { if(res.destroyed)res.locals.backupLiberar(); }
+    finally { res.locals.backupInFlight=false; if(res.destroyed)res.locals.backupLiberar(); }
   });
 
   router.use((_req,res)=>{res.status(404).end();});
