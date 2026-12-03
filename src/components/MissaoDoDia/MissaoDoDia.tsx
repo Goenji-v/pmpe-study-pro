@@ -1,3 +1,4 @@
+import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import { useMemo } from "react";
 import { useApp } from "../../context/AppContext";
@@ -15,7 +16,6 @@ import {
 } from "../../utils/planoUtils";
 import { NOMES_DIAS_PLANO, obterDiaAtualPlano } from "../../utils/planoCalendario";
 import {
-  criarPlanoOperacional,
   obterConclusoesPlanoOperacional,
 } from "../../utils/planoOperacional";
 
@@ -33,15 +33,7 @@ export default function MissaoDoDia({
     configuracoes,
   } = useApp();
 
-  const planoCalendario = useMemo(
-    () =>
-      criarPlanoOperacional(
-        materias,
-        missoesConcluidas,
-        configuracoes
-      ),
-    [materias, missoesConcluidas, configuracoes]
-  );
+  const planoCalendario = usePlanoAtivo();
 
   const concluidasPlano = useMemo(
     () =>

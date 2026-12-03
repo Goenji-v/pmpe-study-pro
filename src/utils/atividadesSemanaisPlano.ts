@@ -1,4 +1,5 @@
 import type { SemanaPlano, MissaoPlano } from "../data/planoPMPE";
+import { materiaComRevisaoManual } from "./revisoesRegulares";
 import type { DiaSemanaId } from "../types/editalInteligente";
 
 const DIA_NUMERO: Record<DiaSemanaId, number> = {
@@ -10,10 +11,6 @@ const DIA_NUMERO: Record<DiaSemanaId, number> = {
   sab: 6,
   dom: 7,
 };
-
-export function materiaDeRedacao(nome: string) {
-  return /^reda[çc][ãa]o$/i.test(nome.trim());
-}
 
 export function numeroDiaSemana(dia?: DiaSemanaId) {
   return DIA_NUMERO[dia ?? "dom"] ?? 7;
@@ -35,7 +32,7 @@ export function aplicarDiasAtividadesSemanais(
       ...dia,
       missoes: dia.missoes.filter(
         (missao) => missao.tipo !== "redacao" && missao.tipo !== "simulado" &&
-          !(configuracao?.redacaoIndependente && materiaDeRedacao(missao.materia))
+          !(configuracao?.redacaoIndependente && materiaComRevisaoManual(missao.materia))
       ),
     }));
 

@@ -1,3 +1,4 @@
+import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useMemo,
@@ -48,7 +49,6 @@ import {
   obterDiaAtualPlano,
 } from "../../utils/planoCalendario";
 import {
-  criarPlanoOperacional,
   obterConclusoesPlanoOperacional,
 } from "../../utils/planoOperacional";
 
@@ -185,19 +185,7 @@ export default function PlanoEstudos() {
   } = useCronometro();
 
   const materiasPlanejadas = useMemo(() => materiasDaFonte(materias, configuracoes), [materias, configuracoes]);
-  const planoCalendario = useMemo(
-    () =>
-      criarPlanoOperacional(
-        materias,
-        concluidas,
-        configuracoes
-      ),
-    [
-      materias,
-      concluidas,
-      configuracoes,
-    ]
-  );
+  const planoCalendario = usePlanoAtivo();
 
   const concluidasPlano = useMemo(
     () =>

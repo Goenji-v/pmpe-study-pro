@@ -5,8 +5,6 @@ import type { ConfiguracoesComCursos } from '../types/cursos';
 import { materiasEquivalentes } from './uniaoGradeEstudos';
 import type { ConfiguracoesComEdital } from '../types/editalInteligente';
 import { gerarPlanoEdital, preservarIdsPlanoAnterior } from './planoEdital';
-import { criarPlanoCalendario } from './planoCalendario';
-import { aplicarDiasAtividadesSemanais } from './atividadesSemanaisPlano';
 import { semanaPorDataInicio } from './planoUtils';
 import { fonteEstudoAtiva, materiasDaFonte } from './fonteEstudo';
 import { criarPlanoOperacional } from './planoOperacional';
@@ -35,7 +33,7 @@ export function criarPlanoAtivo(config: ConfiguracoesApp, materias: Materia[], _
       }),
     }))}));
   } else {
-    base = aplicarDiasAtividadesSemanais(criarPlanoCalendario(config.missoesPorDia ?? 1, config.planoPadraoAtivo !== false, config.materiasPorDiaSemana), config);
+    return criarPlanoOperacional(materias, concluidas, config);
   }
   const grade = base.map(s => ({...s, dias: s.dias.map(d => ({...d, missoes: d.missoes.filter(m => m.tipo !== 'revisao')}))}));
   return grade;

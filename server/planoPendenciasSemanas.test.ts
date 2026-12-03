@@ -56,7 +56,7 @@ test("régua extra e revisões separadas não aparecem no plano",()=>{
   const pagina=readFileSync("src/pages/PlanoEstudos/PlanoEstudos.tsx","utf8");
   const operacional=readFileSync("src/utils/planoOperacional.ts","utf8");
   assert.doesNotMatch(pagina,/reajuste-visual-individual|Aplicar régua nesta conta|Fila separada de revisões/);
-  assert.match(pagina,/criarPlanoOperacional\(/);
+  assert.match(pagina,/usePlanoAtivo\(/);
   assert.match(operacional,/projetarPlanoCompactado\(base, concluidas\)/);
 });
 
@@ -208,7 +208,7 @@ test("Plano, Dashboard e Missão do dia compartilham a mesma grade operacional",
   const notificacoes = readFileSync("src/components/NotificationCenter/NotificationCenter.tsx", "utf8");
 
   for (const fonte of [plano, dashboard, missao, notificacoes]) {
-    assert.match(fonte, /criarPlanoOperacional\(/);
+    assert.match(fonte, /usePlanoAtivo\(/);
   }
 });
 

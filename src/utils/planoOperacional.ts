@@ -1,3 +1,4 @@
+import { materiaComRevisaoManual } from "./revisoesRegulares";
 import type { ConfiguracoesApp, Materia } from "../types";
 import type { SemanaPlano } from "../data/planoPMPE";
 import { fonteEstudoAtiva, materiasDaFonte } from "./fonteEstudo";
@@ -8,7 +9,7 @@ import {
 } from "./planoCalendario";
 import { listarModulosDaMateria } from "../services/conteudos/navegarConteudos";
 import {
-  aplicarDiasAtividadesSemanais, materiaDeRedacao,
+  aplicarDiasAtividadesSemanais,
 } from "./atividadesSemanaisPlano";
 import {
   projetarPlanoCompactado,
@@ -139,7 +140,7 @@ export function criarPlanoOperacional(
       normalizarMissoesPorDia(configuracoes.missoesPorDia ?? 1),
       fonte?.tipo === "curso" ? false : configuracoes.planoPadraoAtivo !== false,
       configuracoes.materiasPorDiaSemana,
-      configuracoes.redacaoIndependente ? materiasPlanejadas.filter(m => !materiaDeRedacao(m.nome)) : materiasPlanejadas
+      configuracoes.redacaoIndependente ? materiasPlanejadas.filter(m => !materiaComRevisaoManual(m.nome)) : materiasPlanejadas
     ),
     configuracoes
   );

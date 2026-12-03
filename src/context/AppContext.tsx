@@ -165,7 +165,7 @@ type AppContextType = {
   ) => Promise<void>;
   restaurarEstadoCompleto: (estado: EstadoAppNuvem) => Promise<void>;
   aplicarEstadoEstruturalSeguro: (
-    estado: EstadoAppNuvem,
+    estado: EstadoAppNuvem | ((atual: EstadoAppNuvem) => EstadoAppNuvem),
     motivo?: "antes_migracao_edital" | "antes_reconciliacao_estrutural"
   ) => Promise<void>;
 
@@ -2118,15 +2118,17 @@ function EstadoDaConta({
   }
 
   async function aplicarEstadoEstruturalSeguro(
-    estado: EstadoAppNuvem,
+    entrada: EstadoAppNuvem | ((atual: EstadoAppNuvem) => EstadoAppNuvem),
     motivo:
       | "antes_migracao_edital"
       | "antes_reconciliacao_estrutural" =
         "antes_reconciliacao_estrutural"
   ) {
-    validarIntegridadeEstado(estado);
+    const obterEstado = () => typeof entrada === "function" ? entrada(montarEstadoNuvem(dadosAtuaisRef.current)) : entrada;
 
     if (!usuario) {
+      const estado = obterEstado();
+      validarIntegridadeEstado(estado);
       aplicarEstadoDaNuvem(estado);
       return;
     }
@@ -2152,7 +2154,7 @@ function EstadoDaConta({
         montarEstadoNuvem(dadosAtuaisRef.current);
       const agora = new Date().toISOString();
       const proximo: EstadoAppNuvem = {
-        ...estado,
+        ...obterEstado(),
         syncRevision: revisaoNuvem + 1,
         atualizadoEm: agora,
         salvoEm: agora,

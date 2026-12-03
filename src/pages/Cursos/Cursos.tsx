@@ -28,7 +28,7 @@ import {
 
 export default function Cursos() {
   const navigate = useNavigate();
-  const { configuracoes, setConfiguracoes, materias, setMaterias } = useApp();
+  const { configuracoes, setConfiguracoes, materias, setMaterias, aplicarEstadoEstruturalSeguro } = useApp();
   const config = configuracoes as ConfiguracoesComCursos;
   const configEdital = configuracoes as ConfiguracoesComEdital;
   const analiseEdital =
@@ -293,7 +293,7 @@ export default function Cursos() {
     abrirCursoNaCentral(curso);
   }
 
-  function confirmarImportacao(comecarAgora = false) {
+  async function confirmarImportacao(comecarAgora = false) {
     if (!preview || preview.materias.length === 0) return;
 
     const cursosComProgresso =
@@ -313,21 +313,24 @@ export default function Cursos() {
     const novosAtivos =
       Array.from(new Set([...ativosIds, cursoNovo.id]));
 
-    setConfiguracoes((atuais) => ({
-      ...atuais,
-      cursos: novosCursos,
-      cursosAtivosIds: novosAtivos,
-      dataInicioPlano: atuais.dataInicioPlano || dataLocalIso(),
-    }) as ConfiguracoesComCursos);
-
-    setMaterias((atuais) =>
-      aplicarCursosAtivosNasMaterias(
-        atuais,
-        novosCursos,
-        novosAtivos,
-        analiseEdital
-      )
-    );
+    setProcessando(true);
+    try {
+      await aplicarEstadoEstruturalSeguro(atual => ({
+        ...atual,
+        configuracoes: {
+          ...atual.configuracoes,
+          cursos: novosCursos,
+          cursosAtivosIds: novosAtivos,
+          dataInicioPlano: atual.configuracoes.dataInicioPlano || dataLocalIso(),
+        } as ConfiguracoesComCursos,
+        materias: aplicarCursosAtivosNasMaterias(atual.materias, novosCursos, novosAtivos, analiseEdital),
+      }));
+    } catch (erro) {
+      setMensagem(erro instanceof Error ? erro.message : "Falha ao salvar o curso. Tente novamente.");
+      return;
+    } finally {
+      setProcessando(false);
+    }
 
     setPreview(null);
     setEditandoId(null);
@@ -671,8 +674,8 @@ export default function Cursos() {
 
           <div className="cursos-preview-acoes">
             <button type="button" className="secundario" onClick={() => setPreview(null)}>Cancelar</button>
-            <button type="button" className="secundario" onClick={() => confirmarImportacao(false)}>Só importar</button>
-            <button type="button" className="principal" onClick={() => confirmarImportacao(true)}>Importar e começar</button>
+            <button type="button" className="secundario" disabled={processando} onClick={() => confirmarImportacao(false)}>Só importar</button>
+            <button type="button" className="principal" disabled={processando} onClick={() => confirmarImportacao(true)}>Importar e começar</button>
           </div>
         </section>
       )}

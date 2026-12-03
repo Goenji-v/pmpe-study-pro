@@ -424,6 +424,8 @@ const [
   const selecaoAssunto = useMemo(() => {
     const modulo = materiaSelecionada?.modulos?.find(m => m.id === estado.moduloId);
     const exato = modulo?.assuntos.find(a => a.id === estado.assuntoId);
+    const unificado = assuntosComModulo.find(({ assunto }) => assunto.id === estado.assuntoId);
+    if (unificado && (!modulo || modulo.id === unificado.modulo.id)) return unificado;
     if (modulo && exato) return { modulo, assunto: exato };
     return assuntosComModulo.find(({ assunto }) => assunto.id === estado.assuntoId) ??
       assuntosComModulo.find(({ assunto }) => estado.assuntoId && assunto.idsLegados?.includes(estado.assuntoId)) ??
