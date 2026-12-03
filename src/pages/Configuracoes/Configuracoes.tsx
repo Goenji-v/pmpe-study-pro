@@ -1,3 +1,4 @@
+import { dataLocalIso } from "../../utils/dataLocalIso";
 import AlterarSenha from "./AlterarSenha";
 import { gerarPlanoEdital, preservarIdsPlanoAnterior } from "../../utils/planoEdital";
 import { useEffect, useRef, useState } from "react";
@@ -167,11 +168,11 @@ export default function Configuracoes() {
     const paraValidar = mesclarConfiguracoesEditadas(
       configuracoes as ConfiguracoesFormulario, campos, diasEditados
     );
-    if (!paraValidar.nomeUsuario.trim()) {
+    if (campos.nomeUsuario !== undefined && !paraValidar.nomeUsuario.trim()) {
       showToast("Informe o nome do usuário.", "warning");
       return;
     }
-    if (!paraValidar.concurso.trim()) {
+    if (campos.concurso !== undefined && !paraValidar.concurso.trim()) {
       showToast("Informe o concurso.", "warning");
       return;
     }
@@ -180,12 +181,12 @@ export default function Configuracoes() {
       const selecionada = new Date(ano, mes - 1, dia, 12);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(paraValidar.dataInicioPlano) ||
           selecionada.getFullYear() !== ano || selecionada.getMonth() !== mes - 1 ||
-          selecionada.getDate() !== dia || selecionada.getTime() > Date.now()) {
+          selecionada.getDate() !== dia || paraValidar.dataInicioPlano > dataLocalIso()) {
         showToast("Informe uma data válida de início do plano, não futura.", "warning");
         return;
       }
     }
-    if ((paraValidar.diasEstudo?.length ?? 0) === 0) {
+    if (campos.diasEstudo && campos.diasEstudo.length === 0) {
       showToast("Escolha pelo menos um dia da semana para estudar.", "warning");
       return;
     }
