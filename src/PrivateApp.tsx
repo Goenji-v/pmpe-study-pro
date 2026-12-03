@@ -28,7 +28,6 @@ import "./components/StudyProIcons/StudyProIcons.css";
 import "./styles/study-pro-neon-preview.css";
 import Sidebar from "./components/Sidebar/Sidebar";
 import Header from "./components/Header/Header";
-import ProtectedRoute from "./components/ProtectedRoute";
 import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 import AvisoArmazenamento from "./components/AvisoArmazenamento/AvisoArmazenamento";
 import RuntimeErrorGuard from "./components/RuntimeErrorGuard/RuntimeErrorGuard";
@@ -121,7 +120,6 @@ function ConteudoPrivado() {
   }, [location.key, paginaGeradorIA]);
 
   return (
-    <ProtectedRoute>
       <CommercialAccessGate>
       <ToastProvider>
         <RuntimeErrorGuard />
@@ -239,7 +237,6 @@ function ConteudoPrivado() {
         </AppProvider>
       </ToastProvider>
       </CommercialAccessGate>
-    </ProtectedRoute>
   );
 }
 

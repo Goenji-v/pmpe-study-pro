@@ -1,3 +1,4 @@
+import { dataLocalIso } from "../../utils/dataLocalIso";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import type { ConfiguracoesComEdital } from "../../types/editalInteligente";
@@ -17,7 +18,7 @@ export default function FonteEstudoSelector() {
     <label>Fonte do plano e calendário
       <select value={valor} onChange={e => {
         const escolha = e.target.value;
-        setConfiguracoes(c => ({...c, fonteEstudo: escolha === "edital" ? {tipo:"edital"} : escolha.startsWith("curso:") ? {tipo:"curso",cursoId:escolha.slice(6)} : undefined}));
+        setConfiguracoes(c => ({...c, dataInicioPlano: c.dataInicioPlano || (escolha ? dataLocalIso() : undefined), fonteEstudo: escolha === "edital" ? {tipo:"edital"} : escolha.startsWith("curso:") ? {tipo:"curso",cursoId:escolha.slice(6)} : undefined}));
       }}>
         <option value="">Estrutura anterior (sem alteração)</option>
         <option value="edital" disabled={!edital?.analise}>Estudar pelo edital</option>

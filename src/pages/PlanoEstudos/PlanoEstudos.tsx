@@ -546,7 +546,7 @@ export default function PlanoEstudos() {
           </h1>
 
           <p>
-            {planoCalendario.length} semanas no ritmo atual de {configuracoes.missoesPorDia ?? 1} {(configuracoes.missoesPorDia ?? 1) === 1 ? "missão" : "missões"} por dia. Domingo é exclusivo para redação e simulado.
+            {planoCalendario.length} semanas no ritmo atual de {configuracoes.missoesPorDia ?? 1} {(configuracoes.missoesPorDia ?? 1) === 1 ? "missão" : "missões"} por dia.
           </p>
         </div>
 
@@ -601,7 +601,7 @@ export default function PlanoEstudos() {
         </div>
 
         <p className="plano-adaptacao-regra">
-          A sequência fixa não é alterada. A adaptação atua somente nas missões flexíveis de reforço; domingos continuam exclusivos para redação + simulado.
+          A sequência fixa não é alterada. A adaptação atua somente nas missões flexíveis de reforço.
         </p>
       </section>
 

@@ -1,3 +1,5 @@
+import { dataLocalIso } from "../utils/dataLocalIso";
+export { dataLocalIso } from "../utils/dataLocalIso";
 import { supabase } from "../lib/supabase";
 
 export type DisponibilidadeMentoria = {
@@ -309,11 +311,4 @@ function statusTarefa(valor: unknown): StatusTarefaMentoria {
 
 function rotuloTipo(tipo: TipoTarefaMentoria) {
   return tipo === "reforco" ? "Reforço" : tipo === "revisao" ? "Revisão" : tipo === "simulado" ? "Simulado" : tipo === "questoes" ? "Questões" : tipo === "teoria" ? "Teoria" : "Estudo misto";
-}
-
-export function dataLocalIso(data = new Date()) {
-  const ano = data.getFullYear();
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-  const dia = String(data.getDate()).padStart(2, "0");
-  return `${ano}-${mes}-${dia}`;
 }

@@ -1,3 +1,4 @@
+import { materiaDeRedacao } from "./atividadesSemanaisPlano";
 import type { Assunto, Materia } from "../types/index";
 import { criarAnalisePlanejamentoUnificada, materiasEquivalentes } from "./uniaoGradeEstudos";
 import {
@@ -200,7 +201,7 @@ export function gerarPlanoEdital(
   const quantidadeNoDia = (dia: DiaSemanaId) => Math.max(1, Math.min(4, Math.round(configuracoes.materiasPorDiaSemana?.[dia] ?? materiasPorDia)));
   const totalSlotsSemana = diasEstudo.reduce((total, dia) => total + quantidadeNoDia(dia), 0);
 
-  const filas = criarFilas(analise);
+  const filas = criarFilas(analise).filter(({ materia }) => !configuracoes.redacaoIndependente || !materiaDeRedacao(materia.nome));
   const sequencia = montarSequenciaEquilibrada(filas, totalSlotsSemana);
 
   const reservaRevisao = revisoesPorDia > 0

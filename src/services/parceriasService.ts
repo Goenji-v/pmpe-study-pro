@@ -63,9 +63,10 @@ const CONTEXTO_LEGADO: ContextoComercial = {
   acessoPermitido: true,
 };
 
-export async function carregarContextoComercial(): Promise<ContextoComercial> {
-  const { data, error } = await supabase.rpc("meu_contexto_comercial");
-  if (error?.code === "PGRST202" || error?.message?.includes("meu_contexto_comercial")) {
+export async function carregarContextoComercial(signal?: AbortSignal): Promise<ContextoComercial> {
+  const consulta = supabase.rpc("meu_contexto_comercial");
+  const { data, error } = await (signal ? consulta.abortSignal(signal) : consulta);
+  if (error?.code === "PGRST202") {
     return CONTEXTO_LEGADO;
   }
   if (error) throw new Error(`Não foi possível verificar seu acesso: ${error.message}`);

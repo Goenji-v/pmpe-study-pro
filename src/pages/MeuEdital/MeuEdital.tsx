@@ -1,3 +1,4 @@
+import { dataLocalIso } from "../../utils/dataLocalIso";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -605,6 +606,8 @@ export default function MeuEdital() {
             editalAnterior.storagePath;
         }
       }
+
+      novasConfiguracoes.dataInicioPlano ||= dataLocalIso();
 
       const estadoAnterior = montarEstadoNuvem({
         materias,

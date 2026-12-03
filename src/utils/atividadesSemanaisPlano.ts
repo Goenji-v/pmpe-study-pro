@@ -11,6 +11,10 @@ const DIA_NUMERO: Record<DiaSemanaId, number> = {
   dom: 7,
 };
 
+export function materiaDeRedacao(nome: string) {
+  return /^reda[çc][ãa]o$/i.test(nome.trim());
+}
+
 export function numeroDiaSemana(dia?: DiaSemanaId) {
   return DIA_NUMERO[dia ?? "dom"] ?? 7;
 }
@@ -18,6 +22,7 @@ export function numeroDiaSemana(dia?: DiaSemanaId) {
 export function aplicarDiasAtividadesSemanais(
   plano: SemanaPlano[],
   configuracao?: {
+    redacaoIndependente?: boolean;
     diaRedacaoSemanal?: DiaSemanaId;
     diaSimuladoSemanal?: DiaSemanaId;
   }
@@ -29,7 +34,8 @@ export function aplicarDiasAtividadesSemanais(
     const dias = semana.dias.map((dia) => ({
       ...dia,
       missoes: dia.missoes.filter(
-        (missao) => missao.tipo !== "redacao" && missao.tipo !== "simulado"
+        (missao) => missao.tipo !== "redacao" && missao.tipo !== "simulado" &&
+          !(configuracao?.redacaoIndependente && materiaDeRedacao(missao.materia))
       ),
     }));
 
@@ -41,7 +47,7 @@ export function aplicarDiasAtividadesSemanais(
       originais.find((missao) => missao.tipo === "simulado") ??
       criarAtividade(semana.numero, "simulado");
 
-    adicionarMissao(dias, diaRedacao, redacao);
+    if (!configuracao?.redacaoIndependente) adicionarMissao(dias, diaRedacao, redacao);
     adicionarMissao(dias, diaSimulado, simulado);
 
     return { ...semana, dias };

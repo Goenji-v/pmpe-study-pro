@@ -383,6 +383,7 @@ export type ConfiguracoesApp = {
   aberturaPdf?: "interno" | "navegador";
   materiasPorDiaSemana?: Partial<Record<"seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom", number>>;
   /** Atividades semanais vêm no domingo por padrão, mas podem ser reposicionadas pelo aluno. */
+  redacaoIndependente?: boolean;
   diaRedacaoSemanal?: "seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom";
   diaSimuladoSemanal?: "seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom";
   /** Semana mínima considerada como posição atual. Pendências anteriores não fazem o plano regredir. */

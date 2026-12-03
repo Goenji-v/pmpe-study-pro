@@ -199,7 +199,7 @@ export default function Configuracoes() {
     }
 
     const atualizarPlano = diasEditados !== undefined ||
-      (["diasEstudo", "materiasPorDia", "missoesPorDia", "diaRedacaoSemanal",
+      (["diasEstudo", "materiasPorDia", "missoesPorDia", "diaRedacaoSemanal", "redacaoIndependente",
         "diaSimuladoSemanal", "metaQuestoesDiaria", "metaMinutosDiaria",
         "metaRevisoesDiaria", "concurso", "bancaPadrao"] as const)
         .some((campo) => Object.prototype.hasOwnProperty.call(campos, campo));
@@ -372,7 +372,7 @@ export default function Configuracoes() {
           </div>
           <div className="configuracoes-resumo-item">
             <span>Redação semanal</span>
-            <strong>{DIAS_SEMANA.find((dia) => dia.id === (formulario.diaRedacaoSemanal ?? "dom"))?.nome ?? "Domingo"}</strong>
+            <strong>{formulario.redacaoIndependente ? "Independente" : DIAS_SEMANA.find((dia) => dia.id === (formulario.diaRedacaoSemanal ?? "dom"))?.nome ?? "Domingo"}</strong>
           </div>
           <div className="configuracoes-resumo-item">
             <span>Simulado semanal</span>
@@ -482,13 +482,14 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
         <div className="configuracoes-card configuracoes-agenda-semanal">
           <h2 id="config-atividades">Redação e simulado semanal</h2>
           <p className="configuracoes-ajuda">
-            O padrão do Study Pro é Redação + Simulado no domingo. Se preferir, você pode mudar cada atividade para outro dia.
+            Escolha um dia fixo ou estude Redação por conta própria na Central de Estudos.
           </p>
 
           <div className="configuracoes-form-group">
+            <label><input type="checkbox" checked={Boolean(formulario.redacaoIndependente)} onChange={e => atualizarCampo("redacaoIndependente", e.target.checked)} /> Redação independente (fora do plano tático)</label>
             <label htmlFor="diaRedacaoSemanal">Dia da redação</label>
             <select
-              id="diaRedacaoSemanal"
+              id="diaRedacaoSemanal" disabled={formulario.redacaoIndependente}
               value={formulario.diaRedacaoSemanal ?? "dom"}
               onChange={(evento) =>
                 atualizarCampo("diaRedacaoSemanal", evento.target.value as DiaSemanaId)

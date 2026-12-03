@@ -1,3 +1,4 @@
+import { dataLocalIso } from "../../utils/dataLocalIso";
 import {
   useState,
   type ChangeEvent,
@@ -316,6 +317,7 @@ export default function Cursos() {
       ...atuais,
       cursos: novosCursos,
       cursosAtivosIds: novosAtivos,
+      dataInicioPlano: atuais.dataInicioPlano || dataLocalIso(),
     }) as ConfiguracoesComCursos);
 
     setMaterias((atuais) =>

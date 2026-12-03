@@ -8,7 +8,7 @@ import {
 } from "./planoCalendario";
 import { listarModulosDaMateria } from "../services/conteudos/navegarConteudos";
 import {
-  aplicarDiasAtividadesSemanais,
+  aplicarDiasAtividadesSemanais, materiaDeRedacao,
 } from "./atividadesSemanaisPlano";
 import {
   projetarPlanoCompactado,
@@ -139,12 +139,9 @@ export function criarPlanoOperacional(
       normalizarMissoesPorDia(configuracoes.missoesPorDia ?? 1),
       fonte?.tipo === "curso" ? false : configuracoes.planoPadraoAtivo !== false,
       configuracoes.materiasPorDiaSemana,
-      materiasPlanejadas
+      configuracoes.redacaoIndependente ? materiasPlanejadas.filter(m => !materiaDeRedacao(m.nome)) : materiasPlanejadas
     ),
-    {
-      diaRedacaoSemanal: configuracoes.diaRedacaoSemanal ?? "dom",
-      diaSimuladoSemanal: configuracoes.diaSimuladoSemanal ?? "dom",
-    }
+    configuracoes
   );
 
   const concluidas = obterConclusoesPlanoOperacional(
