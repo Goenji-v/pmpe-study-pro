@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { diagnosticarR2, validarCicloR2 } from "./storageEngine.ts";
 import { criarRouterMateriaisR2 } from "./storageMateriaisR2.ts";
+import { criarRouterBackupAgent } from "./storageBackupAgent.ts";
 import { supabaseOrigin } from "./backendEnvironment.ts";
 import { corsOptions } from "./corsConfig.ts";
 import { geminiDesativadoNoStaging, isStaging } from "./backendEnvironment.ts";
@@ -80,6 +81,8 @@ if (!isStaging(process.env)) app.post(
 );
 
 app.use("/api", validarTamanhoDaRequisicao);
+// Rota exclusiva do agente: autenticação própria, antes da sessão de estudante.
+if (isStaging(process.env)) app.use("/api/storage-backup", criarRouterBackupAgent(process.env,supabaseUrl));
 app.use("/api", autenticarEControlarUso);
 if (isStaging(process.env)) app.use("/api/storage-r2", criarRouterMateriaisR2(process.env,supabaseUrl,anonKeyServidor));
 
