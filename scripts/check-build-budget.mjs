@@ -53,7 +53,7 @@ for (const arquivo of arquivos) {
   const limiteKb = limitesKb[extensao];
   if (tamanhoKb > limiteKb) {
     problemas.push({
-      arquivo: relative(raiz.pathname, arquivo),
+      arquivo: relative(raiz, arquivo),
       tamanhoKb,
       limiteKb,
     });
