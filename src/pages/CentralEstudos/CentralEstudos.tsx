@@ -391,19 +391,16 @@ const [
     [assuntosComModulo]
   );
 
-  const selecaoAssunto = useMemo(
-    () =>
-      assuntosComModulo.find(
-        ({ assunto }) =>
-          assunto.id === estado.assuntoId ||
-          Boolean(
-            estado.assuntoId &&
-            assunto.idsLegados?.includes(estado.assuntoId)
-          ) ||
-          assunto.nome === estado.assunto
-      ),
-    [assuntosComModulo, estado.assunto, estado.assuntoId]
-  );
+  const selecaoAssunto = useMemo(() => {
+    const modulo = materiaSelecionada?.modulos?.find(m => m.id === estado.moduloId);
+    const exato = modulo?.assuntos.find(a => a.id === estado.assuntoId);
+    const unificado = assuntosComModulo.find(({ assunto }) => assunto.id === estado.assuntoId);
+    if (unificado && (!modulo || modulo.id === unificado.modulo.id)) return unificado;
+    if (modulo && exato) return { modulo, assunto: exato };
+    return assuntosComModulo.find(({ assunto }) => assunto.id === estado.assuntoId) ??
+      assuntosComModulo.find(({ assunto }) => estado.assuntoId && assunto.idsLegados?.includes(estado.assuntoId)) ??
+      assuntosComModulo.find(({ assunto }) => assunto.nome === estado.assunto);
+  }, [assuntosComModulo, materiaSelecionada, estado.moduloId, estado.assunto, estado.assuntoId]);
 
   const assuntoSelecionado = selecaoAssunto?.assunto;
 
@@ -420,9 +417,9 @@ const [
         (aula) => aula.id === estado.aulaId
       ) ??
       (assuntoSelecionado
-        ? localizarProximaAula(assuntoSelecionado)
+        ? localizarProximaAula(assuntoSelecionado, configuracoes)
         : undefined),
-    [aulasDisponiveis, assuntoSelecionado, estado.aulaId]
+    [aulasDisponiveis, assuntoSelecionado, configuracoes, estado.aulaId]
   );
 
   const assuntoRdc = Boolean(
@@ -613,7 +610,7 @@ const [
     );
     const assunto = selecao?.assunto;
     const proximaAula = assunto
-      ? localizarProximaAula(assunto)
+      ? localizarProximaAula(assunto, configuracoes)
       : undefined;
 
     atualizarDados({

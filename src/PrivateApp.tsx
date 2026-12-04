@@ -25,6 +25,7 @@ import "./components/Sidebar/SidebarPremiumVisual.css";
 import "./pages/Dashboard/DashboardHeroPremium.css";
 import "./styles/premium-polish-final.css";
 import "./components/StudyProIcons/StudyProIcons.css";
+import temaPainelUrl from "./styles/study-pro-neon-preview.css?url";
 import Sidebar from "./components/Sidebar/Sidebar";
 import Header from "./components/Header/Header";
 import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
@@ -137,7 +138,8 @@ function ConteudoPrivado() {
             <QuestaoIACronometroBridge />
             <CentralRedacaoBridge />
             {PARCERIAS_VISIVEIS && <MentoriaCronometroBridge />}
-            <div className="layout">
+            <div className="layout study-pro-neon">
+              <link rel="stylesheet" href={temaPainelUrl} precedence="tema-painel" />
               <Sidebar />
 
               <div className="content">

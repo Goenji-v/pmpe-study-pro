@@ -1,4 +1,5 @@
 import type { SemanaPlano, MissaoPlano } from "../data/planoPMPE";
+import { materiaComRevisaoManual } from "./revisoesRegulares";
 import type { DiaSemanaId } from "../types/editalInteligente";
 
 const DIA_NUMERO: Record<DiaSemanaId, number> = {
@@ -18,6 +19,7 @@ export function numeroDiaSemana(dia?: DiaSemanaId) {
 export function aplicarDiasAtividadesSemanais(
   plano: SemanaPlano[],
   configuracao?: {
+    redacaoIndependente?: boolean;
     diaRedacaoSemanal?: DiaSemanaId;
     diaSimuladoSemanal?: DiaSemanaId;
   }
@@ -29,7 +31,8 @@ export function aplicarDiasAtividadesSemanais(
     const dias = semana.dias.map((dia) => ({
       ...dia,
       missoes: dia.missoes.filter(
-        (missao) => missao.tipo !== "redacao" && missao.tipo !== "simulado"
+        (missao) => missao.tipo !== "redacao" && missao.tipo !== "simulado" &&
+          !(configuracao?.redacaoIndependente && materiaComRevisaoManual(missao.materia))
       ),
     }));
 
@@ -41,7 +44,7 @@ export function aplicarDiasAtividadesSemanais(
       originais.find((missao) => missao.tipo === "simulado") ??
       criarAtividade(semana.numero, "simulado");
 
-    adicionarMissao(dias, diaRedacao, redacao);
+    if (!configuracao?.redacaoIndependente) adicionarMissao(dias, diaRedacao, redacao);
     adicionarMissao(dias, diaSimulado, simulado);
 
     return { ...semana, dias };

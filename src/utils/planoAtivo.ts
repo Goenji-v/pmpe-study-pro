@@ -5,31 +5,35 @@ import type { ConfiguracoesComCursos } from '../types/cursos';
 import { materiasEquivalentes } from './uniaoGradeEstudos';
 import type { ConfiguracoesComEdital } from '../types/editalInteligente';
 import { gerarPlanoEdital, preservarIdsPlanoAnterior } from './planoEdital';
-import { criarPlanoCalendario } from './planoCalendario';
-import { aplicarDiasAtividadesSemanais } from './atividadesSemanaisPlano';
 import { semanaPorDataInicio } from './planoUtils';
+import { fonteEstudoAtiva, materiasDaFonte } from './fonteEstudo';
+import { criarPlanoOperacional } from './planoOperacional';
 
 /** A mesma grade e os mesmos IDs em todas as telas. Não grava nem reordena conclusões. */
-export function criarPlanoAtivo(config: ConfiguracoesApp, materias: Materia[], _agora = new Date()): SemanaPlano[] {
+export function criarPlanoAtivo(config: ConfiguracoesApp, materias: Materia[], _agora = new Date(), concluidas: readonly string[] = []): SemanaPlano[] {
+  const fonte = fonteEstudoAtiva(config);
+  if (fonte?.tipo === 'curso') return criarPlanoOperacional(materias, concluidas, config);
+  const gradeEdital = fonte?.tipo === 'edital' ? materiasDaFonte(materias, config) : materias;
   const edital = (config as ConfiguracoesComEdital).editalAtivo;
   let base: SemanaPlano[];
   if (edital?.analise) {
-    const plano = preservarIdsPlanoAnterior(gerarPlanoEdital(edital.analise, config, materias), edital.plano);
+    const plano = preservarIdsPlanoAnterior(gerarPlanoEdital(edital.analise, config, fonte?.tipo === 'edital' ? undefined : materias), edital.plano);
     base = plano.semanas.map(s => ({numero: s.numero, nome: `Semana ${String(s.numero).padStart(2, '0')}`, dias: s.dias.map(d => ({
       numero: ['seg','ter','qua','qui','sex','sab','dom'].indexOf(d.diaSemana) + 1,
       missoes: d.missoes.map((m, i) => {
-        const aula = !m.tipo || m.tipo === 'conteudo'
+        const aula = fonte?.tipo !== 'edital' && (!m.tipo || m.tipo === 'conteudo')
           ? encontrarAulasNosConteudos(materias, (config as ConfiguracoesComCursos).cursosAtivosIds ?? [], m.materia, m.assunto, 1)[0]
           : undefined;
         const materia = aula && materias.find(item => materiasEquivalentes(item.nome, aula.materia));
+        const ref = fonte?.tipo === 'edital' ? gradeEdital.flatMap(mat => (mat.modulos ?? []).flatMap(mod => mod.assuntos.filter(a => a.id === m.assuntoId || a.origemEditalId === m.assuntoId).map(a => ({mat,mod,a})))).find(x => materiasEquivalentes(x.mat.nome,m.materia)) : undefined;
         return {id: m.id, numero: i + 1, materia: m.materia, assunto: m.assunto, tipo: m.tipo ?? 'conteudo',
-          urlAula: aula?.url,
-          conteudo: aula && materia ? {materiaId: materia.id, moduloId: aula.moduloId, assuntoId: aula.assuntoId, aulaId: aula.aulaId} : undefined,
+          urlAula: ref?.a.aulas?.find(l => !l.concluida && l.url)?.url ?? ref?.a.aula ?? aula?.url,
+          conteudo: ref ? {materiaId:ref.mat.id,moduloId:ref.mod.id,assuntoId:ref.a.id} : aula && materia ? {materiaId: materia.id, moduloId: aula.moduloId, assuntoId: aula.assuntoId, aulaId: aula.aulaId} : undefined,
         };
       }),
     }))}));
   } else {
-    base = aplicarDiasAtividadesSemanais(criarPlanoCalendario(config.missoesPorDia ?? 1, config.planoPadraoAtivo !== false, config.materiasPorDiaSemana), config);
+    return criarPlanoOperacional(materias, concluidas, config);
   }
   const grade = base.map(s => ({...s, dias: s.dias.map(d => ({...d, missoes: d.missoes.filter(m => m.tipo !== 'revisao')}))}));
   return grade;

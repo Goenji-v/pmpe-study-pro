@@ -27,6 +27,7 @@ import {
 import { obterReferenciasDaMissao, planoPMPE, planoPMPELegado } from "../data/planoPMPE";
 import { criarPrimeiraRevisao, recuperarConclusoesRevisaoPorSessoesOrfas } from "../utils/revisoes";
 import { reconciliarArgumentativaLegada } from "../utils/revisoesAssuntoPrincipal";
+import { atualizarConclusaoDaFonte, fonteEstudoAtiva, materiasDaFonte } from "../utils/fonteEstudo";
 import { existeHistoricoDoAssunto } from "../utils/historicoAssuntoEquivalente";
 import { planejarEscopoRevisao } from "../utils/revisaoPorBloco";
 import { filtrarRevisoesRegulares, mesclarRevisoesRegulares, materiaComRevisaoManual } from "../utils/revisoesRegulares";
@@ -167,7 +168,7 @@ type AppContextType = {
   ) => Promise<void>;
   restaurarEstadoCompleto: (estado: EstadoAppNuvem) => Promise<void>;
   aplicarEstadoEstruturalSeguro: (
-    estado: EstadoAppNuvem,
+    estado: EstadoAppNuvem | ((atual: EstadoAppNuvem) => EstadoAppNuvem),
     motivo?: "antes_migracao_edital" | "antes_reconciliacao_estrutural"
   ) => Promise<void>;
 
@@ -2122,15 +2123,17 @@ function EstadoDaConta({
   }
 
   async function aplicarEstadoEstruturalSeguro(
-    estado: EstadoAppNuvem,
+    entrada: EstadoAppNuvem | ((atual: EstadoAppNuvem) => EstadoAppNuvem),
     motivo:
       | "antes_migracao_edital"
       | "antes_reconciliacao_estrutural" =
         "antes_reconciliacao_estrutural"
   ) {
-    validarIntegridadeEstado(estado);
+    const obterEstado = () => typeof entrada === "function" ? entrada(montarEstadoNuvem(dadosAtuaisRef.current)) : entrada;
 
     if (!usuario) {
+      const estado = obterEstado();
+      validarIntegridadeEstado(estado);
       aplicarEstadoDaNuvem(estado);
       return;
     }
@@ -2156,7 +2159,7 @@ function EstadoDaConta({
         montarEstadoNuvem(dadosAtuaisRef.current);
       const agora = new Date().toISOString();
       const proximo: EstadoAppNuvem = {
-        ...estado,
+        ...obterEstado(),
         syncRevision: revisaoNuvem + 1,
         atualizadoEm: agora,
         salvoEm: agora,
@@ -2351,6 +2354,9 @@ function EstadoDaConta({
     const assunto = localizacao?.assunto;
 
     if (!materia || !assunto) return;
+    const fonteAtiva = fonteEstudoAtiva(configuracoes);
+    const visivel = fonteAtiva ? materiasDaFonte([materia],configuracoes).flatMap(m => (m.modulos ?? []).flatMap(mod => mod.assuntos)).find(a => a.id === assuntoId) : undefined;
+    const idsVisiveis = visivel ? new Set((visivel.aulas ?? []).map(a => a.id)) : undefined;
 
     setMaterias((anteriores) =>
       anteriores.map((itemMateria) =>
@@ -2359,23 +2365,14 @@ function EstadoDaConta({
           : atualizarAssuntoNaArvore(
               itemMateria,
               assuntoId,
-              (itemAssunto) => ({
-                ...itemAssunto,
-                concluido,
-                aulas: preservarAulas
-                  ? itemAssunto.aulas
-                  : itemAssunto.aulas?.map((aula) => ({
-                      ...aula,
-                      concluida: concluido,
-                      concluidaEm: concluido ? (aula.concluidaEm ?? new Date().toISOString()) : undefined,
-                    })),
-                conclusaoOrigem: concluido
-                  ? (modo === "ja-estudado" ? "importado" : "estudo")
-                  : undefined,
-                concluidoEm: concluido ? new Date().toISOString() : undefined,
-                atualizadoEm:
-                  new Date().toISOString(),
-              }),
+              (itemAssunto) => {
+                const agora = new Date().toISOString();
+                const resultado = atualizarConclusaoDaFonte(itemAssunto, idsVisiveis, concluido, preservarAulas, fonteAtiva?.tipo === "curso", agora);
+                return {...itemAssunto, ...resultado,
+                  conclusaoOrigem: resultado.concluido ? (modo === "ja-estudado" ? "importado" : "estudo") : undefined,
+                  concluidoEm: resultado.concluido ? (itemAssunto.concluidoEm ?? agora) : undefined,
+                  atualizadoEm: agora};
+              },
               localizacao?.modulo.id
             )
       )

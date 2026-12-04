@@ -1,3 +1,4 @@
+import { dataLocalIso } from "../../utils/dataLocalIso";
 import AlterarSenha from "./AlterarSenha";
 import { gerarPlanoEdital, preservarIdsPlanoAnterior } from "../../utils/planoEdital";
 import { useEffect, useRef, useState } from "react";
@@ -167,11 +168,11 @@ export default function Configuracoes() {
     const paraValidar = mesclarConfiguracoesEditadas(
       configuracoes as ConfiguracoesFormulario, campos, diasEditados
     );
-    if (!paraValidar.nomeUsuario.trim()) {
+    if (campos.nomeUsuario !== undefined && !paraValidar.nomeUsuario.trim()) {
       showToast("Informe o nome do usuário.", "warning");
       return;
     }
-    if (!paraValidar.concurso.trim()) {
+    if (campos.concurso !== undefined && !paraValidar.concurso.trim()) {
       showToast("Informe o concurso.", "warning");
       return;
     }
@@ -180,12 +181,12 @@ export default function Configuracoes() {
       const selecionada = new Date(ano, mes - 1, dia, 12);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(paraValidar.dataInicioPlano) ||
           selecionada.getFullYear() !== ano || selecionada.getMonth() !== mes - 1 ||
-          selecionada.getDate() !== dia || selecionada.getTime() > Date.now()) {
+          selecionada.getDate() !== dia || paraValidar.dataInicioPlano > dataLocalIso()) {
         showToast("Informe uma data válida de início do plano, não futura.", "warning");
         return;
       }
     }
-    if ((paraValidar.diasEstudo?.length ?? 0) === 0) {
+    if (campos.diasEstudo && campos.diasEstudo.length === 0) {
       showToast("Escolha pelo menos um dia da semana para estudar.", "warning");
       return;
     }
@@ -199,7 +200,7 @@ export default function Configuracoes() {
     }
 
     const atualizarPlano = diasEditados !== undefined ||
-      (["diasEstudo", "materiasPorDia", "missoesPorDia", "diaRedacaoSemanal",
+      (["diasEstudo", "materiasPorDia", "missoesPorDia", "diaRedacaoSemanal", "redacaoIndependente",
         "diaSimuladoSemanal", "metaQuestoesDiaria", "metaMinutosDiaria",
         "metaRevisoesDiaria", "concurso", "bancaPadrao"] as const)
         .some((campo) => Object.prototype.hasOwnProperty.call(campos, campo));
@@ -372,7 +373,7 @@ export default function Configuracoes() {
           </div>
           <div className="configuracoes-resumo-item">
             <span>Redação semanal</span>
-            <strong>{DIAS_SEMANA.find((dia) => dia.id === (formulario.diaRedacaoSemanal ?? "dom"))?.nome ?? "Domingo"}</strong>
+            <strong>{formulario.redacaoIndependente ? "Independente" : DIAS_SEMANA.find((dia) => dia.id === (formulario.diaRedacaoSemanal ?? "dom"))?.nome ?? "Domingo"}</strong>
           </div>
           <div className="configuracoes-resumo-item">
             <span>Simulado semanal</span>
@@ -482,13 +483,14 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
         <div className="configuracoes-card configuracoes-agenda-semanal">
           <h2 id="config-atividades">Redação e simulado semanal</h2>
           <p className="configuracoes-ajuda">
-            O padrão do Study Pro é Redação + Simulado no domingo. Se preferir, você pode mudar cada atividade para outro dia.
+            Escolha um dia fixo ou estude Redação por conta própria na Central de Estudos.
           </p>
 
           <div className="configuracoes-form-group">
+            <label><input type="checkbox" checked={Boolean(formulario.redacaoIndependente)} onChange={e => atualizarCampo("redacaoIndependente", e.target.checked)} /> Redação independente (fora do plano tático)</label>
             <label htmlFor="diaRedacaoSemanal">Dia da redação</label>
             <select
-              id="diaRedacaoSemanal"
+              id="diaRedacaoSemanal" disabled={formulario.redacaoIndependente}
               value={formulario.diaRedacaoSemanal ?? "dom"}
               onChange={(evento) =>
                 atualizarCampo("diaRedacaoSemanal", evento.target.value as DiaSemanaId)

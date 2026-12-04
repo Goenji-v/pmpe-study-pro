@@ -30,6 +30,8 @@ import type {
 import type { ConfiguracoesComCursos } from "../../types/cursos";
 import type { ConfiguracoesComEdital } from "../../types/editalInteligente";
 import { aplicarCursosAtivosNasMaterias } from "../../utils/importacaoCurso";
+import FonteEstudoSelector from "../../components/FonteEstudo/FonteEstudoSelector";
+import { fonteEstudoAtiva, materiasDaFonte } from "../../utils/fonteEstudo";
 
 import "./Estudos.css";
 
@@ -95,9 +97,10 @@ export default function Estudos() {
     [materias]
   );
 
-  const trilhaRdcAtiva = ehGradeSoldadoPMPE(configuracoes);
+  const fonte = fonteEstudoAtiva(configuracoes);
+  const trilhaRdcAtiva = !fonte && ehGradeSoldadoPMPE(configuracoes);
   const materiasFiltradas = useMemo(() => {
-    const visiveis = exibirTrilhaRdcEmConteudos(materiasComModulos, configuracoes);
+    const visiveis = fonte ? materiasDaFonte(materias, configuracoes).map(prepararMateriaParaConteudos) : exibirTrilhaRdcEmConteudos(materiasComModulos, configuracoes);
     const termo = normalizarTexto(busca);
     if (!termo) return visiveis;
 
@@ -124,7 +127,7 @@ export default function Estudos() {
           ),
       }))
       .filter((materia) => (materia.modulos ?? []).length > 0);
-  }, [materiasComModulos, configuracoes, busca]);
+  }, [materias, fonte, materiasComModulos, configuracoes, busca]);
 
   const assuntoEmEdicao = useMemo(() => {
     if (!editor) return null;
@@ -485,6 +488,7 @@ export default function Estudos() {
           placeholder="Pesquisar matéria, módulo ou assunto" />
       </header>
 
+      <FonteEstudoSelector />
       <div className="conteudos-cadastros conteudos-cadastros-3">
         <article className="conteudos-painel-form">
           <h2>Nova matéria</h2>
@@ -554,7 +558,7 @@ export default function Estudos() {
                 {trilhaFixa && (
                   <button type="button" className="conteudos-importar" onClick={() => abrirImportacao(materia)}>Importar progresso</button>
                 )}
-                {!trilhaFixa && !cursoImportado && (
+                {!fonte && !trilhaFixa && !cursoImportado && (
                   <button type="button" className="conteudos-excluir" onClick={() => excluirMateria(materia)}>Excluir matéria</button>
                 )}
               </div>
@@ -589,8 +593,8 @@ export default function Estudos() {
                           <span className="conteudos-trilha-fixa">{trilhaFixa ? "Trilha oficial" : "Curso importado"}</span>
                         ) : (
                           <>
-                            <button type="button" onClick={() => renomearModulo(materia, modulo)}>Editar</button>
-                            <button type="button" className="conteudos-excluir" onClick={() => excluirModulo(materia, modulo)}>Excluir</button>
+                            {!fonte && <><button type="button" onClick={() => renomearModulo(materia, modulo)}>Editar</button>
+                            <button type="button" className="conteudos-excluir" onClick={() => excluirModulo(materia, modulo)}>Excluir</button></>}
                           </>
                         )}
                       </div>
@@ -721,7 +725,7 @@ export default function Estudos() {
 
                             <button type="button" onClick={() => abrirIA(materia, modulo, assunto)}>🤖 IA</button>
 
-                            {!trilhaFixa && !moduloCurso && (materia.modulos ?? []).length > 1 && (
+                            {!fonte && !trilhaFixa && !moduloCurso && (materia.modulos ?? []).length > 1 && (
                               <select
                                 className="conteudos-mover conteudos-mover-compacto"
                                 value={modulo.id}
@@ -734,7 +738,7 @@ export default function Estudos() {
                               </select>
                             )}
 
-                            {!trilhaFixa && !moduloCurso && (
+                            {!fonte && !trilhaFixa && !moduloCurso && (
                               <button
                                 type="button"
                                 className="conteudos-excluir-compacto"

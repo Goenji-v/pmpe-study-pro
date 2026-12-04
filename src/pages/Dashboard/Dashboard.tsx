@@ -1,4 +1,5 @@
 import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
+import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useEffect,
@@ -48,7 +49,6 @@ import {
 } from "../../utils/planoUtils";
 import { obterDiaAtualPlano } from "../../utils/planoCalendario";
 import {
-  criarPlanoOperacional,
   obterConclusoesPlanoOperacional,
 } from "../../utils/planoOperacional";
 
@@ -75,15 +75,7 @@ export default function Dashboard() {
     setAtualizacaoPlano,
   ] = useState(0);
 
-  const planoCalendario = useMemo(
-    () =>
-      criarPlanoOperacional(
-        materias,
-        missoesConcluidas,
-        configuracoes
-      ),
-    [materias, missoesConcluidas, configuracoes]
-  );
+  const planoCalendario = usePlanoAtivo();
 
   const concluidasPlano = useMemo(
     () =>
@@ -449,7 +441,7 @@ function iniciarProximaAulaPortugues() {
       assuntoId: proximo.assunto.id,
       tipo: "aula" as const,
       objetivo: "Avançar na trilha oficial de Português",
-      urlAula: localizarProximaAula(proximo.assunto)?.url ?? proximo.assunto.aula,
+      urlAula: localizarProximaAula(proximo.assunto, configuracoes)?.url ?? proximo.assunto.aula,
       urlQuestoes: proximo.assunto.questoes,
     };
 

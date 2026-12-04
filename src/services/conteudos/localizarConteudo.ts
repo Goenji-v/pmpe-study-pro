@@ -1,3 +1,5 @@
+import type { ConfiguracoesComCursos } from "../../types/cursos";
+import { fonteEstudoAtiva } from "../../utils/fonteEstudo";
 import { obterReferenciasDaMissao, type MissaoPlano } from "../../data/planoPMPE";
 import type { AulaAssunto, Materia, Modulo, Assunto } from "../../types";
 import { listarModulosDaMateria } from "./navegarConteudos";
@@ -52,9 +54,14 @@ export function localizarConteudoDaMissao(
   ) ?? encontrados[0];
 }
 
-export function localizarProximaAula(assunto: Assunto) {
+export function localizarProximaAula(assunto: Assunto, config?: ConfiguracoesComCursos) {
   const aulas = (assunto.aulas ?? []).slice().sort((a, b) => a.ordem - b.ordem);
-  return aulas.find((aula) => !aula.concluida) ?? aulas[0];
+  const fonte = config && fonteEstudoAtiva(config);
+  const ativos = fonte?.tipo === "curso" ? [fonte.cursoId] : config?.cursosAtivosIds;
+  const pendentes = aulas.filter(aula => !aula.concluida);
+  const candidatas = pendentes.length ? pendentes : aulas;
+  if (fonte?.tipo === "edital") return candidatas.find(aula => !aula.origemCurso);
+  return candidatas.find(aula => aula.origemCurso && ativos?.includes(aula.origemCurso.cursoId)) ?? candidatas[0];
 }
 
 function nomesCompativeis(nomeConteudo: string, nomeMissaoNormalizado: string) {
