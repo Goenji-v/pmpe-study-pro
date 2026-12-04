@@ -1,5 +1,7 @@
+import { materiaComRevisaoManual } from "./revisoesRegulares";
 import type { ConfiguracoesApp, Materia } from "../types";
 import type { SemanaPlano } from "../data/planoPMPE";
+import { fonteEstudoAtiva, materiasDaFonte } from "./fonteEstudo";
 
 import {
   criarPlanoCalendario,
@@ -131,21 +133,20 @@ export function criarPlanoOperacional(
   concluidasInformadas: readonly string[],
   configuracoes: ConfiguracoesApp
 ): SemanaPlano[] {
+  const fonte = fonteEstudoAtiva(configuracoes);
+  const materiasPlanejadas = materiasDaFonte(materias, configuracoes);
   const base = aplicarDiasAtividadesSemanais(
     criarPlanoCalendario(
       normalizarMissoesPorDia(configuracoes.missoesPorDia ?? 1),
-      configuracoes.planoPadraoAtivo !== false,
+      fonte?.tipo === "curso" ? false : configuracoes.planoPadraoAtivo !== false,
       configuracoes.materiasPorDiaSemana,
-      materias
+      configuracoes.redacaoIndependente ? materiasPlanejadas.filter(m => !materiaComRevisaoManual(m.nome)) : materiasPlanejadas
     ),
-    {
-      diaRedacaoSemanal: configuracoes.diaRedacaoSemanal ?? "dom",
-      diaSimuladoSemanal: configuracoes.diaSimuladoSemanal ?? "dom",
-    }
+    configuracoes
   );
 
   const concluidas = obterConclusoesPlanoOperacional(
-    materias,
+    materiasPlanejadas,
     concluidasInformadas,
     base
   );

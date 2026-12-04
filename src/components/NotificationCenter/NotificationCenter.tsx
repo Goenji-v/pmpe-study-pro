@@ -1,4 +1,5 @@
 import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
+import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoLocalDaConta as localStorage, armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -34,7 +35,6 @@ import {
   getSemanaOperacional,
 } from "../../utils/planoUtils";
 import {
-  criarPlanoOperacional,
   obterConclusoesPlanoOperacional,
 } from "../../utils/planoOperacional";
 import { statusDaRevisao } from "../../utils/revisoes";
@@ -63,15 +63,7 @@ export default function NotificationCenter() {
   );
   const [jobsGeracao, setJobsGeracao] = useState<JobGeracaoIAPublico[]>([]);
 
-  const plano = useMemo(
-    () =>
-      criarPlanoOperacional(
-        materias,
-        missoesConcluidas,
-        configuracoes
-      ),
-    [materias, missoesConcluidas, configuracoes]
-  );
+  const plano = usePlanoAtivo();
 
   const concluidasPlano = useMemo(
     () =>

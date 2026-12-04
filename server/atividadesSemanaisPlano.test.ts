@@ -38,3 +38,13 @@ test("usuário pode mover redação e simulado sem alterar as missões normais",
   assert.equal(domingo?.missoes.some((missao) => missao.tipo === "simulado"), false);
   assert.equal(conteudoDepois, conteudoAntes);
 });
+
+test("redação independente reserva a semana para as demais matérias e mantém o simulado", () => {
+  const original = criarPlanoCalendario(1, true);
+  const plano = aplicarDiasAtividadesSemanais(original, { redacaoIndependente: true });
+  for (const semana of plano) {
+    const missoes = semana.dias.flatMap(dia => dia.missoes);
+    assert.equal(missoes.some(m => m.tipo === "redacao" || m.materia === "Redação"), false);
+    assert.equal(missoes.filter(m => m.tipo === "simulado").length, 1);
+  }
+});

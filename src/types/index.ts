@@ -359,6 +359,8 @@ export type SimuladoGerado = {
 };
 
 export type ConfiguracoesApp = {
+  /** Escolha explícita da fonte que alimenta o plano; ausência conserva o modo legado. */
+  fonteEstudo?: { tipo: "edital" } | { tipo: "curso"; cursoId: string };
   /** Novas contas não recebem o plano PMPE sem escolha explícita. */
   planoPadraoAtivo?: boolean;
   armazenamentoPorConta?: boolean;
@@ -379,6 +381,7 @@ export type ConfiguracoesApp = {
   aberturaPdf?: "interno" | "navegador";
   materiasPorDiaSemana?: Partial<Record<"seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom", number>>;
   /** Atividades semanais vêm no domingo por padrão, mas podem ser reposicionadas pelo aluno. */
+  redacaoIndependente?: boolean;
   diaRedacaoSemanal?: "seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom";
   diaSimuladoSemanal?: "seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom";
   /** Semana mínima considerada como posição atual. Pendências anteriores não fazem o plano regredir. */
