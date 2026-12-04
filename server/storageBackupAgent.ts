@@ -124,6 +124,8 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
   router.get("/arquivos/:owner/:id",async(req,res)=>{
     res.locals.backupInFlight=true;
     try {
+      // Primeiro validar catálogo e autenticação, sem liberar leitura de conteúdo.
+      if(env.BACKUP_AGENT_DOWNLOAD_ENABLED!=="true"){res.status(403).end();return;}
       const owner=String(req.params.owner),id=String(req.params.id);
       if (!uuid.test(owner)||!uuid.test(id)){res.status(400).end();return;}
       const key:string=res.locals.backupConfig.key;
