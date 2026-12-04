@@ -76,12 +76,9 @@ export function unificarGradeEditalCursos({
   let materias = limparGradeAnterior(materiasAtuais);
   materias = consolidarMateriasEquivalentes(materias);
 
-  if (analiseEdital) {
-    materias = injetarEdital(
-      materias,
-      garantirIdsDaAnalise(analiseEdital)
-    );
-  }
+  const edital = analiseEdital && garantirIdsDaAnalise(analiseEdital);
+  const idsEdital = new Set(edital?.materias.flatMap(m => m.assuntos.map(a => a.id)));
+  if (edital) materias = injetarEdital(materias, edital);
 
   const ativos = cursos.filter((curso) => cursosAtivosIds.includes(curso.id));
   ativos.forEach((curso, indiceCurso) => {
@@ -89,7 +86,8 @@ export function unificarGradeEditalCursos({
       materias,
       curso,
       indiceCurso,
-      estadoAnterior
+      estadoAnterior,
+      idsEdital
     );
   });
 
@@ -653,7 +651,8 @@ function aplicarCursoNaGrade(
   materias: Materia[],
   curso: CursoImportado,
   indiceCurso: number,
-  estadoAnterior: Map<string, EstadoAnteriorAula>
+  estadoAnterior: Map<string, EstadoAnteriorAula>,
+  idsEdital: ReadonlySet<string>
 ): Materia[] {
   const resultado = clonar(materias);
 
@@ -690,8 +689,11 @@ function aplicarCursoNaGrade(
     for (const moduloCurso of materiaCurso.modulos
       .slice()
       .sort((a, b) => a.ordem - b.ordem)) {
-      const assuntosAtuais = () =>
-        modulos.flatMap((modulo) => modulo.assuntos);
+      const assuntosAtuais = () => {
+        const todos = modulos.flatMap(modulo => modulo.assuntos);
+        const doEdital = todos.filter(a => a.origemEditalId && idsEdital.has(a.origemEditalId));
+        return doEdital.length ? doEdital : todos;
+      };
       const associacaoModulo = resolverAssociacao(
         moduloCurso.nome,
         moduloCurso.nome,

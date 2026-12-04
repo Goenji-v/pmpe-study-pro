@@ -417,9 +417,9 @@ const [
         (aula) => aula.id === estado.aulaId
       ) ??
       (assuntoSelecionado
-        ? localizarProximaAula(assuntoSelecionado)
+        ? localizarProximaAula(assuntoSelecionado, configuracoes)
         : undefined),
-    [aulasDisponiveis, assuntoSelecionado, estado.aulaId]
+    [aulasDisponiveis, assuntoSelecionado, configuracoes, estado.aulaId]
   );
 
   const assuntoRdc = Boolean(
@@ -610,7 +610,7 @@ const [
     );
     const assunto = selecao?.assunto;
     const proximaAula = assunto
-      ? localizarProximaAula(assunto)
+      ? localizarProximaAula(assunto, configuracoes)
       : undefined;
 
     atualizarDados({

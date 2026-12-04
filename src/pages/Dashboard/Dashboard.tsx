@@ -441,7 +441,7 @@ function iniciarProximaAulaPortugues() {
       assuntoId: proximo.assunto.id,
       tipo: "aula" as const,
       objetivo: "Avançar na trilha oficial de Português",
-      urlAula: localizarProximaAula(proximo.assunto)?.url ?? proximo.assunto.aula,
+      urlAula: localizarProximaAula(proximo.assunto, configuracoes)?.url ?? proximo.assunto.aula,
       urlQuestoes: proximo.assunto.questoes,
     };
 
