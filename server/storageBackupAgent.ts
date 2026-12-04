@@ -75,7 +75,7 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
     res.setHeader("Cache-Control","no-store");
     if (!config) { res.status(404).end(); return; }
     if (!agenteAutorizado(req.get("authorization") ?? "",config.hash)) { res.status(401).end(); return; }
-    if (req.method !== "GET") { res.status(405).end(); return; }
+    if (req.method !== "GET" && !(req.method === "POST" && req.path === "/recibo")) { res.status(405).end(); return; }
     const agora = Date.now();
     if (agora - janela >= 60000) { janela=agora; consultas=0; }
     if (ativo || consultas >= 30) { res.status(429).end(); return; }
@@ -149,6 +149,30 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
       res.setHeader("Content-Security-Policy","default-src 'none'; sandbox");
       res.setHeader("X-Backup-SHA256",arquivo.sha256);
       res.send(arquivo.bytes);
+    } catch { if(!res.headersSent)res.status(503).end(); }
+    finally { res.locals.backupInFlight=false; if(res.destroyed)res.locals.backupLiberar(); }
+  });
+
+  // Apenas recibo de sucesso do piloto; não permite alteração de materiais.
+  router.post("/recibo",express.json({limit:"4kb"}),async(req,res)=>{
+    res.locals.backupInFlight=true;
+    try {
+      if(env.BACKUP_AGENT_REPORT_ENABLED!=="true"){res.status(403).end();return;}
+      const body=req.body;
+      if(!body || typeof body!=="object" || Array.isArray(body) ||
+         typeof body.ownerId!=="string" || !uuid.test(body.ownerId) ||
+         typeof body.id!=="string" || !uuid.test(body.id) ||
+         typeof body.sha256!=="string" || !hex.test(body.sha256) ||
+         !Number.isSafeInteger(body.bytes) || body.bytes<1 || body.bytes>10485760 ||
+         typeof body.atualizadoEm!=="string" || body.atualizadoEm.length>40 ||
+         !Number.isFinite(Date.parse(body.atualizadoEm))){res.status(400).end();return;}
+      if(body.ownerId!==env.BACKUP_AGENT_PILOT_OWNER){res.status(403).end();return;}
+      const retorno=await rpc(res.locals.backupConfig.key,"storage_backup_registrar_piloto",{
+        p_owner:body.ownerId,p_material:body.id,p_bytes:body.bytes,p_sha:body.sha256,p_atualizado:body.atualizadoEm
+      }) as Record<string,unknown>;
+      if(retorno?.status==="limite"){res.status(429).end();return;}
+      if(retorno?.status!=="registrado" && retorno?.status!=="ja_registrado"){res.status(409).end();return;}
+      res.json({status:retorno.status});
     } catch { if(!res.headersSent)res.status(503).end(); }
     finally { res.locals.backupInFlight=false; if(res.destroyed)res.locals.backupLiberar(); }
   });

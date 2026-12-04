@@ -61,8 +61,8 @@ function PainelPrevia() {
       <p>Mês: {mib(resumo.leitura_mes_bytes)} de 1.024 MiB</p>
       <progress aria-label="Orçamento mensal" value={Math.min(resumo.leitura_mes_bytes,1073741824)} max={1073741824}/>
       <h3>Último relatório do agente</h3>
-      {ultima?<p>{ultima.status==="verificado"?"Verificado":ultima.status==="parcial"?"Parcial":"Falha"} · {new Date(ultima.concluido_em).toLocaleString("pt-BR")} · {ultima.arquivos_verificados} arquivos · {mib(ultima.bytes_verificados)}</p>:<p role="status">Ainda não recebido. O agente geral não foi ativado.</p>}
-      <p className="admin-backup-nota">O catálogo não comprova cópia no HD. Os pilotos locais e demais serviços não estão incluídos neste orçamento. A disponibilidade do HD e a recuperação ainda não são monitoradas.</p>
+      {ultima?<p>{ultima.status==="verificado"?"Verificado pelo agente (piloto)":ultima.status==="parcial"?"Parcial":"Falha"} · {new Date(ultima.concluido_em).toLocaleString("pt-BR")} · {ultima.arquivos_verificados} arquivos · {mib(ultima.bytes_verificados)}</p>:<p role="status">Ainda não recebido do agente.</p>}
+      <p className="admin-backup-nota">O catálogo não comprova cópia no HD. O recibo é declarado pelo agente do piloto, não uma verificação independente nem um backup geral. Os pilotos locais e demais serviços não estão incluídos neste orçamento. A disponibilidade do HD e a recuperação ainda não são monitoradas.</p>
     </>}
   </section>;
 }
