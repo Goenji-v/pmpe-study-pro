@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { agenteAutorizado, backupConfig, caminhoStorage, lerBackup } from "./storageBackupAgent.ts";
+import { agenteAutorizado, backupConfig, caminhoStorage, lerBackup, donoPilotoAutorizado } from "./storageBackupAgent.ts";
 
 const owner="11111111-1111-1111-1111-111111111111";
 const token="a".repeat(64);
@@ -41,4 +41,18 @@ test("conteúdo limitado e digest calculado",async()=>{
   await assert.rejects(lerBackup(new Response("ab"),3));
   await assert.rejects(lerBackup(new Response("abc",{status:404}),3));
   await assert.rejects(lerBackup(new Response("abc"),50*1024*1024+1));
+});
+
+test("piloto permite somente dois proprietarios configurados, sem abertura global",()=>{
+  const segundo="22222222-2222-2222-2222-222222222222";
+  const terceiro="33333333-3333-3333-3333-333333333333";
+  assert.equal(donoPilotoAutorizado({},owner),false);
+  assert.equal(donoPilotoAutorizado({BACKUP_AGENT_PILOT_OWNER:owner},owner),true);
+  assert.equal(donoPilotoAutorizado({BACKUP_AGENT_PILOT_OWNER:owner},segundo),false);
+  const dois={BACKUP_AGENT_PILOT_OWNER:owner,BACKUP_AGENT_PILOT_OWNER_SECONDARY:segundo};
+  assert.equal(donoPilotoAutorizado(dois,owner),true);
+  assert.equal(donoPilotoAutorizado(dois,segundo),true);
+  assert.equal(donoPilotoAutorizado(dois,terceiro),false);
+  assert.equal(donoPilotoAutorizado({...dois,BACKUP_AGENT_PILOT_OWNER_SECONDARY:"*"},owner),false);
+  assert.equal(donoPilotoAutorizado({...dois,BACKUP_AGENT_PILOT_OWNER_SECONDARY:owner},owner),false);
 });

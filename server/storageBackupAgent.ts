@@ -26,6 +26,15 @@ export function backupConfig(env: Env, url: string) {
   return { hash, key };
 }
 
+// Piloto com no máximo duas contas autorizadas explicitamente. Nunca abre todos os alunos.
+export function donoPilotoAutorizado(env: Env, owner: string) {
+  const primary=env.BACKUP_AGENT_PILOT_OWNER ?? "";
+  const secondary=env.BACKUP_AGENT_PILOT_OWNER_SECONDARY ?? "";
+  if (!uuid.test(primary) || !uuid.test(owner)) return false;
+  if (secondary && (!uuid.test(secondary) || secondary===primary)) return false;
+  return owner===primary || (secondary!=="" && owner===secondary);
+}
+
 export function agenteAutorizado(auth: string, hash: string) {
   if (!hex.test(hash) || !/^Bearer [a-f0-9]{64}$/.test(auth)) return false;
   return timingSafeEqual(Buffer.from(digest(auth.slice(7)), "hex"), Buffer.from(hash, "hex"));
@@ -139,7 +148,7 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
       const owner=String(req.params.owner),id=String(req.params.id);
       if (!uuid.test(owner)||!uuid.test(id)){res.status(400).end();return;}
       // Escopo inicial: somente a conta de teste configurada. Falha fechado.
-      if (!uuid.test(env.BACKUP_AGENT_PILOT_OWNER ?? "") || owner !== env.BACKUP_AGENT_PILOT_OWNER){res.status(403).end();return;}
+      if (!donoPilotoAutorizado(env,owner)){res.status(403).end();return;}
       const key:string=res.locals.backupConfig.key;
       const reserva=await rpc(key,"storage_backup_reservar_leitura",{p_material:id,p_owner:owner}) as Record<string,unknown>;
       if (reserva?.status==="limite"){res.status(429).end();return;}
@@ -176,7 +185,7 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
          !Number.isSafeInteger(body.bytes) || body.bytes<1 || body.bytes>10485760 ||
          typeof body.atualizadoEm!=="string" || body.atualizadoEm.length>40 ||
          !Number.isFinite(Date.parse(body.atualizadoEm))){res.status(400).end();return;}
-      if(body.ownerId!==env.BACKUP_AGENT_PILOT_OWNER){res.status(403).end();return;}
+      if(!donoPilotoAutorizado(env,body.ownerId)){res.status(403).end();return;}
       const retorno=await rpc(res.locals.backupConfig.key,"storage_backup_registrar_piloto",{
         p_owner:body.ownerId,p_material:body.id,p_bytes:body.bytes,p_sha:body.sha256,p_atualizado:body.atualizadoEm
       }) as Record<string,unknown>;
