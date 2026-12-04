@@ -92,16 +92,26 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
   });
 
   async function rpc(key: string, name: string, body: object): Promise<unknown> {
-    const response = await enviar(origin+"/rest/v1/rpc/"+name,{
-      method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
-      body:JSON.stringify(body),redirect:"error",signal:AbortSignal.timeout(12000)
-    });
-    if (!response.ok) { await response.body?.cancel(); throw new Error("Controle indisponível"); }
-    return response.json();
+    const inicio=Date.now();
+    try {
+      const response = await enviar(origin+"/rest/v1/rpc/"+name,{
+        method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
+        body:JSON.stringify(body),redirect:"error",signal:AbortSignal.timeout(12000)
+      });
+      console.info("[backup-agent] rpc",name,"http",response.status,"ms",Date.now()-inicio);
+      if (!response.ok) { await response.body?.cancel(); throw new Error("Controle indisponível"); }
+      return await response.json();
+    } catch (err) {
+      const tipo=err instanceof Error && ["TimeoutError","AbortError","TypeError","SyntaxError"].includes(err.name)?err.name:"Error";
+      console.warn("[backup-agent] rpc failure",name,tipo,"ms",Date.now()-inicio);
+      throw err;
+    }
   }
 
   router.get("/catalogo",async(req,res)=>{
     res.locals.backupInFlight=true;
+    res.setHeader("X-Backup-Diagnostic","agent-catalog-v1");
+    console.info("[backup-agent] catalog request authorized");
     try {
       const after=req.query.after;
       if (after !== undefined && (typeof after!=="string" || !uuid.test(after))) {res.status(400).end();return;}
@@ -116,7 +126,7 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
         return {id:row.material_id,ownerId:row.owner_id,origem:row.origem,bytes:row.bytes,sha256:row.sha256,atualizadoEm:row.atualizado_em};
       });
       res.json({materiais,proximo:materiais.length===50?materiais[49].id:null});
-    } catch { if(!res.headersSent)res.status(503).end(); }
+    } catch { console.warn("[backup-agent] catalog unavailable"); if(!res.headersSent)res.status(503).end(); }
     finally { res.locals.backupInFlight=false; if(res.destroyed)res.locals.backupLiberar(); }
   });
 
