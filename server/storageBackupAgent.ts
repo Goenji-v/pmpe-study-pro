@@ -128,6 +128,8 @@ export function criarRouterBackupAgent(env: Env, supabaseUrl: string, enviar: ty
       if(env.BACKUP_AGENT_DOWNLOAD_ENABLED!=="true"){res.status(403).end();return;}
       const owner=String(req.params.owner),id=String(req.params.id);
       if (!uuid.test(owner)||!uuid.test(id)){res.status(400).end();return;}
+      // Escopo inicial: somente a conta de teste configurada. Falha fechado.
+      if (!uuid.test(env.BACKUP_AGENT_PILOT_OWNER ?? "") || owner !== env.BACKUP_AGENT_PILOT_OWNER){res.status(403).end();return;}
       const key:string=res.locals.backupConfig.key;
       const reserva=await rpc(key,"storage_backup_reservar_leitura",{p_material:id,p_owner:owner}) as Record<string,unknown>;
       if (reserva?.status==="limite"){res.status(429).end();return;}
