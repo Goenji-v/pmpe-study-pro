@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
-import { calcularProgressoAssuntos } from "../../services/conteudos/navegarConteudos";
+import { calcularProgressoAssuntos, conteudoConcluido } from "../../services/conteudos/navegarConteudos";
 import { ehGradeSoldadoPMPE, exibirTrilhaRdcEmConteudos } from "../../utils/completarConteudosSoldadoPMPE";
 import { agruparAssuntosParaExibicao } from "../../utils/auditoriaAgrupamentoAssuntos";
 import {
@@ -546,7 +546,7 @@ export default function Estudos() {
         );
         const cursoImportado = materiaTemCursoImportado(materia);
         const todos = (materia.modulos ?? []).flatMap((m) => m.assuntos);
-        const concluidos = todos.filter((a) => a.concluido).length;
+        const concluidos = todos.filter(conteudoConcluido).length;
         const progresso = calcularProgressoAssuntos(todos).percentual;
         return (
           <article key={materia.id} className="conteudos-materia-card">
@@ -568,7 +568,7 @@ export default function Estudos() {
             <div className="conteudos-modulos">
               {(materia.modulos ?? []).map((modulo) => {
                 const moduloCurso = moduloGerenciadoPorCurso(modulo);
-                const feitos = modulo.assuntos.filter((a) => a.concluido).length;
+                const feitos = modulo.assuntos.filter(conteudoConcluido).length;
                 const pct = calcularProgressoAssuntos(modulo.assuntos).percentual;
                 const chaveModulo = `${materia.id}:${modulo.id}`;
                 const moduloFechado = modulosFechados[chaveModulo] ?? true;
@@ -619,18 +619,18 @@ export default function Estudos() {
                                 >
                                   <span className="conteudos-grupo-titulo">{grupo.titulo}</span>
                                   <span className="conteudos-grupo-progresso">
-                                    {grupo.assuntos.filter((item) => item.concluido).length} de {grupo.assuntos.length} {grupo.tipo === "partes" ? "aulas" : "assuntos"} · {Math.round(grupo.assuntos.filter((item) => item.concluido).length / grupo.assuntos.length * 100)}%
+                                    {grupo.assuntos.filter(conteudoConcluido).length} de {grupo.assuntos.length} {grupo.tipo === "partes" ? "aulas" : "assuntos"} · {Math.round(grupo.assuntos.filter(conteudoConcluido).length / grupo.assuntos.length * 100)}%
                                   </span>
                                   <span aria-hidden="true">{assuntosExpandidos[grupo.chave] ? "▴" : "▾"}</span>
                                 </button>
                               )}
                               {(grupo.tipo === "unico" || assuntosExpandidos[grupo.chave]) && grupo.assuntos.map((assunto) => (
                         <div key={assunto.id} className="conteudos-assunto-item">
-                          <label className="conteudos-status-assunto" title={assunto.concluido ? "Reabrir o assunto inteiro" : "Marcar o assunto inteiro como concluído"}>
+                          <label className="conteudos-status-assunto" title={conteudoConcluido(assunto) ? "Reabrir o assunto inteiro" : "Marcar o assunto inteiro como concluído"}>
                             <input
                               type="checkbox"
-                              checked={assunto.concluido}
-                              onChange={() => definirConclusaoAssunto(materia.id, assunto.id, !assunto.concluido, modulo.id)}
+                              checked={conteudoConcluido(assunto)}
+                              onChange={() => definirConclusaoAssunto(materia.id, assunto.id, !conteudoConcluido(assunto), modulo.id)}
                             />
                           </label>
 
@@ -893,7 +893,7 @@ function normalizarMateriaComModulos(materia: Materia): Materia {
 function StatusAssunto({ assunto }: { assunto: Assunto }) {
   const aulas = assunto.aulas ?? [];
   const feitas = aulas.filter((aula) => aula.concluida).length;
-  const status = assunto.concluido || (aulas.length > 0 && feitas === aulas.length)
+  const status = conteudoConcluido(assunto)
     ? "concluido"
     : feitas > 0
       ? "andamento"

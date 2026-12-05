@@ -2,6 +2,8 @@ import type { Assunto, Materia, Modulo, RegistroQuestao, Revisao, SessaoEstudo }
 import { chaveDaMateria } from "./desempenhoMaterias";
 import { calcularMetricasConsolidadas } from "./metricasConsolidadas";
 
+import { correspondeAoHistoricoRdc } from "./historicoAssuntoEquivalente";
+
 type RegistroVinculado = {
   materia: string;
   materiaId?: string;
@@ -21,6 +23,7 @@ export function correspondeAoAssunto(
   modulo: Modulo,
   assunto: Assunto
 ): boolean {
+  if (registro.assuntoId && correspondeAoHistoricoRdc(assunto.id, registro.assuntoId)) return true;
   if (registro.materiaId && registro.materiaId !== materia.id) return false;
   if (registro.moduloId && registro.moduloId !== modulo.id) return false;
   if (registro.assuntoId) {
