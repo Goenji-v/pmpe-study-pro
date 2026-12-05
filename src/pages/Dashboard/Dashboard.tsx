@@ -56,6 +56,10 @@ import type { RegistroQuestao, Revisao, SessaoEstudo, Simulado } from "../../typ
 
 
 export default function Dashboard() {
+  return <DashboardExperimental />;
+}
+
+export function DashboardLegado() {
   const navigate = useNavigate();
   const { sessaoAtiva, segundosDecorridos, cronometroAtivo, pausar, continuar } = useCronometro();
 
@@ -1250,3 +1254,52 @@ void ProximaMissaoCard;
 void BarraProgresso;
 void calcularConquistasDashboard;
 void montarConquistasDashboard;
+
+
+function DashboardExperimental() {
+  const { materias, sessoes, revisoes, questoes } = useApp();
+  const navigate = useNavigate();
+  const { iniciar, cronometroAtivo, segundosDecorridos } = useCronometro();
+  const [materiaId, setMateriaId] = useState("");
+  const [assuntoId, setAssuntoId] = useState("");
+  const [busca, setBusca] = useState("");
+  const [meta, setMeta] = useState("45");
+  const materia = materias.find(m => m.id === materiaId) ?? materias[0];
+  const unidades = (materia?.modulos?.length ? materia.modulos : [{id:"",nome:"Geral",ordem:0,assuntos:materia?.assuntos ?? []}]).flatMap(m => m.assuntos.map(a => ({a,m})));
+  const selecionado = unidades.find(u => u.a.id === assuntoId);
+  const pendentes = pendentesUnicasPorAssunto(revisoes);
+  const hoje = new Date().toDateString();
+  const dia = (s: string) => new Date(s).toDateString();
+  const minutos = sessoes.filter(s => dia(s.data) === hoje).reduce((n,s) => n + s.minutos,0);
+  const urgentes = pendentes.filter(r => new Date(r.dataPrevista).setHours(0,0,0,0) <= new Date().setHours(0,0,0,0));
+  const dias = Array.from({length:7}, (_,i) => {const d = new Date();d.setDate(d.getDate()-6+i);return {nome:d.toLocaleDateString("pt-BR",{weekday:"short"}),min:sessoes.filter(s=>dia(s.data)===d.toDateString()).reduce((n,s)=>n+s.minutos,0)};});
+  const max = Math.max(1,...dias.map(d=>d.min));
+  const totalQ = questoes.filter(q=>dia(q.data)===hoje).reduce((n,q)=>n+q.certas+q.erradas,0);
+  return <main style={{maxWidth:1200,margin:"0 auto",padding:"20px 12px",display:"grid",gap:18}}>
+    <header><small>STUDY PRO / LABORATÓRIO</small><h1 style={{margin:"8px 0"}}>Painel de estudos</h1><p>Escolha uma matéria, encontre o assunto e comece a estudar.</p></header>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:12}}>
+      {[["Estudo hoje",minutos+" min"],["Questões hoje",totalQ],["Revisões urgentes",urgentes.length],["Revisões pendentes",pendentes.length]].map(([label,value])=><div key={label} style={{border:"1px solid #64748b66",borderRadius:12,padding:16}}><small>{label}</small><h2 style={{margin:"8px 0",color:"#d9a514"}}>{value}</h2></div>)}
+    </div>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>navigate("/plano")}>Plano de estudos</button><button onClick={()=>navigate("/revisoes")}>Agenda de revisões</button><button onClick={()=>navigate("/central-estudos")}>{cronometroAtivo?"Sessão em andamento · "+Math.floor(segundosDecorridos/60)+" min":"Central de estudos"}</button></div>
+    <section style={{border:"1px solid #64748b66",borderRadius:12,padding:16}}>
+      <h2>Matérias e conteúdos</h2>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"12px 0"}}>{materias.map(m=><button key={m.id} onClick={()=>{setMateriaId(m.id);setAssuntoId("");setBusca("");}} style={{border:m.id===materia?.id?"2px solid #d9a514":"1px solid #64748b66",padding:"8px 12px",borderRadius:8}}>{m.nome}</button>)}</div>
+      <input aria-label="Buscar assunto" placeholder="Buscar assunto..." value={busca} onChange={e=>setBusca(e.target.value)} style={{padding:10,width:"100%",marginBottom:12}} />
+      {unidades.filter(u=>u.a.nome.toLowerCase().includes(busca.toLowerCase())).map(({a,m})=><details key={a.id} open={selecionado?.a.id===a.id} onToggle={e=>{if(e.currentTarget.open)setAssuntoId(a.id);}} style={{borderBottom:"1px solid #64748b44",padding:"12px 0"}}>
+        <summary style={{cursor:"pointer",fontWeight:600}}>{a.concluido?"✓":"○"} {a.nome} <small style={{opacity:.7}}> · {m.nome}</small></summary>
+        <div style={{padding:"12px 8px",display:"grid",gap:10}}>
+          <small>Tempo de referência: 45 min (estimativa inicial)</small>
+          <label>Meta local de minutos (simulação) <input type="number" min={1} max={600} value={meta} onChange={e=>setMeta(e.target.value)} style={{width:85}} /></label>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>{if(!materia)return;if(cronometroAtivo){navigate("/central-estudos");return;} if(iniciar({materia:materia.nome,materiaId:materia.id,modulo:m.nome,moduloId:m.id||undefined,assunto:a.nome,assuntoId:a.id,tipo:"aula",objetivo:"Estudar "+a.nome,urlAula:a.aulas?.find(x=>!x.concluida)?.url??a.aula,urlQuestoes:a.questoes}))navigate("/central-estudos");}}>▶ Iniciar cronômetro</button><button onClick={()=>navigate("/revisoes")}>Ver revisões</button></div>
+          <strong>Aulas e materiais</strong>
+          {(a.aulas??[]).map(x=><div key={x.id}>{x.concluida?"✓":"○"} {x.url&&/^https?:\/\//i.test(x.url)?<a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a>:x.nome}</div>)}
+          {(a.materiais??[]).map(x=><div key={x.id}>{/^https?:\/\//i.test(x.url)?<a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a>:x.nome} · {x.tipo}</div>)}
+          {!a.aulas?.length&&!a.materiais?.length&&<small>Nenhum material listado neste assunto.</small>}
+          {a.aula&&/^https?:\/\//i.test(a.aula)&&<a href={a.aula} target="_blank" rel="noreferrer">Videoaula</a>}
+          {a.pdf&&/^https?:\/\//i.test(a.pdf)&&<a href={a.pdf} target="_blank" rel="noreferrer">PDF</a>}
+        </div>
+      </details>)}
+    </section>
+    <section style={{border:"1px solid #64748b66",borderRadius:12,padding:16}}><h2>Últimos sete dias</h2><div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:8,alignItems:"end"}}>{dias.map((d,i)=><div key={i} style={{textAlign:"center",fontSize:12}}><div>{d.min}m</div><div style={{height:Math.max(3,d.min/max*100),background:"#d9a514",borderRadius:4,margin:"4px auto",width:"65%"}}/><small>{d.nome}</small></div>)}</div></section>
+  </main>;
+}
