@@ -1256,50 +1256,77 @@ void calcularConquistasDashboard;
 void montarConquistasDashboard;
 
 
+
 function DashboardExperimental() {
   const { materias, sessoes, revisoes, questoes } = useApp();
   const navigate = useNavigate();
-  const { iniciar, cronometroAtivo, segundosDecorridos } = useCronometro();
   const [materiaId, setMateriaId] = useState("");
   const [assuntoId, setAssuntoId] = useState("");
   const [busca, setBusca] = useState("");
-  const [meta, setMeta] = useState("45");
-  const materia = materias.find(m => m.id === materiaId) ?? materias[0];
-  const unidades = (materia?.modulos?.length ? materia.modulos : [{id:"",nome:"Geral",ordem:0,assuntos:materia?.assuntos ?? []}]).flatMap(m => m.assuntos.map(a => ({a,m})));
-  const selecionado = unidades.find(u => u.a.id === assuntoId);
-  const pendentes = pendentesUnicasPorAssunto(revisoes);
-  const hoje = new Date().toDateString();
-  const dia = (s: string) => new Date(s).toDateString();
-  const minutos = sessoes.filter(s => dia(s.data) === hoje).reduce((n,s) => n + s.minutos,0);
-  const urgentes = pendentes.filter(r => new Date(r.dataPrevista).setHours(0,0,0,0) <= new Date().setHours(0,0,0,0));
-  const dias = Array.from({length:7}, (_,i) => {const d = new Date();d.setDate(d.getDate()-6+i);return {nome:d.toLocaleDateString("pt-BR",{weekday:"short"}),min:sessoes.filter(s=>dia(s.data)===d.toDateString()).reduce((n,s)=>n+s.minutos,0)};});
-  const max = Math.max(1,...dias.map(d=>d.min));
-  const totalQ = questoes.filter(q=>dia(q.data)===hoje).reduce((n,q)=>n+q.certas+q.erradas,0);
-  return <main style={{maxWidth:1200,margin:"0 auto",padding:"20px 12px",display:"grid",gap:18}}>
-    <header><small>STUDY PRO / LABORATÓRIO</small><h1 style={{margin:"8px 0"}}>Painel de estudos</h1><p>Escolha uma matéria, encontre o assunto e comece a estudar.</p></header>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:12}}>
-      {[["Estudo hoje",minutos+" min"],["Questões hoje",totalQ],["Revisões urgentes",urgentes.length],["Revisões pendentes",pendentes.length]].map(([label,value])=><div key={label} style={{border:"1px solid #64748b66",borderRadius:12,padding:16}}><small>{label}</small><h2 style={{margin:"8px 0",color:"#d9a514"}}>{value}</h2></div>)}
+  const [metas, setMetas] = useState<Record<string,string>>({});
+  const [nomes,setNomes] = useState<Record<string,string>>({});
+  const [materiais,setMateriais] = useState<Record<string,{nome:string;url:string;tipo:string}[]>>({});
+  const [form,setForm] = useState(false);
+  const [nome,setNome] = useState("");
+  const [url,setUrl] = useState("");
+  const [tipo,setTipo] = useState("Videoaula");
+  const [erro,setErro] = useState("");
+  const [inicio,setInicio] = useState<number|null>(null);
+  const [tempo,setTempo] = useState(0);
+  useEffect(()=>{if(inicio===null)return;const id=window.setInterval(()=>setTempo(Math.floor((Date.now()-inicio)/1000)),1000);return()=>window.clearInterval(id);},[inicio]);
+  const normal = (v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[.\s]+$/,"");
+  const grupos = materias.map(materia=>{
+    const map=new Map<string,{a:(typeof materia.assuntos)[number];m:{id:string;nome:string};ids:string[]}>();
+    const modulos=materia.modulos?.length?materia.modulos:[{id:"",nome:"Geral",ordem:0,assuntos:materia.assuntos}];
+    for(const m of modulos)for(const a of m.assuntos){
+      const chave=normal(a.nome);
+      const prev=map.get(chave);
+      if(!prev){map.set(chave,{a,m,ids:[a.id]});continue;}
+      prev.ids.push(a.id);
+      const base=prev.a;const aulas=new Map((base.aulas??[]).map(x=>[x.url||x.id,x]));
+      for(const x of a.aulas??[]){const k=x.url||x.id;const old=aulas.get(k);if(!old||(!old.concluida&&x.concluida))aulas.set(k,x);}
+      const mats=new Map((base.materiais??[]).map(x=>[x.url,x]));for(const x of a.materiais??[])mats.set(x.url,x);
+      prev.a={...base,concluido:base.concluido||a.concluido,aulas:[...aulas.values()],materiais:[...mats.values()]};
+    }
+    return {materia,unidades:[...map.values()]};
+  });
+  const grupo=grupos.find(g=>g.materia.id===materiaId);
+  const selecionado=grupo?.unidades.find(u=>u.a.id===assuntoId);
+  const chave=grupo&&selecionado?grupo.materia.id+":"+selecionado.a.id:"";
+  const pendentes=pendentesUnicasPorAssunto(revisoes);
+  const hoje=new Date().toDateString();
+  const dia=(s:string)=>new Date(s).toDateString();
+  const minutos=sessoes.filter(s=>dia(s.data)===hoje).reduce((n,s)=>n+s.minutos,0);
+  const totalQ=questoes.filter(q=>dia(q.data)===hoje).reduce((n,q)=>n+q.certas+q.erradas,0);
+  const certas=questoes.reduce((n,q)=>n+q.certas,0);
+  const total=questoes.reduce((n,q)=>n+q.certas+q.erradas,0);
+  const dias=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return {nome:d.toLocaleDateString("pt-BR",{weekday:"short"}),min:sessoes.filter(s=>dia(s.data)===d.toDateString()).reduce((n,s)=>n+s.minutos,0)};});
+  const max=Math.max(1,...dias.map(d=>d.min));
+  const reset=()=>{setAssuntoId("");setBusca("");setForm(false);setInicio(null);setTempo(0);};
+  const btn={padding:"8px 12px",border:"1px solid #64748b66",borderRadius:8,cursor:"pointer"};
+  const panel={border:"1px solid #64748b55",borderRadius:12,padding:16};
+  const safe=(u:string)=>/^https?:\/\//i.test(u);
+  return <main style={{maxWidth:1260,margin:"0 auto",padding:"20px 12px",display:"grid",gap:16}}>
+    <header><small>STUDY PRO · LABORATÓRIO V3</small><h1>{grupo?grupo.materia.nome:"Painel de estudos"}</h1><p>Modo experimental: novos controles são temporários e não gravam na nuvem.</p></header>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(135px,1fr))",gap:10}}>
+      {[["Tempo hoje",minutos+" min"],["Questões hoje",totalQ],["Aproveitamento",total?Math.round(certas/total*100)+"%":"—"],["Revisões pendentes",pendentes.length]].map(([label,v])=><div key={label} style={panel}><small>{label}</small><h2 style={{margin:"6px 0",color:"#d9a514"}}>{v}</h2></div>)}
     </div>
-    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>navigate("/plano")}>Plano de estudos</button><button onClick={()=>navigate("/revisoes")}>Agenda de revisões</button><button onClick={()=>navigate("/central-estudos")}>{cronometroAtivo?"Sessão em andamento · "+Math.floor(segundosDecorridos/60)+" min":"Central de estudos"}</button></div>
-    <section style={{border:"1px solid #64748b66",borderRadius:12,padding:16}}>
-      <h2>Matérias e conteúdos</h2>
-      <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"12px 0"}}>{materias.map(m=><button key={m.id} onClick={()=>{setMateriaId(m.id);setAssuntoId("");setBusca("");}} style={{border:m.id===materia?.id?"2px solid #d9a514":"1px solid #64748b66",padding:"8px 12px",borderRadius:8}}>{m.nome}</button>)}</div>
-      <input aria-label="Buscar assunto" placeholder="Buscar assunto..." value={busca} onChange={e=>setBusca(e.target.value)} style={{padding:10,width:"100%",marginBottom:12}} />
-      {unidades.filter(u=>u.a.nome.toLowerCase().includes(busca.toLowerCase())).map(({a,m})=><details key={a.id} open={selecionado?.a.id===a.id} onToggle={e=>{if(e.currentTarget.open)setAssuntoId(a.id);}} style={{borderBottom:"1px solid #64748b44",padding:"12px 0"}}>
-        <summary style={{cursor:"pointer",fontWeight:600}}>{a.concluido?"✓":"○"} {a.nome} <small style={{opacity:.7}}> · {m.nome}</small></summary>
-        <div style={{padding:"12px 8px",display:"grid",gap:10}}>
-          <small>Tempo de referência: 45 min (estimativa inicial)</small>
-          <label>Meta local de minutos (simulação) <input type="number" min={1} max={600} value={meta} onChange={e=>setMeta(e.target.value)} style={{width:85}} /></label>
-          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>{if(!materia)return;if(cronometroAtivo){navigate("/central-estudos");return;} if(iniciar({materia:materia.nome,materiaId:materia.id,modulo:m.nome,moduloId:m.id||undefined,assunto:a.nome,assuntoId:a.id,tipo:"aula",objetivo:"Estudar "+a.nome,urlAula:a.aulas?.find(x=>!x.concluida)?.url??a.aula,urlQuestoes:a.questoes}))navigate("/central-estudos");}}>▶ Iniciar cronômetro</button><button onClick={()=>navigate("/revisoes")}>Ver revisões</button></div>
-          <strong>Aulas e materiais</strong>
-          {(a.aulas??[]).map(x=><div key={x.id}>{x.concluida?"✓":"○"} {x.url&&/^https?:\/\//i.test(x.url)?<a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a>:x.nome}</div>)}
-          {(a.materiais??[]).map(x=><div key={x.id}>{/^https?:\/\//i.test(x.url)?<a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a>:x.nome} · {x.tipo}</div>)}
-          {!a.aulas?.length&&!a.materiais?.length&&<small>Nenhum material listado neste assunto.</small>}
-          {a.aula&&/^https?:\/\//i.test(a.aula)&&<a href={a.aula} target="_blank" rel="noreferrer">Videoaula</a>}
-          {a.pdf&&/^https?:\/\//i.test(a.pdf)&&<a href={a.pdf} target="_blank" rel="noreferrer">PDF</a>}
-        </div>
-      </details>)}
-    </section>
-    <section style={{border:"1px solid #64748b66",borderRadius:12,padding:16}}><h2>Últimos sete dias</h2><div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:8,alignItems:"end"}}>{dias.map((d,i)=><div key={i} style={{textAlign:"center",fontSize:12}}><div>{d.min}m</div><div style={{height:Math.max(3,d.min/max*100),background:"#d9a514",borderRadius:4,margin:"4px auto",width:"65%"}}/><small>{d.nome}</small></div>)}</div></section>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button style={btn} onClick={()=>{setMateriaId("");reset();}}>Todas as matérias</button><button style={btn} onClick={()=>navigate("/revisoes")}>Revisões</button><button style={btn} onClick={()=>navigate("/plano")}>Cronograma</button></div>
+    {!grupo?<section style={panel}><h2>Matérias</h2><div style={{display:"grid",gap:6}}>{grupos.map(g=>{const n=g.unidades.length;const c=g.unidades.filter(u=>u.a.concluido).length;const p=n?Math.round(c/n*100):0;return <button key={g.materia.id} onClick={()=>{setMateriaId(g.materia.id);reset();}} style={{...btn,display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(60px,25%) 46px",gap:10,alignItems:"center",textAlign:"left"}}><span>{g.materia.nome}<small style={{display:"block",opacity:.75}}>{c}/{n} assuntos</small></span><span style={{height:6,background:"#64748b44",borderRadius:4}}><span style={{display:"block",width:p+"%",height:6,background:"#39ad83",borderRadius:4}}/></span><strong>{p}%</strong></button>})}</div></section>:
+    <section style={panel}><h2>Assuntos</h2><input placeholder="Buscar assunto" aria-label="Buscar assunto" value={busca} onChange={e=>setBusca(e.target.value)} style={{width:"100%",padding:10,marginBottom:12}}/>
+    {grupo.unidades.filter(u=>normal(u.a.nome).includes(normal(busca))).map(u=><div key={u.a.id} style={{borderBottom:"1px solid #64748b44"}}><button style={{...btn,width:"100%",textAlign:"left",border:0}} onClick={()=>{setAssuntoId(assuntoId===u.a.id?"":u.a.id);setForm(false);setInicio(null);setTempo(0);}}>{u.a.concluido?"✓":"○"} {nomes[grupo.materia.id+":"+u.a.id]||u.a.nome} <span style={{float:"right"}}>{assuntoId===u.a.id?"−":"+"}</span></button>
+    {selecionado?.a.id===u.a.id&&<div style={{padding:12,display:"grid",gap:12}}>
+      <label>Nome de exibição <input value={nomes[chave]??u.a.nome} onChange={e=>setNomes(p=>({...p,[chave]:e.target.value}))}/></label>
+      <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}><small>Referência: 45 min</small><label>Meta individual <input type="number" min={1} max={600} value={metas[chave]??"45"} onChange={e=>setMetas(p=>({...p,[chave]:e.target.value}))} style={{width:75}}/> min</label></div>
+      <div style={{...panel,display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}><strong style={{fontSize:24,fontVariantNumeric:"tabular-nums"}}>{String(Math.floor(tempo/60)).padStart(2,"0")}:{String(tempo%60).padStart(2,"0")}</strong><button style={btn} onClick={()=>{if(inicio!==null){setTempo(Math.floor((Date.now()-inicio)/1000));setInicio(null);}else setInicio(Date.now()-tempo*1000);}}>{inicio===null?"▶ Iniciar":"Ⅱ Pausar"}</button><button style={btn} onClick={()=>{setInicio(null);setTempo(0);}}>Zerar</button><small>Tempo de teste, sem registro oficial.</small></div>
+      <strong>Materiais e aulas</strong>
+      {(u.a.aulas??[]).map(x=><div key={x.id}>{x.concluida?"✓":"○"} {x.url&&safe(x.url)?<a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a>:x.nome}</div>)}
+      {(u.a.materiais??[]).map(x=><div key={x.id}>{safe(x.url)?<a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a>:x.nome} · {x.tipo}</div>)}
+      {(materiais[chave]??[]).map((x,i)=><div key={i}><a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a> · {x.tipo} <button style={btn} onClick={()=>setMateriais(p=>({...p,[chave]:p[chave].filter((_,j)=>j!==i)}))}>Remover</button></div>)}
+      <button style={btn} onClick={()=>{setForm(!form);setErro("");}}>+ Adicionar material</button>
+      {form&&<form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();if(!nome.trim()||!safe(url.trim())){setErro("Informe nome e link HTTP ou HTTPS.");return;}setMateriais(p=>({...p,[chave]:[...(p[chave]??[]),{nome:nome.trim(),url:url.trim(),tipo}]}));setNome("");setUrl("");setForm(false);setErro("");}}><select value={tipo} onChange={e=>setTipo(e.target.value)}>{["Videoaula","PDF","Caderno","Questões","Flashcard","Outro"].map(t=><option key={t}>{t}</option>)}</select><input placeholder="Nome do material" value={nome} onChange={e=>setNome(e.target.value)}/><input placeholder="https://..." value={url} onChange={e=>setUrl(e.target.value)}/>{erro&&<small role="alert">{erro}</small>}<button style={btn} type="submit">Adicionar</button></form>}
+      <strong>Próximas revisões</strong>{pendentes.filter(r=>u.ids.includes(r.assuntoId??"")||(r.materia===grupo.materia.nome&&normal(r.assunto)===normal(u.a.nome))).map(r=><div key={r.id}>{new Date(r.dataPrevista).toLocaleDateString("pt-BR")} · etapa {r.etapa}</div>)}<button style={btn} onClick={()=>navigate("/revisoes")}>Abrir calendário de revisões</button>
+    </div>}</div>)}</section>}
+    <section style={panel}><h2>Últimos sete dias</h2><div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:8,alignItems:"end"}}>{dias.map((d,i)=><div key={i} style={{textAlign:"center",fontSize:12}}><div>{d.min}m</div><div style={{height:Math.max(3,d.min/max*100),background:"#d9a514",borderRadius:4,margin:"4px auto",width:"65%"}}/><small>{d.nome}</small></div>)}</div></section>
   </main>;
 }
