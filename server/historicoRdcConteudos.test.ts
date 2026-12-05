@@ -36,3 +36,18 @@ test("uma visão Geral e seu módulo de origem contam uma vez e conservam entrad
   assert.equal(juntos.length,1);
   assert.deepEqual(juntos[0].assuntos.map(a=>a.id),[vista.assuntos[0].id,extra.id]);
 });
+
+test("o plano reconhece o vídeo estudado na outra estrutura e preserva exercícios pendentes",()=>{
+  const url="https://app.resumodoconcurseiro.com.br/m/g4uvgyi/modulo/2?aula=9";
+  const aula={id:"9",nome:"Advérbio, numeral e pronome",ordem:0,concluida:true,url};
+  const aulas=[aula,{...aula,id:"139",url:url.replace("=9","=139"),concluida:false}];
+  const geral={id:"geral",nome:"Geral",ordem:1,assuntos:[{...assunto,id:"legado",concluido:false,aulas:[{...aula,id:"outra",concluida:false}]}]};
+  const materiaTeste={...materia,modulos:[{...modulo,assuntos:[{...assunto,aulas}]},geral]};
+  const ref={materiaId:materia.id,moduloId:"geral",assuntoId:"legado"};
+  const exercicio={materiaId:materia.id,moduloId:modulo.id,assuntoId:assunto.id,aulaId:"139"};
+  const missao={id:"semana19",numero:1,tipo:"conteudo" as const,materia:materia.nome,assunto:aula.nome,conteudo:ref};
+  const plano=[{numero:19,nome:"Semana 19",dias:[{numero:4,missoes:[missao,{...missao,id:"bloco",conteudos:[ref,exercicio]}]}]}];
+  const feitas=obterConclusoesPlanoOperacional([materiaTeste],[],plano);
+  assert.ok(feitas.includes("semana19"));
+  assert.ok(!feitas.includes("bloco"));
+});

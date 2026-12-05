@@ -1,6 +1,7 @@
 import { materiaComRevisaoManual } from "./revisoesRegulares";
 import type { ConfiguracoesApp, Materia } from "../types";
-import type { SemanaPlano } from "../data/planoPMPE";
+import { obterReferenciasDaMissao, type SemanaPlano, type ReferenciaConteudoPlano } from "../data/planoPMPE";
+import { chaveDaMateria } from "./desempenhoMaterias";
 import { fonteEstudoAtiva, materiasDaFonte } from "./fonteEstudo";
 
 import {
@@ -26,19 +27,48 @@ export function obterConclusoesPlanoOperacional(
 ): string[] {
   const concluidas = new Set(concluidasInformadas);
 
-  for (const materia of materias) {
-    for (const modulo of listarModulosDaMateria(materia)) {
+  const grade = materias.map(materia => ({ materia, modulos: listarModulosDaMateria(materia) }));
+  const videosVistos = new Set<string>();
+  const referenciasFeitas = new Set<string>();
+  const chaveRef = (ref: ReferenciaConteudoPlano) =>
+    JSON.stringify([ref.materiaId, ref.moduloId, ref.assuntoId, ref.aulaId ?? null]);
+  const chaveVideo = (materia: string, url?: string) =>
+    url && /^https:\/\/app\.resumodoconcurseiro\.com\.br\/m\/[^/?#]+\/modulo\/\d+\?aula=\d+$/.test(url)
+      ? chaveDaMateria(materia) + "|" + url : "";
+
+  for (const { materia, modulos } of grade) {
+    for (const modulo of modulos) {
       for (const assunto of modulo.assuntos) {
-        if (conteudoConcluido(assunto)) {
-          concluidas.add(
-            `conteudo-${materia.id}-${assunto.id}`
-          );
+        for (const aula of assunto.aulas ?? []) {
+          const video = chaveVideo(materia.nome, aula.url);
+          if (aula.concluida && video) videosVistos.add(video);
+        }
+      }
+    }
+  }
+
+  for (const { materia, modulos } of grade) {
+    for (const modulo of modulos) {
+      for (const assunto of modulo.assuntos) {
+        const ref = { materiaId: materia.id, moduloId: modulo.id, assuntoId: assunto.id };
+        const aulas = assunto.aulas ?? [];
+        const vistas = aulas.filter(a => a.concluida || videosVistos.has(chaveVideo(materia.nome, a.url)));
+        for (const aula of vistas) referenciasFeitas.add(chaveRef({ ...ref, aulaId: aula.id }));
+        if (conteudoConcluido(assunto) || (aulas.length > 0 && aulas.length === vistas.length &&
+          (assunto.tarefas ?? []).every(t => t.concluida))) {
+          referenciasFeitas.add(chaveRef(ref));
+          concluidas.add(`conteudo-${materia.id}-${assunto.id}`);
         }
       }
     }
   }
 
   if (plano) {
+    for (const semana of plano) for (const dia of semana.dias) for (const missao of dia.missoes) {
+      if (missao.tipo !== "conteudo") continue;
+      const refs = obterReferenciasDaMissao(missao);
+      if (refs.length && refs.every(ref => referenciasFeitas.has(chaveRef(ref)))) concluidas.add(missao.id);
+    }
     // IDs históricos de domingo continuam guardados no estado bruto,
     // mas saem da régua lógica antes da compactação para não contar
     // o mesmo simulado/redação duas vezes (ex.: semana 20 + semana 2).
