@@ -338,6 +338,8 @@ export default function Revisoes() {
         Uma única revisão por assunto principal, mesmo quando as aulas têm nomes diferentes. Os registros anteriores são preservados e o próximo retorno segue um ciclo único.
       </p>
 
+      <LaboratorioCiclos revisoes={revisoesPendentes} />
+
       {revisoesSemVinculo.length > 0 && (
         <section className="revisoes-reparo-vinculos" aria-label="Revisões com vínculo pendente">
           <h2>⚠ Revisões sem aula localizada ({revisoesSemVinculo.length})</h2>
@@ -918,3 +920,60 @@ function rotuloAtividadeHistorico(
   return "✓ Revisão registrada";
 }
 
+
+
+// Experimento somente de previsão: não altera agenda, histórico ou banco.
+function LaboratorioCiclos({ revisoes }: { revisoes: Revisao[] }) {
+  const [selecionada, selecionar] = useState("");
+  const [ritmo, definirRitmo] = useState("padrao");
+  const [personalizado, definirPersonalizado] = useState("1, 3, 7, 15");
+  const alvo = revisoes.find(r => r.id === selecionada) ?? revisoes[0];
+  const intervalos = ritmo === "padrao" ? [1, 7, 14, 28, 45, 60, 90, 120]
+    : ritmo === "intenso" ? [1, 3, 7, 15]
+    : ritmo === "atual" ? [1, 5, 7, 14, 30]
+    : ritmo === "hoje" ? [0]
+    : personalizado.split(",").filter(v => v.trim()).map(v => Number(v.trim()));
+  const valido = intervalos.length > 0 && intervalos.length <= 20 && intervalos.every(v => Number.isInteger(v) && v >= 0 && v <= 365);
+  const formatar = (d: Date) => d.toLocaleDateString("pt-BR");
+  let acumulado = 0;
+  return (
+    <details className="revisoes-historico-integracao" style={{marginBottom: 16}}>
+      <summary>Experimentação · Planejador de ciclos de revisão</summary>
+      <p>Simule um novo ciclo a partir de hoje. Esta previsão não altera revisões reais, nem o histórico.</p>
+      <div style={{display:"flex", flexWrap:"wrap", gap:12, alignItems:"end"}}>
+        <label style={{display:"grid",gap:4,flex:"1 1 220px"}}>Assunto de referência
+          <select value={alvo?.id ?? ""} onChange={e => selecionar(e.target.value)}>
+            {!revisoes.length && <option value="">Exemplo sem assunto cadastrado</option>}
+            {revisoes.map(r => <option key={r.id} value={r.id}>{r.materia} — {tituloAssuntoPrincipal(r)}</option>)}
+          </select>
+        </label>
+        <label style={{display:"grid",gap:4,flex:"1 1 180px"}}>Ritmo de espaçamento
+          <select value={ritmo} onChange={e => definirRitmo(e.target.value)}>
+            <option value="padrao">Estendido · 8 etapas</option>
+            <option value="intenso">Intensivo · 4 etapas</option>
+            <option value="atual">Atual · 5 etapas</option>
+            <option value="hoje">Somente hoje</option>
+            <option value="personalizado">Personalizado</option>
+          </select>
+        </label>
+      </div>
+      {ritmo === "personalizado" && <label style={{display:"grid",gap:4,marginTop:12}}>Intervalos em dias, separados por vírgula
+        <input value={personalizado} onChange={e => definirPersonalizado(e.target.value)} />
+      </label>}
+      {!valido ? <p role="alert">Informe de 1 a 20 intervalos inteiros entre 0 e 365 dias.</p> : (
+        <div style={{marginTop:12,display:"grid",gap:6}}>
+          <strong>Cronograma previsto · intervalos após a etapa anterior</strong>
+          {intervalos.map((dias,i) => {
+            acumulado += dias;
+            const data = new Date();
+            data.setDate(data.getDate()+acumulado);
+            return <div key={i} style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",padding:"8px 0",borderBottom:"1px solid currentColor"}}>
+              <span>Etapa {i+1} · {i<2?"Teoria":"Questões"} · +{dias}d</span><strong>{formatar(data)}</strong>
+            </div>;
+          })}
+          <small>Total: {acumulado} dias. Datas ilustrativas, sem considerar desempenho, atrasos ou limite diário.</small>
+        </div>
+      )}
+    </details>
+  );
+}
