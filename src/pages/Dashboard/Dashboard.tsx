@@ -174,7 +174,7 @@ export default function Dashboard() {
       (dia) => dia.numero === diaAtual
     );
     const missaoHoje = getMissaoDoDiaOuProxima(
-      missoesConcluidas,
+      concluidasPlano,
       planoCalendario,
       semanaAtual,
       diaAtual
