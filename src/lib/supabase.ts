@@ -19,6 +19,11 @@ if (
   );
 }
 
+if (import.meta.env.VITE_STUDY_PRO_STAGING_GUARD === "1" &&
+    SUPABASE_PUBLIC_URL !== "https://isjzyyoqvftrltkctanw.supabase.co") {
+  throw new Error("Prévia bloqueada: banco de staging obrigatório.");
+}
+
 export const supabase =
   createClient(
     SUPABASE_PUBLIC_URL,

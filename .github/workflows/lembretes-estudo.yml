@@ -1,0 +1,31 @@
+name: Study Reminder Browser Tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/components/LembretesEstudo/**"
+      - "src/utils/lembretesEstudo.ts"
+      - "e2e/lembretes-estudo.spec.ts"
+      - ".github/workflows/lembretes-estudo.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  lembretes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Testes com contas e entrega simuladas em desktop e mobile
+        env:
+          E2E_BASE_URL: https://lembretes.fixture.test
+        run: npx playwright test e2e/lembretes-estudo.spec.ts --project=desktop-chrome --project=mobile-chrome

@@ -55,6 +55,25 @@ const AuthContext =
     AuthContextValue | undefined
   >(undefined);
 
+async function revogarLembretesDesteAparelho() {
+  if (import.meta.env.VITE_STUDY_PUSH !== "1" || import.meta.env.VITE_STUDY_PRO_STAGING_GUARD !== "1") return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      (async () => {
+        const { data } = await supabase.auth.getSession();
+        const uid = data.session?.user.id;
+        if (uid) {
+          const m = await import("../services/lembretesPushService");
+          await m.desativarPush(uid);
+        }
+      })(),
+      new Promise<void>(resolve => { timer = setTimeout(resolve, 2500); }),
+    ]);
+  } catch { /* A revogação local da sessão não depende da rede de push. */ }
+  finally { if (timer !== undefined) clearTimeout(timer); }
+}
+
 export function AuthProvider({
   children,
 }: {
@@ -149,11 +168,10 @@ export function AuthProvider({
         });
 
     if (error) {
-      throw new Error(
-        traduzirErro(
-          error.message
-        )
-      );
+      const mensagem = error.name === "AuthRetryableFetchError" || /failed to fetch|network error|load failed/i.test(error.message)
+        ? "Não foi possível conectar ao servidor de login. Verifique a conexão e tente novamente."
+        : traduzirErro(error.message);
+      throw new Error(mensagem, { cause: error });
     }
   }
 
@@ -251,6 +269,7 @@ export function AuthProvider({
   }
 
   async function sair() {
+    await revogarLembretesDesteAparelho();
     const {
       error,
     } =

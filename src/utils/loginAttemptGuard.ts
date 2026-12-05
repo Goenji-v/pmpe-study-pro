@@ -110,3 +110,13 @@ export function limparTentativasLogin(
     // Sem efeito funcional; apenas remove a proteção local adicional.
   }
 }
+
+// O limite local conta apenas rejeições reais das credenciais, não erros de rede.
+export function falhaCredenciaisLogin(erro: unknown): boolean {
+  if (!(erro instanceof Error)) return false;
+  const causa = erro.cause as { code?: string; status?: number; message?: string } | undefined;
+  if (causa?.code === "invalid_credentials") return true;
+  if (causa?.code) return false;
+  return /^(invalid login credentials\.?|e-mail ou senha incorretos\.?)/i.test(erro.message) ||
+    (causa?.status === 400 && /invalid login credentials/i.test(causa.message ?? ""));
+}
