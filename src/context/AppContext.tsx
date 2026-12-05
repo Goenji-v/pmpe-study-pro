@@ -892,6 +892,9 @@ function EstadoDaConta({
     usuarioId ?? "sem-usuario";
 
   const nomeCadastro = typeof usuario?.user_metadata?.nome === "string" ? usuario.user_metadata.nome : "";
+  // O nome cadastral é apenas a semente da conta nova. Mudanças de metadados
+  // de autenticação não devem reiniciar a hidratação de uma conta já aberta.
+  const nomeCadastroInicialRef = useRef(nomeCadastro);
   const [configuracoes, setConfiguracoes] = useLocalStorage<ConfiguracoesApp>(
     chaveDaConta(userId, "configuracoes"), criarConfiguracoesIniciais(nomeCadastro)
   );
@@ -1586,7 +1589,7 @@ function EstadoDaConta({
         } else {
           const agora = new Date().toISOString();
           const estadoInicial = {
-            ...criarEstadoInicialDaConta(nomeCadastro),
+            ...criarEstadoInicialDaConta(nomeCadastroInicialRef.current),
             syncRevision: 1,
             atualizadoEm: agora,
             salvoEm: agora,
@@ -1650,7 +1653,6 @@ function EstadoDaConta({
     };
   }, [
     usuarioId,
-    nomeCadastro,
     aplicarEstadoDaNuvem,
   ]);
 
