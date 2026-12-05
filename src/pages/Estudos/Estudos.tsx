@@ -802,7 +802,7 @@ export default function Estudos() {
                         </div>
                               ); })}
                             </div>
-                          ))
+                          ))}
                           {modulo.assuntos.length === 0 && <p className="conteudos-sem-assuntos">Módulo sem assuntos.</p>}
                         </div>
                       </>
