@@ -1081,6 +1081,10 @@ function EstadoDaConta({
     usuario ? "carregando" : "sincronizado"
   );
 
+  // Estado de abertura separado do estado transitório da sincronização.
+  // EstadoDaConta é remontado com a chave do usuário ao trocar de conta.
+  const [aberturaConcluida, setAberturaConcluida] = useState(!usuarioId);
+
   const [erroNuvem, setErroNuvem] =
     useState("");
 
@@ -1639,7 +1643,9 @@ function EstadoDaConta({
       }
     }
 
-    void iniciarNuvem();
+    void iniciarNuvem().finally(() => {
+      if (ativo) setAberturaConcluida(true);
+    });
 
     return () => {
       ativo = false;
@@ -2756,7 +2762,7 @@ function EstadoDaConta({
         importarProgressoMateria,
       }}
     >
-      {statusNuvem === "carregando" ? <TelaCarregamento mensagem="Carregando seus dados..." /> : <ArmazenamentoConta>{children}</ArmazenamentoConta>}
+      {!aberturaConcluida ? <TelaCarregamento mensagem="Carregando seus dados..." /> : <ArmazenamentoConta>{children}</ArmazenamentoConta>}
     </AppContext.Provider>
   );
 }
