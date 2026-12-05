@@ -21,9 +21,14 @@ limparMarcadorRecuperacaoChunkDaUrl();
 
 const CHAVE_RECARGA_VERSAO = "study-pro:version-reload";
 const INTERVALO_VERIFICACAO_VERSAO_MS = 60_000;
+let verificandoVersao = false;
+let ultimaVerificacaoVersao = 0;
 
 async function verificarNovaVersao() {
   if (!import.meta.env.PROD || __APP_VERSION__ === "local") return;
+  if (verificandoVersao || Date.now() - ultimaVerificacaoVersao < 15_000) return;
+  verificandoVersao = true;
+  ultimaVerificacaoVersao = Date.now();
 
   try {
     const resposta = await fetch(
@@ -69,9 +74,13 @@ async function verificarNovaVersao() {
       CHAVE_RECARGA_VERSAO,
       assinatura
     );
-    window.location.reload();
+    // Não derrubar uma sessão aberta por uma atualização rotineira.
+    // A próxima abertura normal da página recebe a versão publicada.
+    window.dispatchEvent(new CustomEvent("study-pro:nova-versao-disponivel", { detail: { version: publicada } }));
   } catch {
     // Sem conexão ou endpoint indisponível: mantém a versão atual.
+  } finally {
+    verificandoVersao = false;
   }
 }
 
