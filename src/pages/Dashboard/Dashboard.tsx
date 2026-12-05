@@ -56,10 +56,6 @@ import type { RegistroQuestao, Revisao, SessaoEstudo, Simulado } from "../../typ
 
 
 export default function Dashboard() {
-  return <DashboardExperimental />;
-}
-
-export function DashboardLegado() {
   const navigate = useNavigate();
   const { sessaoAtiva, segundosDecorridos, cronometroAtivo, pausar, continuar } = useCronometro();
 
@@ -1254,80 +1250,3 @@ void ProximaMissaoCard;
 void BarraProgresso;
 void calcularConquistasDashboard;
 void montarConquistasDashboard;
-
-
-
-function DashboardExperimental() {
-  const { materias, sessoes, revisoes, questoes } = useApp();
-  const navigate = useNavigate();
-  const [materiaId, setMateriaId] = useState("");
-  const [assuntoId, setAssuntoId] = useState("");
-  const [busca, setBusca] = useState("");
-  const [metas, setMetas] = useState<Record<string,string>>({});
-  const [nomes,setNomes] = useState<Record<string,string>>({});
-  const [materiais,setMateriais] = useState<Record<string,{nome:string;url:string;tipo:string}[]>>({});
-  const [form,setForm] = useState(false);
-  const [nome,setNome] = useState("");
-  const [url,setUrl] = useState("");
-  const [tipo,setTipo] = useState("Videoaula");
-  const [erro,setErro] = useState("");
-  const [inicio,setInicio] = useState<number|null>(null);
-  const [tempo,setTempo] = useState(0);
-  useEffect(()=>{if(inicio===null)return;const id=window.setInterval(()=>setTempo(Math.floor((Date.now()-inicio)/1000)),1000);return()=>window.clearInterval(id);},[inicio]);
-  const normal = (v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[.\s]+$/,"");
-  const grupos = materias.map(materia=>{
-    const map=new Map<string,{a:(typeof materia.assuntos)[number];m:{id:string;nome:string};ids:string[]}>();
-    const modulos=materia.modulos?.length?materia.modulos:[{id:"",nome:"Geral",ordem:0,assuntos:materia.assuntos}];
-    for(const m of modulos)for(const a of m.assuntos){
-      const chave=normal(a.nome);
-      const prev=map.get(chave);
-      if(!prev){map.set(chave,{a,m,ids:[a.id]});continue;}
-      prev.ids.push(a.id);
-      const base=prev.a;const aulas=new Map((base.aulas??[]).map(x=>[x.url||x.id,x]));
-      for(const x of a.aulas??[]){const k=x.url||x.id;const old=aulas.get(k);if(!old||(!old.concluida&&x.concluida))aulas.set(k,x);}
-      const mats=new Map((base.materiais??[]).map(x=>[x.url,x]));for(const x of a.materiais??[])mats.set(x.url,x);
-      prev.a={...base,concluido:base.concluido||a.concluido,aulas:[...aulas.values()],materiais:[...mats.values()]};
-    }
-    return {materia,unidades:[...map.values()]};
-  });
-  const grupo=grupos.find(g=>g.materia.id===materiaId);
-  const selecionado=grupo?.unidades.find(u=>u.a.id===assuntoId);
-  const chave=grupo&&selecionado?grupo.materia.id+":"+selecionado.a.id:"";
-  const pendentes=pendentesUnicasPorAssunto(revisoes);
-  const hoje=new Date().toDateString();
-  const dia=(s:string)=>new Date(s).toDateString();
-  const minutos=sessoes.filter(s=>dia(s.data)===hoje).reduce((n,s)=>n+s.minutos,0);
-  const totalQ=questoes.filter(q=>dia(q.data)===hoje).reduce((n,q)=>n+q.certas+q.erradas,0);
-  const certas=questoes.reduce((n,q)=>n+q.certas,0);
-  const total=questoes.reduce((n,q)=>n+q.certas+q.erradas,0);
-  const dias=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return {nome:d.toLocaleDateString("pt-BR",{weekday:"short"}),min:sessoes.filter(s=>dia(s.data)===d.toDateString()).reduce((n,s)=>n+s.minutos,0)};});
-  const max=Math.max(1,...dias.map(d=>d.min));
-  const reset=()=>{setAssuntoId("");setBusca("");setForm(false);setInicio(null);setTempo(0);};
-  const btn={padding:"8px 12px",border:"1px solid #64748b66",borderRadius:8,cursor:"pointer"};
-  const panel={border:"1px solid #64748b55",borderRadius:12,padding:16};
-  const safe=(u:string)=>/^https?:\/\//i.test(u);
-  return <main className="sp-lab" style={{maxWidth:1260,margin:"0 auto",padding:"20px 12px",display:"grid",gap:16}}>
-    <header><small>PMPE / SOLDADO</small><h1>{grupo?grupo.materia.nome:"Painel de estudos"}</h1><p>Sua preparação, organizada por matéria.</p></header>
-    <div className="lab-stats">
-      {[["Tempo hoje",minutos+" min"],["Questões hoje",totalQ],["Aproveitamento",total?Math.round(certas/total*100)+"%":"—"],["Revisões pendentes",pendentes.length]].map(([label,v])=><div key={label} className="lab-stat"><small>{label}</small><h2 style={{margin:"6px 0",color:"#d9a514"}}>{v}</h2></div>)}
-    </div>
-    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button style={btn} onClick={()=>{setMateriaId("");reset();}}>Todas as matérias</button><button className="lab-primary" style={btn} onClick={()=>navigate("/revisoes")}>Revisões</button><button style={btn} onClick={()=>navigate("/plano")}>Cronograma</button></div>
-    <div className="lab-workspace">{!grupo?<section className="lab-panel"><h2>Matérias do edital</h2><div style={{display:"grid",gap:0}}>{grupos.map(g=>{const n=g.unidades.length;const c=g.unidades.filter(u=>u.a.concluido).length;const p=n?Math.round(c/n*100):0;return <button className="lab-subject" key={g.materia.id} onClick={()=>{setMateriaId(g.materia.id);reset();}} style={{...btn,display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(60px,25%) 46px",gap:10,alignItems:"center",textAlign:"left"}}><span>{g.materia.nome}<small style={{display:"block",opacity:.75}}>{c}/{n} assuntos</small></span><span style={{height:6,background:"#64748b44",borderRadius:4}}><span style={{display:"block",width:p+"%",height:6,background:"#39ad83",borderRadius:4}}/></span><strong>{p}%</strong></button>})}</div></section>:
-    <section className="lab-panel"><h2>Assuntos</h2><input placeholder="Buscar assunto" aria-label="Buscar assunto" value={busca} onChange={e=>setBusca(e.target.value)} style={{width:"100%",padding:10,marginBottom:12}}/>
-    {grupo.unidades.filter(u=>normal(u.a.nome).includes(normal(busca))).map(u=><div key={u.a.id} style={{borderBottom:"1px solid #64748b44"}}><button className="lab-subject" style={{...btn,width:"100%",textAlign:"left",border:0}} onClick={()=>{setAssuntoId(assuntoId===u.a.id?"":u.a.id);setForm(false);setInicio(null);setTempo(0);}}>{u.a.concluido?"✓":"○"} {nomes[grupo.materia.id+":"+u.a.id]||u.a.nome} <span style={{float:"right"}}>{assuntoId===u.a.id?"−":"+"}</span></button>
-    {selecionado?.a.id===u.a.id&&<div className="lab-detail" style={{padding:12,display:"grid",gap:12}}>
-      <label>Nome de exibição <input value={nomes[chave]??u.a.nome} onChange={e=>setNomes(p=>({...p,[chave]:e.target.value}))}/></label>
-      <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}><small>Referência: 45 min</small><label>Meta individual <input type="number" min={1} max={600} value={metas[chave]??"45"} onChange={e=>setMetas(p=>({...p,[chave]:e.target.value}))} style={{width:75}}/> min</label></div>
-      <div style={{...panel,display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}><strong style={{fontSize:24,fontVariantNumeric:"tabular-nums"}}>{String(Math.floor(tempo/60)).padStart(2,"0")}:{String(tempo%60).padStart(2,"0")}</strong><button style={btn} onClick={()=>{if(inicio!==null){setTempo(Math.floor((Date.now()-inicio)/1000));setInicio(null);}else setInicio(Date.now()-tempo*1000);}}>{inicio===null?"▶ Iniciar":"Ⅱ Pausar"}</button><button style={btn} onClick={()=>{setInicio(null);setTempo(0);}}>Zerar</button><small>Tempo de teste, sem registro oficial.</small></div>
-      <strong>Materiais e aulas</strong>
-      {(u.a.aulas??[]).map(x=><div key={x.id}>{x.concluida?"✓":"○"} {x.url&&safe(x.url)?<a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a>:x.nome}</div>)}
-      {(u.a.materiais??[]).map(x=><div key={x.id}>{safe(x.url)?<a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a>:x.nome} · {x.tipo}</div>)}
-      {(materiais[chave]??[]).map((x,i)=><div key={i}><a href={x.url} target="_blank" rel="noreferrer">{x.nome}</a> · {x.tipo} <button style={btn} onClick={()=>setMateriais(p=>({...p,[chave]:p[chave].filter((_,j)=>j!==i)}))}>Remover</button></div>)}
-      <button style={btn} onClick={()=>{setForm(!form);setErro("");}}>+ Adicionar material</button>
-      {form&&<form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();if(!nome.trim()||!safe(url.trim())){setErro("Informe nome e link HTTP ou HTTPS.");return;}setMateriais(p=>({...p,[chave]:[...(p[chave]??[]),{nome:nome.trim(),url:url.trim(),tipo}]}));setNome("");setUrl("");setForm(false);setErro("");}}><select value={tipo} onChange={e=>setTipo(e.target.value)}>{["Videoaula","PDF","Caderno","Questões","Flashcard","Outro"].map(t=><option key={t}>{t}</option>)}</select><input placeholder="Nome do material" value={nome} onChange={e=>setNome(e.target.value)}/><input placeholder="https://..." value={url} onChange={e=>setUrl(e.target.value)}/>{erro&&<small role="alert">{erro}</small>}<button style={btn} type="submit">Adicionar</button></form>}
-      <strong>Próximas revisões</strong>{pendentes.filter(r=>u.ids.includes(r.assuntoId??"")||(r.materia===grupo.materia.nome&&normal(r.assunto)===normal(u.a.nome))).map(r=><div key={r.id}>{new Date(r.dataPrevista).toLocaleDateString("pt-BR")} · etapa {r.etapa}</div>)}<button style={btn} onClick={()=>navigate("/revisoes")}>Abrir calendário de revisões</button>
-    </div>}</div>)}</section>}
-    <section className="lab-panel"><h2>Atividade · últimos 7 dias</h2><div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:8,alignItems:"end"}}>{dias.map((d,i)=><div key={i} style={{textAlign:"center",fontSize:12}}><div>{d.min}m</div><div style={{height:Math.max(3,d.min/max*100),background:"#719c90",borderRadius:4,margin:"4px auto",width:"65%"}}/><small>{d.nome}</small></div>)}</div></section></div>
-    <small>Prévia experimental · alterações de metas e materiais não são salvas.</small>
-  </main>;
-}

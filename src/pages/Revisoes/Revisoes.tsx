@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import "./Revisoes.css";
-import "../Dashboard/Dashboard.css";
 
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
@@ -333,19 +332,6 @@ export default function Revisoes() {
   };
 
   return (
-    <main className="revisoes-container sp-lab" style={{maxWidth:1200,display:"grid",gap:16}}>
-      <header><small>PMPE / RETENÇÃO</small><h1>Agenda de revisões</h1><p>Planeje os retornos e acompanhe seu progresso por assunto.</p></header>
-      <AgendaExperimental revisoes={revisoesPendentes} concluidas={revisoesConcluidas} abrir={abrirRevisao} />
-      <LaboratorioCiclos revisoes={revisoesPendentes} />
-      <details className="revisoes-historico-integracao">
-        <summary>Gerenciamento completo e histórico original</summary>
-        {renderLegado()}
-      </details>
-    </main>
-  );
-
-  function renderLegado() {
-  return (
     <section className="revisoes-container">
       <h1 className="revisoes-title">🔁 Revisões</h1>
       <p className="revisoes-subtitle">
@@ -464,7 +450,6 @@ export default function Revisoes() {
       )}
     </section>
   );
-  }
 }
 
 type ResumoCardProps = { titulo: string; valor: number; classe: string };
@@ -933,93 +918,3 @@ function rotuloAtividadeHistorico(
   return "✓ Revisão registrada";
 }
 
-
-
-// Experimento somente de previsão: não altera agenda, histórico ou banco.
-function LaboratorioCiclos({ revisoes }: { revisoes: Revisao[] }) {
-  const [selecionada, selecionar] = useState("");
-  const [ritmo, definirRitmo] = useState("padrao");
-  const [personalizado, definirPersonalizado] = useState("1, 3, 7, 15");
-  const alvo = revisoes.find(r => r.id === selecionada) ?? revisoes[0];
-  const intervalos = ritmo === "padrao" ? [1, 7, 14, 28, 45, 60, 90, 120]
-    : ritmo === "intenso" ? [1, 3, 7, 15]
-    : ritmo === "atual" ? [1, 5, 7, 14, 30]
-    : ritmo === "hoje" ? [0]
-    : personalizado.split(",").filter(v => v.trim()).map(v => Number(v.trim()));
-  const valido = intervalos.length > 0 && intervalos.length <= 20 && intervalos.every(v => Number.isInteger(v) && v >= 0 && v <= 365);
-  const formatar = (d: Date) => d.toLocaleDateString("pt-BR");
-  let acumulado = 0;
-  return (
-    <details className="revisoes-historico-integracao" style={{marginBottom: 16}}>
-      <summary>Experimentação · Planejador de ciclos de revisão</summary>
-      <p>Simule um novo ciclo a partir de hoje. Esta previsão não altera revisões reais, nem o histórico.</p>
-      <div style={{display:"flex", flexWrap:"wrap", gap:12, alignItems:"end"}}>
-        <label style={{display:"grid",gap:4,flex:"1 1 220px"}}>Assunto de referência
-          <select value={alvo?.id ?? ""} onChange={e => selecionar(e.target.value)}>
-            {!revisoes.length && <option value="">Exemplo sem assunto cadastrado</option>}
-            {revisoes.map(r => <option key={r.id} value={r.id}>{r.materia} — {tituloAssuntoPrincipal(r)}</option>)}
-          </select>
-        </label>
-        <label style={{display:"grid",gap:4,flex:"1 1 180px"}}>Ritmo de espaçamento
-          <select value={ritmo} onChange={e => definirRitmo(e.target.value)}>
-            <option value="padrao">Estendido · 8 etapas</option>
-            <option value="intenso">Intensivo · 4 etapas</option>
-            <option value="atual">Atual · 5 etapas</option>
-            <option value="hoje">Somente hoje</option>
-            <option value="personalizado">Personalizado</option>
-          </select>
-        </label>
-      </div>
-      {ritmo === "personalizado" && <label style={{display:"grid",gap:4,marginTop:12}}>Intervalos em dias, separados por vírgula
-        <input value={personalizado} onChange={e => definirPersonalizado(e.target.value)} />
-      </label>}
-      {!valido ? <p role="alert">Informe de 1 a 20 intervalos inteiros entre 0 e 365 dias.</p> : (
-        <div style={{marginTop:12,display:"grid",gap:6}}>
-          <strong>Cronograma previsto · intervalos após a etapa anterior</strong>
-          {intervalos.map((dias,i) => {
-            acumulado += dias;
-            const data = new Date();
-            data.setDate(data.getDate()+acumulado);
-            return <div key={i} style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",padding:"8px 0",borderBottom:"1px solid currentColor"}}>
-              <span>Etapa {i+1} · {i<2?"Teoria":"Questões"} · +{dias}d</span><strong>{formatar(data)}</strong>
-            </div>;
-          })}
-          <small>Total: {acumulado} dias. Datas ilustrativas, sem considerar desempenho, atrasos ou limite diário.</small>
-        </div>
-      )}
-    </details>
-  );
-}
-
-
-function AgendaExperimental({revisoes,concluidas,abrir}:{revisoes:Revisao[];concluidas:Revisao[];abrir:(r:Revisao)=>void}) {
-  const [filtro,setFiltro]=useState("urgentes");
-  const [materia,setMateria]=useState("");
-  const [busca,setBusca]=useState("");
-  const [mes,setMes]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
-  const [dia,setDia]=useState("");
-  const lista=revisoes.filter(r=>!materia||r.materia===materia);
-  const chave=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
-  const data=(s:string)=>chave(new Date(s));
-  const hoje=chave(new Date());
-  const grupos=[{id:"urgentes",nome:"Atrasadas e hoje",total:lista.filter(r=>data(r.dataPrevista)<=hoje).length},{id:"futuras",nome:"Futuras",total:lista.filter(r=>data(r.dataPrevista)>hoje).length},{id:"todas",nome:"Todas pendentes",total:lista.length},{id:"historico",nome:"Concluídas",total:concluidas.filter(r=>!materia||r.materia===materia).length}];
-  const visiveis=(filtro==="historico"?concluidas.filter(r=>!materia||r.materia===materia):lista.filter(r=>filtro==="todas"||(filtro==="urgentes"?data(r.dataPrevista)<=hoje:data(r.dataPrevista)>hoje))).filter(r=>(r.materia+" "+tituloAssuntoPrincipal(r)).toLowerCase().includes(busca.toLowerCase())&&(!dia||data(r.dataPrevista)===dia)).sort((a,b)=>a.dataPrevista.localeCompare(b.dataPrevista));
-  const dias=new Date(mes.getFullYear(),mes.getMonth()+1,0).getDate();
-  const contagem=new Map<string,number>();
-  lista.forEach(r=>{const k=data(r.dataPrevista);contagem.set(k,(contagem.get(k)??0)+1);});
-  return <section style={{display:"grid",gap:14}}>
-    <div className="lab-stats">{grupos.map(g=><button className="lab-stat" aria-pressed={filtro===g.id} key={g.id} onClick={()=>{setFiltro(g.id);setDia("");}} style={{padding:14,borderRadius:10,border:filtro===g.id?"2px solid #d9a514":"1px solid #64748b66",textAlign:"left"}}><small>{g.nome}</small><div style={{fontSize:24,fontWeight:700,marginTop:5}}>{g.total}</div></button>)}</div>
-    <div className="lab-workspace"><details className="lab-calendar" open>
-      <summary>Calendário de retornos</summary>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",margin:"12px 0"}}><button aria-label="Mês anterior" onClick={()=>setMes(new Date(mes.getFullYear(),mes.getMonth()-1,1))}>‹</button><strong>{mes.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</strong><button aria-label="Próximo mês" onClick={()=>setMes(new Date(mes.getFullYear(),mes.getMonth()+1,1))}>›</button></div>
-      <div className="lab-calendar-grid" style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:4}}>
-        {["D","S","T","Q","Q","S","S"].map((d,i)=><small key={i} style={{textAlign:"center"}}>{d}</small>)}
-        {Array.from({length:mes.getDay()},(_,i)=><span key={"v"+i}/>)}
-        {Array.from({length:dias},(_,i)=>{const k=chave(new Date(mes.getFullYear(),mes.getMonth(),i+1));const n=contagem.get(k)??0;return <button className="lab-day" data-count={n>0} data-today={k===hoje} aria-pressed={dia===k} key={k} onClick={()=>{setDia(dia===k?"":k);setFiltro("todas");}} style={{minHeight:40,padding:3,borderRadius:6,border:dia===k?"2px solid #d9a514":"1px solid #64748b44",fontWeight:k===hoje?800:400}}>{i+1}{n>0&&<small style={{display:"block",color:k<hoje?"#ef7777":"#d9a514"}}>{n} rev.</small>}</button>})}
-      </div>
-    </details>
-    <section className="lab-panel"><h2>Fila de revisões</h2><div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}><input placeholder="Buscar assunto" aria-label="Buscar assunto" value={busca} onChange={e=>setBusca(e.target.value)}/><select aria-label="Filtrar matéria" value={materia} onChange={e=>setMateria(e.target.value)}><option value="">Todas as matérias</option>{Array.from(new Set([...revisoes,...concluidas].map(r=>r.materia))).sort().map(m=><option key={m}>{m}</option>)}</select>{dia&&<button onClick={()=>setDia("")}>Limpar dia {dia}</button>}</div>
-    {visiveis.length===0&&<p>Nenhuma revisão neste filtro.</p>}
-    {visiveis.map(r=>{const k=data(r.dataPrevista);const plano=planejarRevisaoPendente(r);return <article className="lab-review-row" key={r.id} style={{border:"1px solid #64748b66",borderLeft:"4px solid "+(r.concluida?"#46a779":k<hoje?"#ef7777":k===hoje?"#d9a514":"#729be0"),borderRadius:9,padding:12,display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}><div style={{flex:"1 1 220px"}}><small>{r.materia} · {r.modulo??"Geral"}</small><h3 style={{margin:"4px 0"}}>{tituloAssuntoPrincipal(r)}</h3><small>Etapa {r.etapa} · {plano.titulo} · {formatarDataRevisao(r.dataPrevista)}</small></div><strong>{r.concluida?"Concluída":k<hoje?"Atrasada":k===hoje?"Hoje":"Prevista"}</strong>{!r.concluida&&<button className="lab-primary" type="button" onClick={()=>abrir(r)}>▶ Revisar</button>}</article>})}
-  </section></div></section>;
-}
