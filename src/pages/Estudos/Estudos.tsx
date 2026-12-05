@@ -545,7 +545,10 @@ export default function Estudos() {
           normalizarTexto(materia.nome)
         );
         const cursoImportado = materiaTemCursoImportado(materia);
-        const todos = (materia.modulos ?? []).flatMap((m) => m.assuntos);
+        const modulosOriginais = materia.modulos ?? [];
+        const unificar = trilhaRdcAtiva && modulosOriginais.some(m => m.nome === "Aulas do RDC");
+        const modulosExibidos = unificar ? [{ ...modulosOriginais[0], nome: "Geral", assuntos: modulosOriginais.flatMap(m => m.assuntos) }] : modulosOriginais;
+        const todos = modulosExibidos.flatMap((m) => m.assuntos);
         const concluidos = todos.filter(conteudoConcluido).length;
         const progresso = calcularProgressoAssuntos(todos).percentual;
         return (
@@ -566,7 +569,7 @@ export default function Estudos() {
             <div className="conteudos-progresso"><div style={{ width: `${progresso}%` }} /></div>
 
             <div className="conteudos-modulos">
-              {(materia.modulos ?? []).map((modulo) => {
+              {modulosExibidos.map((modulo) => {
                 const moduloCurso = moduloGerenciadoPorCurso(modulo);
                 const feitos = modulo.assuntos.filter(conteudoConcluido).length;
                 const pct = calcularProgressoAssuntos(modulo.assuntos).percentual;
@@ -589,7 +592,7 @@ export default function Estudos() {
                         </span>
                       </button>
                       <div className="conteudos-modulo-acoes">
-                        {trilhaFixa || moduloCurso ? (
+                        {unificar || trilhaFixa || moduloCurso ? (
                           <span className="conteudos-trilha-fixa">{trilhaFixa ? "Trilha oficial" : "Curso importado"}</span>
                         ) : (
                           <>
@@ -624,7 +627,11 @@ export default function Estudos() {
                                   <span aria-hidden="true">{assuntosExpandidos[grupo.chave] ? "▴" : "▾"}</span>
                                 </button>
                               )}
-                              {(grupo.tipo === "unico" || assuntosExpandidos[grupo.chave]) && grupo.assuntos.map((assunto) => (
+                              {(grupo.tipo === "unico" || assuntosExpandidos[grupo.chave]) && grupo.assuntos.map((assunto) => {
+                                const moduloOrigem = modulosOriginais.find(m => m.assuntos.some(a => a.id === assunto.id));
+                                const modulo = moduloOrigem ?? modulosExibidos[0];
+                                const moduloCurso = moduloGerenciadoPorCurso(modulo);
+                                return (
                         <div key={assunto.id} className="conteudos-assunto-item">
                           <label className="conteudos-status-assunto" title={conteudoConcluido(assunto) ? "Reabrir o assunto inteiro" : "Marcar o assunto inteiro como concluído"}>
                             <input
@@ -725,7 +732,7 @@ export default function Estudos() {
 
                             <button type="button" onClick={() => abrirIA(materia, modulo, assunto)}>🤖 IA</button>
 
-                            {!fonte && !trilhaFixa && !moduloCurso && (materia.modulos ?? []).length > 1 && (
+                            {!unificar && !fonte && !trilhaFixa && !moduloCurso && (materia.modulos ?? []).length > 1 && (
                               <select
                                 className="conteudos-mover conteudos-mover-compacto"
                                 value={modulo.id}
@@ -793,7 +800,7 @@ export default function Estudos() {
                             </div>
                           )}
                         </div>
-                              ))}
+                              ); })}
                             </div>
                           ))}
                           {modulo.assuntos.length === 0 && <p className="conteudos-sem-assuntos">Módulo sem assuntos.</p>}
