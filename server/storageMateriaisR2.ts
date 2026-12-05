@@ -39,13 +39,20 @@ export async function lerPdfVerificado(resposta: globalThis.Response, tamanho: n
   }
 }
 
+// Pilot does not declare the full backup ready. Restrict by verified JWT subject.
+export function permitirUploadR2(env: Env, userId: string) {
+  if (!uuid.test(userId)) return false;
+  if (env.R2_BACKUP_READY === "true" && env.R2_UPLOAD_ENABLED === "true") return true;
+  return env.R2_PILOT_ENABLED === "true" && uuid.test(env.R2_PILOT_USER_ID ?? "") && userId === env.R2_PILOT_USER_ID;
+}
+
 export function criarRouterMateriaisR2(env: Env, supabaseUrl: string, anonKey: string) {
   const router = express.Router();
   let ativos = 0;
   const ambienteOficial = supabaseUrl === "https://kibnmdwabpiwyprkrhvq.supabase.co" &&
     env.RENDER_SERVICE_ID === "srv-d9k7cpjm8hqs73brak60" && env.RENDER_GIT_BRANCH === "main";
   const pronto = () => ambienteOficial && Boolean(prepararDiagnosticoR2(env)) && /^[a-f0-9]{64}$/.test(env.R2_GATEWAY_SECRET ?? "");
-  const uploadAtivo = () => pronto() && env.R2_UPLOAD_ENABLED === "true" && env.R2_BACKUP_READY === "true";
+  const uploadAtivo = (userId: string) => pronto() && permitirUploadR2(env,userId);
   const responder = (res: Response, status: number, erro: string) => res.status(status).json({ erro });
   const user = (res: Response) => String(res.locals.userId ?? "");
   async function gateway(req: Request, acao: string, id: string, bytes: number|null = null, sha: string|null = null, meta: Record<string, unknown>|null = null): Promise<Gateway> {
@@ -60,9 +67,9 @@ export function criarRouterMateriaisR2(env: Env, supabaseUrl: string, anonKey: s
     if (!retorno || typeof retorno !== "object" || typeof (retorno as Gateway).status !== "string") throw new Error("Resposta de armazenamento inválida");
     return retorno as Gateway;
   }
-  router.get("/status",(_req,res)=>{res.json({uploadAtivo:uploadAtivo(),limiteBytes:LIMITE});});
+  router.get("/status",(_req,res)=>{res.json({uploadAtivo:uploadAtivo(user(res)),limiteBytes:LIMITE});});
   router.use("/arquivos",(req,res,next)=>{
-    if (!pronto() || (req.method === "POST" && !uploadAtivo())) { responder(res,503,"Armazenamento R2 não liberado."); return; }
+    if (!pronto() || (req.method === "POST" && !uploadAtivo(user(res)))) { responder(res,503,"Armazenamento R2 não liberado."); return; }
     if (!uuid.test(user(res))) { responder(res,401,"Sessão inválida."); return; }
     if (ativos >= 2) { responder(res,429,"Servidor ocupado. Tente novamente."); return; }
     ativos++;

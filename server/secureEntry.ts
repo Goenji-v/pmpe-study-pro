@@ -709,7 +709,7 @@ function validarTamanhoDaRequisicao(
     req.path === "/analisar-prova" ||
     req.path === "/analisar-edital" ||
     req.path === "/analisar-curso-midia";
-  const uploadR2 = req.method === "POST" && req.path === "/storage-r2/arquivos" && process.env.R2_OFFICIAL_ENABLED === "true" && process.env.R2_UPLOAD_ENABLED === "true" && process.env.R2_BACKUP_READY === "true";
+  const uploadR2 = req.method === "POST" && req.path === "/storage-r2/arquivos" && process.env.R2_OFFICIAL_ENABLED === "true" && ((process.env.R2_UPLOAD_ENABLED === "true" && process.env.R2_BACKUP_READY === "true") || process.env.R2_PILOT_ENABLED === "true");
   const limite = importacao ? 40 * 1024 * 1024 : uploadR2 ? 8 * 1024 * 1024 : 2 * 1024 * 1024;
 
   if (Number.isFinite(bytes) && bytes > limite) {
