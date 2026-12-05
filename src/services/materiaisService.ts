@@ -1,4 +1,5 @@
 import { abrirPdfInterno, ehLinkPdf } from "./leitorMaterial";
+import { consultarUploadR2, R2_LIMITE_PDF, enviarPdfR2, baixarPdfR2, excluirPdfR2 } from "./storageR2Service";
 import { materialCorrespondeAoAssunto, type ReferenciaAssuntoMaterial } from "../utils/correspondenciaMateriais";
 import { armazenamentoLocalDaConta as localStorage, permiteMigracaoLegada } from "./armazenamentoConta";
 import {
@@ -185,6 +186,12 @@ export async function salvarArquivoMaterial(
   validarArquivo(
     dados.arquivo
   );
+
+  // Decide before uploading; never retry via Supabase after an ambiguous R2 POST.
+  if (/\.pdf$/i.test(dados.arquivo.name) && dados.arquivo.size <= R2_LIMITE_PDF && await consultarUploadR2()) {
+    const { arquivo, ...meta } = dados;
+    return converterMaterialBanco(await enviarPdfR2(arquivo,meta) as MaterialBanco);
+  }
 
   const id =
     crypto.randomUUID();
@@ -443,6 +450,11 @@ export async function excluirMaterial(
     );
   }
 
+  if (registro.storage_path?.startsWith("r2/")) {
+    await excluirPdfR2(id);
+    return;
+  }
+
   if (
     registro.storage_path
   ) {
@@ -520,6 +532,14 @@ export async function abrirMaterial(
     );
   }
 
+  if (material.storagePath.startsWith("r2/")) {
+    const blob = await baixarPdfR2(material.id);
+    const url = URL.createObjectURL(blob);
+    abrirPdfInterno({id: material.id,nome:material.nome,url});
+    window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+    return;
+  }
+
   const {
     data,
     error,
@@ -577,6 +597,16 @@ export async function baixarMaterial(
     throw new Error(
       "Este material não possui arquivo na nuvem."
     );
+  }
+
+  if (material.storagePath.startsWith("r2/")) {
+    const blob = await baixarPdfR2(material.id);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = material.nomeArquivo || "material.pdf";
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
   }
 
   const {

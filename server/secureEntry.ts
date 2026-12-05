@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { diagnosticarR2, validarCicloR2 } from "./storageEngine.ts";
+import { criarRouterMateriaisR2 } from "./storageMateriaisR2.ts";
 import cors from "cors";
 import { randomBytes } from "node:crypto";
 import express, {
@@ -125,6 +127,7 @@ app.use(
 
 app.use("/api", validarTamanhoDaRequisicao);
 app.use("/api", autenticarEControlarUso);
+app.use("/api/storage-r2", criarRouterMateriaisR2(process.env,supabaseUrl,anonKeyServidor));
 
 app.post(
   "/api/analisar-edital",
@@ -706,7 +709,8 @@ function validarTamanhoDaRequisicao(
     req.path === "/analisar-prova" ||
     req.path === "/analisar-edital" ||
     req.path === "/analisar-curso-midia";
-  const limite = importacao ? 40 * 1024 * 1024 : 2 * 1024 * 1024;
+  const uploadR2 = req.method === "POST" && req.path === "/storage-r2/arquivos" && process.env.R2_OFFICIAL_ENABLED === "true" && process.env.R2_UPLOAD_ENABLED === "true" && process.env.R2_BACKUP_READY === "true";
+  const limite = importacao ? 40 * 1024 * 1024 : uploadR2 ? 8 * 1024 * 1024 : 2 * 1024 * 1024;
 
   if (Number.isFinite(bytes) && bytes > limite) {
     res.status(413).json({
@@ -728,4 +732,10 @@ await import("./index.ts");
 app.listen(portaPublica, "0.0.0.0", () => {
   console.log(`Proxy seguro da API online na porta ${portaPublica}`);
   console.log(`API interna isolada na porta ${portaInterna}`);
+  if (process.env.R2_OFFICIAL_ENABLED === "true") {
+    void diagnosticarR2(process.env).then(async status => {
+      console.log(`[storage-engine] R2 oficial: ${status}`);
+      if (status === "conectado" && process.env.R2_SMOKE_TEST === "true") console.log(`[storage-engine] ciclo R2: ${await validarCicloR2(process.env)}`);
+    });
+  }
 });
