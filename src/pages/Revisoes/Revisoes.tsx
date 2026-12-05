@@ -332,13 +332,24 @@ export default function Revisoes() {
   };
 
   return (
+    <main className="revisoes-container" style={{maxWidth:1200,display:"grid",gap:16}}>
+      <header><small>STUDY PRO / LABORATÓRIO</small><h1>Agenda de revisões</h1><p>Um compromisso por assunto. Escolha o retorno e acompanhe seu histórico.</p></header>
+      <AgendaExperimental revisoes={revisoesPendentes} concluidas={revisoesConcluidas} abrir={abrirRevisao} />
+      <LaboratorioCiclos revisoes={revisoesPendentes} />
+      <details className="revisoes-historico-integracao">
+        <summary>Gerenciamento completo e histórico original</summary>
+        {renderLegado()}
+      </details>
+    </main>
+  );
+
+  function renderLegado() {
+  return (
     <section className="revisoes-container">
       <h1 className="revisoes-title">🔁 Revisões</h1>
       <p className="revisoes-subtitle">
         Uma única revisão por assunto principal, mesmo quando as aulas têm nomes diferentes. Os registros anteriores são preservados e o próximo retorno segue um ciclo único.
       </p>
-
-      <LaboratorioCiclos revisoes={revisoesPendentes} />
 
       {revisoesSemVinculo.length > 0 && (
         <section className="revisoes-reparo-vinculos" aria-label="Revisões com vínculo pendente">
@@ -452,6 +463,7 @@ export default function Revisoes() {
       )}
     </section>
   );
+  }
 }
 
 type ResumoCardProps = { titulo: string; valor: number; classe: string };
@@ -976,4 +988,37 @@ function LaboratorioCiclos({ revisoes }: { revisoes: Revisao[] }) {
       )}
     </details>
   );
+}
+
+
+function AgendaExperimental({revisoes,concluidas,abrir}:{revisoes:Revisao[];concluidas:Revisao[];abrir:(r:Revisao)=>void}) {
+  const [filtro,setFiltro]=useState("urgentes");
+  const [materia,setMateria]=useState("");
+  const [busca,setBusca]=useState("");
+  const [mes,setMes]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
+  const [dia,setDia]=useState("");
+  const lista=revisoes.filter(r=>!materia||r.materia===materia);
+  const chave=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  const data=(s:string)=>chave(new Date(s));
+  const hoje=chave(new Date());
+  const grupos=[{id:"urgentes",nome:"Atrasadas e hoje",total:lista.filter(r=>data(r.dataPrevista)<=hoje).length},{id:"futuras",nome:"Futuras",total:lista.filter(r=>data(r.dataPrevista)>hoje).length},{id:"todas",nome:"Todas pendentes",total:lista.length},{id:"historico",nome:"Concluídas",total:concluidas.filter(r=>!materia||r.materia===materia).length}];
+  const visiveis=(filtro==="historico"?concluidas.filter(r=>!materia||r.materia===materia):lista.filter(r=>filtro==="todas"||(filtro==="urgentes"?data(r.dataPrevista)<=hoje:data(r.dataPrevista)>hoje))).filter(r=>(r.materia+" "+tituloAssuntoPrincipal(r)).toLowerCase().includes(busca.toLowerCase())&&(!dia||data(r.dataPrevista)===dia)).sort((a,b)=>a.dataPrevista.localeCompare(b.dataPrevista));
+  const dias=new Date(mes.getFullYear(),mes.getMonth()+1,0).getDate();
+  const contagem=new Map<string,number>();
+  lista.forEach(r=>{const k=data(r.dataPrevista);contagem.set(k,(contagem.get(k)??0)+1);});
+  return <section style={{display:"grid",gap:14}}>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:8}}>{grupos.map(g=><button key={g.id} onClick={()=>{setFiltro(g.id);setDia("");}} style={{padding:14,borderRadius:10,border:filtro===g.id?"2px solid #d9a514":"1px solid #64748b66",textAlign:"left"}}><small>{g.nome}</small><div style={{fontSize:24,fontWeight:700,marginTop:5}}>{g.total}</div></button>)}</div>
+    <details style={{border:"1px solid #64748b66",borderRadius:10,padding:12}} open>
+      <summary>Calendário de retornos</summary>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",margin:"12px 0"}}><button aria-label="Mês anterior" onClick={()=>setMes(new Date(mes.getFullYear(),mes.getMonth()-1,1))}>‹</button><strong>{mes.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</strong><button aria-label="Próximo mês" onClick={()=>setMes(new Date(mes.getFullYear(),mes.getMonth()+1,1))}>›</button></div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:4}}>
+        {["D","S","T","Q","Q","S","S"].map((d,i)=><small key={i} style={{textAlign:"center"}}>{d}</small>)}
+        {Array.from({length:mes.getDay()},(_,i)=><span key={"v"+i}/>)}
+        {Array.from({length:dias},(_,i)=>{const k=chave(new Date(mes.getFullYear(),mes.getMonth(),i+1));const n=contagem.get(k)??0;return <button key={k} onClick={()=>{setDia(dia===k?"":k);setFiltro("todas");}} style={{minHeight:40,padding:3,borderRadius:6,border:dia===k?"2px solid #d9a514":"1px solid #64748b44",fontWeight:k===hoje?800:400}}>{i+1}{n>0&&<small style={{display:"block",color:k<hoje?"#ef7777":"#d9a514"}}>{n} rev.</small>}</button>})}
+      </div>
+    </details>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input placeholder="Buscar assunto" aria-label="Buscar assunto" value={busca} onChange={e=>setBusca(e.target.value)}/><select aria-label="Filtrar matéria" value={materia} onChange={e=>setMateria(e.target.value)}><option value="">Todas as matérias</option>{Array.from(new Set([...revisoes,...concluidas].map(r=>r.materia))).sort().map(m=><option key={m}>{m}</option>)}</select>{dia&&<button onClick={()=>setDia("")}>Limpar dia {dia}</button>}</div>
+    {visiveis.length===0&&<p>Nenhuma revisão neste filtro.</p>}
+    {visiveis.map(r=>{const k=data(r.dataPrevista);const plano=planejarRevisaoPendente(r);return <article key={r.id} style={{border:"1px solid #64748b66",borderLeft:"4px solid "+(r.concluida?"#46a779":k<hoje?"#ef7777":k===hoje?"#d9a514":"#729be0"),borderRadius:9,padding:12,display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}><div style={{flex:"1 1 220px"}}><small>{r.materia} · {r.modulo??"Geral"}</small><h3 style={{margin:"4px 0"}}>{tituloAssuntoPrincipal(r)}</h3><small>Etapa {r.etapa} · {plano.titulo} · {formatarDataRevisao(r.dataPrevista)}</small></div><strong>{r.concluida?"Concluída":k<hoje?"Atrasada":k===hoje?"Hoje":"Prevista"}</strong>{!r.concluida&&<button type="button" onClick={()=>abrir(r)}>▶ Revisar</button>}</article>})}
+  </section>;
 }
