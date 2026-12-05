@@ -5,6 +5,12 @@ import type {
   Modulo,
 } from "../../types";
 
+export function conteudoConcluido(assunto: Assunto): boolean {
+  return assunto.concluido || Boolean(assunto.aulas?.length &&
+    assunto.aulas.every(aula => aula.concluida) &&
+    (assunto.tarefas ?? []).every(tarefa => tarefa.concluida));
+}
+
 export const NOME_MODULO_GERAL = "Geral";
 
 const PREFIXO_MODULO_CURSO = "curso:";
@@ -279,7 +285,22 @@ function agruparModulosImportadosDoCurso(
     }
   );
 
-  return [...comuns, ...gruposCurso];
+  // Uma conta antiga pode trazer a visão já materializada junto dos módulos
+  // de origem. Junte só módulos e assuntos com a mesma identidade.
+  for (const grupo of gruposCurso) {
+    const indice = comuns.findIndex(modulo => modulo.id === grupo.id);
+    if (indice < 0) {
+      comuns.push(grupo);
+      continue;
+    }
+    const assuntos = new Map(comuns[indice].assuntos.map(assunto => [assunto.id, assunto]));
+    for (const assunto of grupo.assuntos) {
+      const anterior = assuntos.get(assunto.id);
+      assuntos.set(assunto.id, anterior ? mesclarAssuntosParaNavegacao(assunto, anterior) : assunto);
+    }
+    comuns[indice] = { ...grupo, assuntos: [...assuntos.values()] };
+  }
+  return comuns;
 }
 
 function criarAssuntoDeEntradaImportada(

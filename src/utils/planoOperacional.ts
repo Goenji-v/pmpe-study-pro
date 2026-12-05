@@ -7,7 +7,7 @@ import {
   criarPlanoCalendario,
   normalizarMissoesPorDia,
 } from "./planoCalendario";
-import { listarModulosDaMateria } from "../services/conteudos/navegarConteudos";
+import { conteudoConcluido, listarModulosDaMateria } from "../services/conteudos/navegarConteudos";
 import {
   aplicarDiasAtividadesSemanais,
 } from "./atividadesSemanaisPlano";
@@ -29,7 +29,7 @@ export function obterConclusoesPlanoOperacional(
   for (const materia of materias) {
     for (const modulo of listarModulosDaMateria(materia)) {
       for (const assunto of modulo.assuntos) {
-        if (assunto.concluido) {
+        if (conteudoConcluido(assunto)) {
           concluidas.add(
             `conteudo-${materia.id}-${assunto.id}`
           );

@@ -7,6 +7,36 @@ import { textoIdentidadeCurso } from "./classificacaoCurso";
 type Referencia = Pick<Revisao, "materia" | "assunto"> &
   Partial<Pick<Revisao, "materiaId" | "assuntoId" | "escopoGrupo">>;
 
+// Identidades persistidas antes e depois da importação da grade Soldado PMPE.
+const aulasPorId = new Map<string, string>();
+const assuntosDeAulaUnica = new Set<string>();
+const chavesPorId = new Map<string, string | null>();
+for (const disciplina of CONTEUDOS_SOLDADO_PMPE) {
+  for (const [topico, , aulas] of disciplina.assuntos) {
+    const chave = `soldado-pmpe-2026:${disciplina.id}:assunto:${topico}`;
+    chavesPorId.set(chave, chave);
+    if (aulas.length === 1) assuntosDeAulaUnica.add(chave);
+    for (const [numero, , modulo = disciplina.moduloRdc] of aulas) {
+      const idAula = `curso:rdc-pmpe-g4uvgyi:aula:rdc-pmpe-g4uvgyi-aula-${numero}`;
+      const idModulo = `curso:rdc-pmpe-g4uvgyi:modulo:rdc-pmpe-g4uvgyi-modulo-${modulo}`;
+      const idVisao = `curso-visao-assunto:${encodeURIComponent(idModulo)}::${encodeURIComponent(idAula)}`;
+      for (const id of [idAula, idVisao]) {
+        aulasPorId.set(id, idAula);
+        // Um exercício compartilhado não identifica um assunto único.
+        chavesPorId.set(id, chavesPorId.has(id) && chavesPorId.get(id) !== chave ? null : chave);
+      }
+    }
+  }
+}
+
+export function correspondeAoHistoricoRdc(destino: string, origem: string): boolean {
+  // O perfil de uma aula isolada nunca deve somar sessões de outras partes.
+  const aula = aulasPorId.get(destino);
+  if (aula && aula === aulasPorId.get(origem)) return true;
+  if (aula && assuntosDeAulaUnica.has(origem)) return chavesPorId.get(destino) === origem;
+  return chavesPorId.get(origem) === destino;
+}
+
 function normalizarTitulo(titulo: string) {
   return textoIdentidadeCurso(titulo).replace(/^(?:em producao )?(?:\d+ )?/, "");
 }
