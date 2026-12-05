@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { agenteAutorizado, backupConfig, caminhoStorage, lerBackup, donoPilotoAutorizado } from "./storageBackupAgent.ts";
+import { agenteAutorizado, backupConfig, caminhoStorage, lerBackup, donoPilotoAutorizado, donoBackupAutorizado } from "./storageBackupAgent.ts";
 
 const owner="11111111-1111-1111-1111-111111111111";
 const token="a".repeat(64);
@@ -55,4 +55,18 @@ test("piloto permite somente dois proprietarios configurados, sem abertura globa
   assert.equal(donoPilotoAutorizado(dois,terceiro),false);
   assert.equal(donoPilotoAutorizado({...dois,BACKUP_AGENT_PILOT_OWNER_SECONDARY:"*"},owner),false);
   assert.equal(donoPilotoAutorizado({...dois,BACKUP_AGENT_PILOT_OWNER_SECONDARY:owner},owner),false);
+});
+
+test("modo geral exige habilitação explícita na prévia e mantém validação de UUID",()=>{
+  const novo="44444444-4444-4444-4444-444444444444";
+  const piloto={...env,BACKUP_AGENT_PILOT_OWNER:owner};
+  assert.equal(donoBackupAutorizado(piloto,owner),true);
+  assert.equal(donoBackupAutorizado(piloto,novo),false);
+  assert.equal(donoBackupAutorizado({...piloto,BACKUP_AGENT_GENERAL_ENABLED:"false"},novo),false);
+  const geral={...piloto,BACKUP_AGENT_GENERAL_ENABLED:"true"};
+  assert.equal(donoBackupAutorizado(geral,novo),true);
+  assert.equal(donoBackupAutorizado(geral,"*"),false);
+  assert.equal(donoBackupAutorizado({...geral,RENDER_GIT_BRANCH:"main"},novo),false);
+  assert.equal(donoBackupAutorizado({...geral,RENDER_SERVICE_ID:"outro"},novo),false);
+  assert.equal(donoBackupAutorizado({...geral,BACKUP_AGENT_ENABLED:"false"},novo),false);
 });
