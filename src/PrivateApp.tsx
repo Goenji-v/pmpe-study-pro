@@ -1,4 +1,5 @@
 import TelaCarregamento from "./components/TelaCarregamento";
+import AberturaInterface, { RotaInicialPronta } from "./components/AberturaInterface";
 import LeitorMaterial from "./components/LeitorMaterial/LeitorMaterial";
 import RetomarNavegacao from "./components/RetomarNavegacao/RetomarNavegacao";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -25,7 +26,8 @@ import "./components/Sidebar/SidebarPremiumVisual.css";
 import "./pages/Dashboard/DashboardHeroPremium.css";
 import "./styles/premium-polish-final.css";
 import "./components/StudyProIcons/StudyProIcons.css";
-import temaPainelUrl from "./styles/study-pro-neon-preview.css?url";
+import Dashboard from "./pages/Dashboard/Dashboard";
+import "./styles/study-pro-neon-preview.css";
 import Sidebar from "./components/Sidebar/Sidebar";
 import Header from "./components/Header/Header";
 import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
@@ -56,7 +58,7 @@ const RevisaoCadernoIA = lazy(() => import("./pages/RevisaoCadernoIA/RevisaoCade
 const CronogramaGateway = lazy(() => import("./pages/CronogramaIA/CronogramaGateway"));
 const GerarSimuladoIA = lazy(() => import("./pages/GerarSimuladoIA/GerarSimuladoIA"));
 const CentroMateriais = lazy(() => import("./pages/CentroMateriais/CentroMateriais"));
-const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
+
 const ResumoSemanal = lazy(() => import("./pages/Dashboard/ResumoSemanal"));
 const Estudos = lazy(() => import("./pages/Estudos/Estudos"));
 const Questoes = lazy(() => import("./pages/Questoes/Questoes"));
@@ -124,6 +126,7 @@ function ConteudoPrivado() {
       <ToastProvider>
         <RuntimeErrorGuard />
         <AppProvider>
+          <AberturaInterface>
           <PersonalizacaoBridge />
           <RetomarNavegacao />
           <LeitorMaterial />
@@ -139,7 +142,7 @@ function ConteudoPrivado() {
             <CentralRedacaoBridge />
             {PARCERIAS_VISIVEIS && <MentoriaCronometroBridge />}
             <div className="layout study-pro-neon">
-              <link rel="stylesheet" href={temaPainelUrl} precedence="tema-painel" />
+
               <Sidebar />
 
               <div className="content">
@@ -151,6 +154,7 @@ function ConteudoPrivado() {
                     <div hidden={!paginaGeradorIA}>
                       <Suspense fallback={<CarregandoRota />}>
                         <GerarSimuladoIA key={geradorIAInstancia} />
+                        {paginaGeradorIA && <RotaInicialPronta />}
                       </Suspense>
                     </div>
                   )}
@@ -229,12 +233,14 @@ function ConteudoPrivado() {
 
                         <Route path="*" element={<NotFound />} />
                       </Routes>
+                      <RotaInicialPronta />
                     </Suspense>
                   )}
                 </main>
               </div>
             </div>
           </CronometroProvider>
+          </AberturaInterface>
         </AppProvider>
       </ToastProvider>
       </CommercialAccessGate>
