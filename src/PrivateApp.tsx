@@ -26,8 +26,7 @@ import "./components/Sidebar/SidebarPremiumVisual.css";
 import "./pages/Dashboard/DashboardHeroPremium.css";
 import "./styles/premium-polish-final.css";
 import "./components/StudyProIcons/StudyProIcons.css";
-import Dashboard from "./pages/Dashboard/Dashboard";
-import "./styles/study-pro-neon-preview.css";
+import temaPainelUrl from "./styles/study-pro-neon-preview.css?url";
 import Sidebar from "./components/Sidebar/Sidebar";
 import Header from "./components/Header/Header";
 import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
@@ -59,6 +58,7 @@ const CronogramaGateway = lazy(() => import("./pages/CronogramaIA/CronogramaGate
 const GerarSimuladoIA = lazy(() => import("./pages/GerarSimuladoIA/GerarSimuladoIA"));
 const CentroMateriais = lazy(() => import("./pages/CentroMateriais/CentroMateriais"));
 
+const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
 const ResumoSemanal = lazy(() => import("./pages/Dashboard/ResumoSemanal"));
 const Estudos = lazy(() => import("./pages/Estudos/Estudos"));
 const Questoes = lazy(() => import("./pages/Questoes/Questoes"));
@@ -153,6 +153,7 @@ function ConteudoPrivado() {
                   {(geradorIAMontado || paginaGeradorIA) && (
                     <div hidden={!paginaGeradorIA}>
                       <Suspense fallback={<CarregandoRota />}>
+                        <link rel="stylesheet" href={temaPainelUrl} precedence="tema-painel" />
                         <GerarSimuladoIA key={geradorIAInstancia} />
                         {paginaGeradorIA && <RotaInicialPronta />}
                       </Suspense>
@@ -161,6 +162,7 @@ function ConteudoPrivado() {
 
                   {!paginaGeradorIA && (
                     <Suspense fallback={<CarregandoRota />}>
+                      <link rel="stylesheet" href={temaPainelUrl} precedence="tema-painel" />
                       <Routes>
                         <Route path="/" element={<Dashboard />} />
 
