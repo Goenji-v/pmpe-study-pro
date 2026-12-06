@@ -49,14 +49,23 @@
 @keyframes sp-aparece{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sp-emblema,.sp-nome,.sp-load__status,.sp-brilha::after,.sp-bolinha,.sp-load__barra i,.sp-entra{animation:none}.sp-brilha::after{display:none}.sp-load__barra i{width:100%;opacity:.6}.sp-sai{animation:none;opacity:0;visibility:hidden}}
 
+/* As etapas de autenticação trocam o componente de carregamento. A marca
+   ocupa o mesmo espaço e permanece visível desde o primeiro quadro de cada etapa. */
+.sp-load:not(.sp-load--inline) .sp-emblema img { aspect-ratio: 720 / 332; }
+.sp-load:not(.sp-load--inline) .sp-nome img { aspect-ratio: 720 / 103; }
+@media (prefers-reduced-motion: no-preference) {
+  .sp-load:not(.sp-load--inline) .sp-emblema { animation: sp-brilho 2.6s ease-in-out infinite; }
+  .sp-load:not(.sp-load--inline) .sp-nome,
+  .sp-load:not(.sp-load--inline) .sp-load__status { animation: none; }
+}
 </style>
   </head>
   <body class="notranslate">
     <div id="root">
 <div class="sp-load" role="status" aria-live="polite">
   <div class="sp-marca">
-    <div class="sp-brilha sp-emblema" style="--m:url(/assets/logo-emblema.webp)"><img src="/assets/logo-emblema.webp" alt="Study Pro" width="360" height="172"></div>
-    <div class="sp-brilha sp-nome" style="--m:url(/assets/logo-nome.webp)"><img src="/assets/logo-nome.webp" alt="" width="360" height="52"></div>
+    <div class="sp-brilha sp-emblema" style="--m:url(/assets/logo-emblema.webp)"><img src="/assets/logo-emblema.webp" alt="Study Pro" width="720" height="332"></div>
+    <div class="sp-brilha sp-nome" style="--m:url(/assets/logo-nome.webp)"><img src="/assets/logo-nome.webp" alt="" width="720" height="103"></div>
   </div>
   <div class="sp-load__status"><span class="sp-bolinha" aria-hidden="true"></span><span>Carregando dados...</span></div>
   <div class="sp-load__barra" aria-hidden="true"><i></i></div>

@@ -1,4 +1,5 @@
 import TelaCarregamento from "./components/TelaCarregamento";
+import AberturaInterface, { RotaInicialPronta } from "./components/AberturaInterface";
 import LeitorMaterial from "./components/LeitorMaterial/LeitorMaterial";
 import RetomarNavegacao from "./components/RetomarNavegacao/RetomarNavegacao";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -56,6 +57,7 @@ const RevisaoCadernoIA = lazy(() => import("./pages/RevisaoCadernoIA/RevisaoCade
 const CronogramaGateway = lazy(() => import("./pages/CronogramaIA/CronogramaGateway"));
 const GerarSimuladoIA = lazy(() => import("./pages/GerarSimuladoIA/GerarSimuladoIA"));
 const CentroMateriais = lazy(() => import("./pages/CentroMateriais/CentroMateriais"));
+
 const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
 const ResumoSemanal = lazy(() => import("./pages/Dashboard/ResumoSemanal"));
 const Estudos = lazy(() => import("./pages/Estudos/Estudos"));
@@ -124,6 +126,7 @@ function ConteudoPrivado() {
       <ToastProvider>
         <RuntimeErrorGuard />
         <AppProvider>
+          <AberturaInterface>
           <PersonalizacaoBridge />
           <RetomarNavegacao />
           <LeitorMaterial />
@@ -139,7 +142,7 @@ function ConteudoPrivado() {
             <CentralRedacaoBridge />
             {PARCERIAS_VISIVEIS && <MentoriaCronometroBridge />}
             <div className="layout study-pro-neon">
-              <link rel="stylesheet" href={temaPainelUrl} precedence="tema-painel" />
+
               <Sidebar />
 
               <div className="content">
@@ -150,13 +153,16 @@ function ConteudoPrivado() {
                   {(geradorIAMontado || paginaGeradorIA) && (
                     <div hidden={!paginaGeradorIA}>
                       <Suspense fallback={<CarregandoRota />}>
+                        <link rel="stylesheet" href={temaPainelUrl} precedence="tema-painel" />
                         <GerarSimuladoIA key={geradorIAInstancia} />
+                        {paginaGeradorIA && <RotaInicialPronta />}
                       </Suspense>
                     </div>
                   )}
 
                   {!paginaGeradorIA && (
                     <Suspense fallback={<CarregandoRota />}>
+                      <link rel="stylesheet" href={temaPainelUrl} precedence="tema-painel" />
                       <Routes>
                         <Route path="/" element={<Dashboard />} />
 
@@ -229,12 +235,14 @@ function ConteudoPrivado() {
 
                         <Route path="*" element={<NotFound />} />
                       </Routes>
+                      <RotaInicialPronta />
                     </Suspense>
                   )}
                 </main>
               </div>
             </div>
           </CronometroProvider>
+          </AberturaInterface>
         </AppProvider>
       </ToastProvider>
       </CommercialAccessGate>

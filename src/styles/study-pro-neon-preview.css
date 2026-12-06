@@ -472,19 +472,9 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout
 @media (prefers-reduced-motion:no-preference) {
   /* Entradas executadas quando os elementos são montados, inclusive após
      carregamento lazy. Não animar o contêiner de rotas, modais ou inputs. */
-  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-header,
   html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .page-interna > :is(section,div) > :is(header,h1) {
     animation:spn-heading-enter 340ms ease-out both;
   }
-  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 :is(.dashboard-pro-mission,.dashboard-pro-session,.dashboard-pro-stat-art,.dashboard-pro-panel,.dashboard-pro-weekly) {
-    animation:spn-card-enter 440ms cubic-bezier(.2,.75,.25,1) both;
-  }
-  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-session { animation-delay:70ms; }
-  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(1) { animation-delay:110ms; }
-  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(2) { animation-delay:150ms; }
-  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(3) { animation-delay:190ms; }
-  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 .dashboard-pro-stat-art:nth-child(4) { animation-delay:230ms; }
-  html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-pro-v3 :is(.dashboard-pro-panel,.dashboard-pro-weekly) { animation-delay:240ms; }
   html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .page-interna :is(.revisoes-toolbar,.revisoes-grupo,.central-estudos-configuracao,.central-livre-card,.calendario-painel,.calendario-detalhes,.plano-edital-hero,.plano-resumo-semana,.cq-resumo-card) {
     animation:spn-card-enter 320ms cubic-bezier(.2,.75,.25,1) both;
   }

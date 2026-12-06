@@ -1,0 +1,5 @@
+.sp-abertura-conteudo { display: contents; }
+.sp-abertura-capa { position: fixed; inset: 0; z-index: 2147483000; opacity: 1; background: #121212; transition: opacity 320ms ease; }
+.sp-abertura-capa > .sp-load { position: absolute; inset: 0; z-index: auto; }
+.sp-abertura-capa.sp-abertura-saindo { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .sp-abertura-capa { transition: none; } }

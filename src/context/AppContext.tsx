@@ -892,6 +892,9 @@ function EstadoDaConta({
     usuarioId ?? "sem-usuario";
 
   const nomeCadastro = typeof usuario?.user_metadata?.nome === "string" ? usuario.user_metadata.nome : "";
+  // O nome cadastral é apenas a semente da conta nova. Mudanças de metadados
+  // de autenticação não devem reiniciar a hidratação de uma conta já aberta.
+  const nomeCadastroInicialRef = useRef(nomeCadastro);
   const [configuracoes, setConfiguracoes] = useLocalStorage<ConfiguracoesApp>(
     chaveDaConta(userId, "configuracoes"), criarConfiguracoesIniciais(nomeCadastro)
   );
@@ -1077,6 +1080,10 @@ function EstadoDaConta({
   ] = useState<StatusNuvem>(
     usuario ? "carregando" : "sincronizado"
   );
+
+  // Estado de abertura separado do estado transitório da sincronização.
+  // EstadoDaConta é remontado com a chave do usuário ao trocar de conta.
+  const [aberturaConcluida, setAberturaConcluida] = useState(!usuarioId);
 
   const [erroNuvem, setErroNuvem] =
     useState("");
@@ -1586,7 +1593,7 @@ function EstadoDaConta({
         } else {
           const agora = new Date().toISOString();
           const estadoInicial = {
-            ...criarEstadoInicialDaConta(nomeCadastro),
+            ...criarEstadoInicialDaConta(nomeCadastroInicialRef.current),
             syncRevision: 1,
             atualizadoEm: agora,
             salvoEm: agora,
@@ -1636,7 +1643,9 @@ function EstadoDaConta({
       }
     }
 
-    void iniciarNuvem();
+    void iniciarNuvem().finally(() => {
+      if (ativo) setAberturaConcluida(true);
+    });
 
     return () => {
       ativo = false;
@@ -1650,7 +1659,6 @@ function EstadoDaConta({
     };
   }, [
     usuarioId,
-    nomeCadastro,
     aplicarEstadoDaNuvem,
   ]);
 
@@ -2754,7 +2762,7 @@ function EstadoDaConta({
         importarProgressoMateria,
       }}
     >
-      {statusNuvem === "carregando" ? <TelaCarregamento mensagem="Carregando seus dados..." /> : <ArmazenamentoConta>{children}</ArmazenamentoConta>}
+      {!aberturaConcluida ? <TelaCarregamento mensagem="Carregando seus dados..." /> : <ArmazenamentoConta>{children}</ArmazenamentoConta>}
     </AppContext.Provider>
   );
 }
