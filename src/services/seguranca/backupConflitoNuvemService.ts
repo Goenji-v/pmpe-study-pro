@@ -68,7 +68,7 @@ export async function registrarBackupConflitoNaNuvem(params: {
     confirmar: async () => {
       const { data, error } = await comLimite(
         (signal) => supabase.from("backups").select("id")
-          .eq("user_id", params.usuarioId).eq("id", id).maybeSingle().abortSignal(signal),
+          .eq("user_id", params.usuarioId).eq("id", id).abortSignal(signal).maybeSingle(),
         TIMEOUT_CONFIRMACAO_MS
       );
       if (error) throw new Error("Não foi possível verificar o backup. Nenhuma versão foi substituída.");
