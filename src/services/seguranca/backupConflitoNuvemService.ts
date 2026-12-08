@@ -1,25 +1,23 @@
 import { supabase } from "../../lib/supabase";
+import { idBackupConflito, gravarBackupConfirmado } from "../../utils/backupConflitoSeguro";
 import type { EstadoAppNuvem } from "../sincronizacaoService";
 import {
   listarBackupsAutomaticosLocais,
 } from "./backupAutomaticoService";
 
-const TIMEOUT_BACKUP_CONFLITO_MS = 12000;
+const TIMEOUT_BACKUP_CONFLITO_MS = 60000;
+const TIMEOUT_CONFIRMACAO_MS = 15000;
 
-function comTimeout<T>(
-  promessa: PromiseLike<T>,
-  milissegundos: number,
-  mensagem: string
+async function comLimite<T>(
+  executar: (signal: AbortSignal) => PromiseLike<T>, limite: number
 ): Promise<T> {
-  return Promise.race([
-    Promise.resolve(promessa),
-    new Promise<T>((_, rejeitar) => {
-      window.setTimeout(
-        () => rejeitar(new Error(mensagem)),
-        milissegundos
-      );
-    }),
-  ]);
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), limite);
+  try {
+    return await executar(controller.signal);
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 export type BackupConflitoNuvem = {
@@ -52,24 +50,31 @@ export async function registrarBackupConflitoNaNuvem(params: {
     estadoNuvem: params.estadoNuvem,
   };
 
-  const { error } = await comTimeout(
-    supabase
-      .from("backups")
-      .insert({
-        user_id: params.usuarioId,
-        nome: `Conflito de sincronização — ${criadoEm}`,
-        versao: 18,
-        dados,
-      }),
-    TIMEOUT_BACKUP_CONFLITO_MS,
-    "O backup de segurança no Supabase demorou demais. Tente novamente."
-  );
-
-  if (error) {
-    throw new Error(
-      `Não foi possível preservar as duas versões do conflito na nuvem: ${error.message}`
-    );
-  }
+  const id = await idBackupConflito(params.usuarioId, params.estadoLocal, params.estadoNuvem);
+  await gravarBackupConfirmado({
+    gravar: async () => {
+      const { error } = await comLimite(
+        (signal) => supabase.from("backups").upsert({
+          id,
+          user_id: params.usuarioId,
+          nome: `Conflito de sincronização — ${criadoEm}`,
+          versao: 18,
+          dados,
+        }, { onConflict: "id", ignoreDuplicates: true }).abortSignal(signal),
+        TIMEOUT_BACKUP_CONFLITO_MS
+      );
+      if (error) throw new Error("Falha ou demora no envio do backup: " + error.message);
+    },
+    confirmar: async () => {
+      const { data, error } = await comLimite(
+        (signal) => supabase.from("backups").select("id")
+          .eq("user_id", params.usuarioId).eq("id", id).maybeSingle().abortSignal(signal),
+        TIMEOUT_CONFIRMACAO_MS
+      );
+      if (error) throw new Error("Não foi possível verificar o backup. Nenhuma versão foi substituída.");
+      return data?.id === id;
+    },
+  });
 }
 
 
