@@ -91,3 +91,25 @@ export function reconciliarProgressoSeguro(
   }
   return { ok: true, estado: { ...nuvem, questoes, sessoes, revisoes, simulados, missoesConcluidas } };
 }
+
+
+// Orquestra a gravação sem depender da interface ou do cliente Supabase.
+// Uma edição local durante a espera nunca autoriza descartar a fila mais nova.
+export async function executarReconciliacaoProtegida(params: {
+  base: EstadoAppNuvem | null;
+  local: EstadoAppNuvem;
+  nuvem: EstadoAppNuvem;
+  revisaoBase: number;
+  continuaAtual: () => boolean;
+  preservar: (local: EstadoAppNuvem, nuvem: EstadoAppNuvem) => Promise<void>;
+  gravar: (estado: EstadoAppNuvem, revisaoEsperada: number) => Promise<EstadoAppNuvem>;
+}): Promise<EstadoAppNuvem | null> {
+  const resultado = reconciliarProgressoSeguro(params.base, params.local, params.nuvem, params.revisaoBase);
+  if (!resultado.ok || !params.continuaAtual()) return null;
+  await params.preservar(params.local, params.nuvem);
+  if (!params.continuaAtual()) return null;
+  const salvo = await params.gravar(resultado.estado, params.nuvem.syncRevision!);
+  // Se o aluno continuou estudando, a versão combinada está na nuvem,
+  // mas não substitui o aparelho nem descarta a nova alteração pendente.
+  return params.continuaAtual() ? salvo : null;
+}
