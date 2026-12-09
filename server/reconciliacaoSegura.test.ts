@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { EstadoAppNuvem } from "../src/services/sincronizacaoService.ts";
-import { reconciliarProgressoSeguro } from "../src/utils/reconciliacaoSegura.ts";
+import { executarReconciliacaoProtegida, reconciliarProgressoSeguro } from "../src/utils/reconciliacaoSegura.ts";
 
 function estado(): EstadoAppNuvem {
   return {
@@ -77,4 +77,92 @@ test("bloqueia mudanças estruturais e identificadores repetidos", () => {
   const b = estado();
   assert.equal(reconciliarProgressoSeguro(b, { ...b, configuracoes: { ...b.configuracoes, metaQuestoesDiaria: 99 } }, b, 10).ok, false);
   assert.equal(reconciliarProgressoSeguro(b, { ...b, sessoes: [sessao("dup"), sessao("dup")] }, b, 10).ok, false);
+});
+
+
+function cenario() {
+  const base = estado();
+  const local = { ...base, sessoes: [sessao("celular")] };
+  const nuvem = { ...base, syncRevision: 11, sessoes: [sessao("pc")] };
+  return { base, local, nuvem, revisaoBase: 10 };
+}
+
+test("fluxo integrado confirma backup antes da gravação CAS e preserva ambos os aparelhos", async () => {
+  const ordem: string[] = [];
+  const dados = cenario();
+  const salvo = await executarReconciliacaoProtegida({
+    ...dados,
+    continuaAtual: () => true,
+    preservar: async (local, nuvem) => {
+      assert.equal(local.sessoes[0].id, "celular");
+      assert.equal(nuvem.sessoes[0].id, "pc");
+      ordem.push("backup");
+    },
+    gravar: async (combinado, esperada) => {
+      assert.equal(esperada, 11);
+      assert.deepEqual(ordem, ["backup"]);
+      ordem.push("cas");
+      return { ...combinado, syncRevision: 12 };
+    },
+  });
+  assert.deepEqual(ordem, ["backup", "cas"]);
+  assert.equal(salvo?.syncRevision, 12);
+  assert.deepEqual(salvo?.sessoes.map(s => s.id), ["pc", "celular"]);
+});
+
+test("rede cai antes de confirmar backup: não grava nem substitui o progresso", async () => {
+  let gravou = false;
+  await assert.rejects(executarReconciliacaoProtegida({
+    ...cenario(),
+    continuaAtual: () => true,
+    preservar: async () => { throw new Error("offline"); },
+    gravar: async (e) => { gravou = true; return e; },
+  }), /offline/);
+  assert.equal(gravou, false);
+});
+
+test("mudança durante backup conserva fila mais recente e não grava estado antigo", async () => {
+  let atual = true;
+  let gravou = false;
+  const salvo = await executarReconciliacaoProtegida({
+    ...cenario(),
+    continuaAtual: () => atual,
+    preservar: async () => { atual = false; },
+    gravar: async (e) => { gravou = true; return e; },
+  });
+  assert.equal(salvo, null);
+  assert.equal(gravou, false);
+});
+
+test("mudança durante CAS não autoriza aplicar versão antiga nem limpar fila", async () => {
+  let atual = true;
+  const salvo = await executarReconciliacaoProtegida({
+    ...cenario(),
+    continuaAtual: () => atual,
+    preservar: async () => {},
+    gravar: async (e) => { atual = false; return { ...e, syncRevision: 12 }; },
+  });
+  assert.equal(salvo, null);
+});
+
+test("terceiro aparelho avança revisão: CAS falha e nenhuma versão é aplicada", async () => {
+  await assert.rejects(executarReconciliacaoProtegida({
+    ...cenario(),
+    continuaAtual: () => true,
+    preservar: async () => {},
+    gravar: async () => { throw new Error("conflito CAS"); },
+  }), /conflito CAS/);
+});
+
+test("sem base confirmada não tenta gravar nem criar backup de combinação automática", async () => {
+  let chamadas = 0;
+  const salvo = await executarReconciliacaoProtegida({
+    ...cenario(),
+    base: null,
+    continuaAtual: () => true,
+    preservar: async () => { chamadas++; },
+    gravar: async (e) => { chamadas++; return e; },
+  });
+  assert.equal(salvo, null);
+  assert.equal(chamadas, 0);
 });
