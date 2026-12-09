@@ -2034,9 +2034,13 @@ function EstadoDaConta({
               const estadoNuvem = await carregarEstadoDaNuvem(usuario.id);
               const pendenteLocal =
                 obterEstadoPendenteSincronizacao(usuario.id);
-              const estadoLocal =
-                pendenteLocal?.estado ??
-                montarEstadoNuvem(dadosAtuaisRef.current);
+              const estadoLocal = {
+                ...(pendenteLocal?.estado ??
+                  montarEstadoNuvem(dadosAtuaisRef.current)),
+                // O snapshot de conteúdo não carrega a revisão por padrão.
+                // A fila mantém a revisão-base efetiva, inclusive offline.
+                syncRevision: pendenteLocal?.baseRevision ?? revisaoBaseRef.current,
+              };
           
               if (!estadoNuvem) {
                 throw new Error(
