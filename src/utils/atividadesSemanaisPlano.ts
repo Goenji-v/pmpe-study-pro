@@ -17,9 +17,9 @@ export function numeroDiaSemana(dia?: DiaSemanaId) {
 }
 
 export function missaoRedacao(missao: MissaoPlano): boolean {
-  return missao.tipo === "redacao" || materiaComRevisaoManual(missao.materia) ||
+  return missao.tipo === "redacao" || materiaComRevisaoManual(missao.materia ?? "") ||
     /^(?:(?:tecnica de )?redacao|producao textual)\b/.test(
-      missao.materia.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase()
+      (missao.materia ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase()
     );
 }
 
