@@ -1,6 +1,6 @@
 import React from "react";
 import { capturarErroFrontend } from "../lib/sentry";
-import { ehErroChunkDinamico, tentarRecarregarChunkObsoletoUmaVez } from "../utils/erroChunkDinamico";
+import { ehErroChunkDinamico, navegarComVersaoAtual, tentarRecarregarChunkObsoletoUmaVez } from "../utils/erroChunkDinamico";
 
 type Props = {
   children: React.ReactNode;
@@ -37,12 +37,11 @@ export class AppErrorBoundary extends React.Component<Props, State> {
   }
 
   private recarregar = () => {
-    if (this.state.chunkObsoleto && tentarRecarregarChunkObsoletoUmaVez()) return;
-    window.location.reload();
+    if (!navegarComVersaoAtual()) window.location.reload();
   };
 
   private voltarAoLogin = () => {
-    window.location.assign("/login");
+    if (!navegarComVersaoAtual("/login")) window.location.assign("/login");
   };
 
   render() {
