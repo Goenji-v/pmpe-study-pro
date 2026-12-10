@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { ehErroChunkDinamico, tentarRecarregarChunkObsoletoUmaVez } from "../src/utils/erroChunkDinamico.ts";
+import { ehErroChunkDinamico, navegarComVersaoAtual, tentarRecarregarChunkObsoletoUmaVez } from "../src/utils/erroChunkDinamico.ts";
 
 test("detecta falha de importação dinâmica do navegador", () => {
   assert.equal(
@@ -98,8 +98,26 @@ test("recuperação mantém dados locais e sessão e evita recargas repetidas", 
       assert.equal(tentarRecarregarChunkObsoletoUmaVez(), false);
     }
     assert.equal(navegacoes.length, 1);
+    // A escolha manual não depende da janela de recarga automática.
+    assert.equal(navegarComVersaoAtual(), true);
+    assert.equal(navegarComVersaoAtual("/login"), true);
+    assert.equal(navegacoes.length, 3);
+    const login = new URL(navegacoes[2]);
+    assert.equal(login.origin, "https://app.test");
+    assert.equal(login.pathname, "/login");
+    assert.ok(login.searchParams.has("__sp_refresh"));
+    assert.equal(login.searchParams.has("filtro"), false);
+    assert.equal(estado.get("sessao"), "token-teste");
+    assert.equal(estado.get("historico"), "progresso-teste");
   } finally {
     if (anterior) Object.defineProperty(globalThis, "window", anterior);
     else Reflect.deleteProperty(globalThis, "window");
   }
+});
+
+
+test("os dois botões da tela de erro pedem a versão atual, mesmo após uma tentativa automática", async () => {
+  const codigo = await readFile("src/components/AppErrorBoundary.tsx", "utf8");
+  assert.match(codigo, /private recarregar = \(\) => \{\s*if \(!navegarComVersaoAtual\(\)\)/);
+  assert.match(codigo, /private voltarAoLogin = \(\) => \{\s*if \(!navegarComVersaoAtual\("\/login"\)\)/);
 });
