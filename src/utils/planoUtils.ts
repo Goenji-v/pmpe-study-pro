@@ -1,4 +1,5 @@
 import { armazenamentoLocalDaConta as localStorage } from "../services/armazenamentoConta";
+import { missaoAtividadeFixa } from "./atividadesSemanaisPlano";
 import {
   planoPMPE,
   type MissaoPlano,
@@ -210,7 +211,7 @@ export function getPrimeiraPendenciaUtil(
           missao.tipo === "revisao" ||
           /revis[aã]o|erros dos simulados/i.test(texto);
 
-        if (!ehRevisao && !concluidas.has(missao.id)) {
+        if (!ehRevisao && !missaoAtividadeFixa(missao) && !concluidas.has(missao.id)) {
           return {
             semana: semana.numero,
             dia: dia.numero,
