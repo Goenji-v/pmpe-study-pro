@@ -82,3 +82,20 @@ test("compactação e busca de pendências não deslocam atividades de dia fixo"
   assert.equal(compactado[0].dias.find(d => d.missoes.some(m => m.id === "tese"))?.numero, 2);
   assert.equal(getMissaoDoDiaOuProxima(["portugues", "historia"], compactado, 1, 4), null);
 });
+
+
+test("calendário usa os dias e a quantidade escolhidos pelo aluno", () => {
+  const plano = aplicarDiasAtividadesSemanais(
+    criarPlanoCalendario(1, true, { seg: 2, ter: 3 }, undefined, ["seg", "ter"]),
+    { diaRedacaoSemanal: "sab", diaSimuladoSemanal: "dom" }
+  );
+  for (const semana of plano) {
+    for (const dia of semana.dias) {
+      if (![1, 2].includes(dia.numero)) {
+        assert.ok(dia.missoes.every(m => m.tipo === "redacao" || m.tipo === "simulado" || m.materia === "Redação"));
+      }
+    }
+  }
+  assert.ok(plano[0].dias.find(d => d.numero === 1)?.missoes.length);
+  assert.ok(plano[0].dias.find(d => d.numero === 2)?.missoes.length);
+});
