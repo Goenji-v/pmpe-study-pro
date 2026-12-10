@@ -3,6 +3,9 @@ import test from "node:test";
 
 import { criarPlanoCalendario } from "../src/utils/planoCalendario";
 import { aplicarDiasAtividadesSemanais } from "../src/utils/atividadesSemanaisPlano";
+import { projetarPlanoCompactado } from "../src/utils/projecaoCronogramaIndividual";
+import { getMissaoDoDiaOuProxima } from "../src/utils/planoUtils";
+import type { SemanaPlano } from "../src/data/planoPMPE";
 
 test("redação e simulado permanecem no domingo por padrão", () => {
   const plano = aplicarDiasAtividadesSemanais(criarPlanoCalendario(1, true));
@@ -47,4 +50,35 @@ test("redação independente reserva a semana para as demais matérias e mantém
     assert.equal(missoes.some(m => m.tipo === "redacao" || m.materia === "Redação"), false);
     assert.equal(missoes.filter(m => m.tipo === "simulado").length, 1);
   }
+});
+
+
+test("aulas de redação seguem o dia escolhido, inclusive em semanas incompletas", () => {
+  const original = [{
+    numero: 1, nome: "Semana 01", dias: [
+      { numero: 4, missoes: [{ id: "tese", numero: 1, materia: "Redação", assunto: "Tema, tese e planejamento", tipo: "conteudo" as const }] },
+      { numero: 7, missoes: [] },
+    ],
+  }];
+  for (const [dia, numero] of [["seg", 1], ["ter", 2], ["qua", 3], ["qui", 4], ["sex", 5], ["sab", 6], ["dom", 7]] as const) {
+    const plano = aplicarDiasAtividadesSemanais(original, { diaRedacaoSemanal: dia, diaSimuladoSemanal: dia });
+    assert.equal(plano[0].dias.find(d => d.missoes.some(m => m.id === "tese"))?.numero, numero);
+    assert.equal(plano[0].dias.find(d => d.missoes.some(m => m.tipo === "simulado"))?.numero, numero);
+    assert.equal(plano[0].dias.filter(d => d.missoes.some(m => m.materia === "Redação")).length, 1);
+  }
+  const independente = aplicarDiasAtividadesSemanais(original, { redacaoIndependente: true });
+  assert.ok(independente[0].dias.every(d => d.missoes.every(m => m.materia !== "Redação")));
+  assert.equal(original[0].dias[0].missoes[0].id, "tese");
+});
+
+test("compactação e busca de pendências não deslocam atividades de dia fixo", () => {
+  const original: SemanaPlano[] = [{ numero: 1, nome: "Semana 01", dias: [
+    { numero: 1, missoes: [{ id: "portugues", numero: 1, materia: "Português", assunto: "Verbos", tipo: "conteudo" }] },
+    { numero: 2, missoes: [{ id: "tese", numero: 1, materia: "Redação", assunto: "Tese", tipo: "conteudo" }] },
+    { numero: 3, missoes: [{ id: "historia", numero: 1, materia: "História", assunto: "Colonização", tipo: "conteudo" }] },
+  ] }];
+  const plano = aplicarDiasAtividadesSemanais(original, { diaRedacaoSemanal: "ter", diaSimuladoSemanal: "sex" });
+  const compactado = projetarPlanoCompactado(plano, ["historia", "tese"]);
+  assert.equal(compactado[0].dias.find(d => d.missoes.some(m => m.id === "tese"))?.numero, 2);
+  assert.equal(getMissaoDoDiaOuProxima(["portugues", "historia"], compactado, 1, 4), null);
 });
