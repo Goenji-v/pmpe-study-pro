@@ -8,6 +8,7 @@ import { gerarPlanoEdital, preservarIdsPlanoAnterior } from './planoEdital';
 import { semanaPorDataInicio } from './planoUtils';
 import { fonteEstudoAtiva, materiasDaFonte } from './fonteEstudo';
 import { criarPlanoOperacional } from './planoOperacional';
+import { aplicarDiasAtividadesSemanais } from './atividadesSemanaisPlano';
 
 /** A mesma grade e os mesmos IDs em todas as telas. Não grava nem reordena conclusões. */
 export function criarPlanoAtivo(config: ConfiguracoesApp, materias: Materia[], _agora = new Date(), concluidas: readonly string[] = []): SemanaPlano[] {
@@ -36,7 +37,7 @@ export function criarPlanoAtivo(config: ConfiguracoesApp, materias: Materia[], _
     return criarPlanoOperacional(materias, concluidas, config);
   }
   const grade = base.map(s => ({...s, dias: s.dias.map(d => ({...d, missoes: d.missoes.filter(m => m.tipo !== 'revisao')}))}));
-  return grade;
+  return aplicarDiasAtividadesSemanais(grade, config);
 }
 
 /** Usa datas locais e o mesmo início de semana do painel, inclusive na virada do ano. */
