@@ -170,7 +170,8 @@ export function criarPlanoOperacional(
       normalizarMissoesPorDia(configuracoes.missoesPorDia ?? 1),
       fonte?.tipo === "curso" ? false : configuracoes.planoPadraoAtivo !== false,
       configuracoes.materiasPorDiaSemana,
-      configuracoes.redacaoIndependente ? materiasPlanejadas.filter(m => !materiaComRevisaoManual(m.nome)) : materiasPlanejadas
+      configuracoes.redacaoIndependente ? materiasPlanejadas.filter(m => !materiaComRevisaoManual(m.nome)) : materiasPlanejadas,
+      configuracoes.diasEstudo
     ),
     configuracoes
   );
