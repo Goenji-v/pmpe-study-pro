@@ -1,4 +1,5 @@
 import type { MissaoPlano, SemanaPlano } from "../data/planoPMPE";
+import { missaoAtividadeFixa } from "./atividadesSemanaisPlano";
 
 /**
  * Projeção SOMENTE DE LEITURA para um aluno já afetado pela troca de edital.
@@ -21,7 +22,7 @@ export function projetarPlanoCompactado(
 
   plano.forEach((semana, s) => semana.dias.forEach((dia, d) =>
     dia.missoes.forEach((missao, i) => {
-      if (dia.numero === 7) return; // Domingo é intocável.
+      if (dia.numero === 7 || missaoAtividadeFixa(missao)) return; // Atividades fixas não mudam de dia.
       if (missao.tipo !== "conteudo" && missao.tipo !== "questoes") return;
       if (/revis[aã]o|erros dos simulados/i.test(missao.materia + " " + missao.assunto)) return;
       slots.push({ semana: s, dia: d, indice: i });

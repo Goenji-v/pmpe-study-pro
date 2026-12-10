@@ -16,6 +16,17 @@ export function numeroDiaSemana(dia?: DiaSemanaId) {
   return DIA_NUMERO[dia ?? "dom"] ?? 7;
 }
 
+export function missaoRedacao(missao: MissaoPlano): boolean {
+  return missao.tipo === "redacao" || materiaComRevisaoManual(missao.materia ?? "") ||
+    /^(?:(?:tecnica de )?redacao|producao textual)\b/.test(
+      (missao.materia ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase()
+    );
+}
+
+export function missaoAtividadeFixa(missao: MissaoPlano): boolean {
+  return missaoRedacao(missao) || missao.tipo === "simulado";
+}
+
 export function aplicarDiasAtividadesSemanais(
   plano: SemanaPlano[],
   configuracao?: {
@@ -31,8 +42,7 @@ export function aplicarDiasAtividadesSemanais(
     const dias = semana.dias.map((dia) => ({
       ...dia,
       missoes: dia.missoes.filter(
-        (missao) => missao.tipo !== "redacao" && missao.tipo !== "simulado" &&
-          !(configuracao?.redacaoIndependente && materiaComRevisaoManual(missao.materia))
+        (missao) => !missaoAtividadeFixa(missao)
       ),
     }));
 
@@ -44,7 +54,13 @@ export function aplicarDiasAtividadesSemanais(
       originais.find((missao) => missao.tipo === "simulado") ??
       criarAtividade(semana.numero, "simulado");
 
-    if (!configuracao?.redacaoIndependente) adicionarMissao(dias, diaRedacao, redacao);
+    if (!configuracao?.redacaoIndependente) {
+      // Aulas e exercícios de Redação também pertencem ao dia fixo.
+      for (const missao of originais.filter((item) => item.tipo !== "redacao" && missaoRedacao(item))) {
+        adicionarMissao(dias, diaRedacao, missao);
+      }
+      adicionarMissao(dias, diaRedacao, redacao);
+    }
     adicionarMissao(dias, diaSimulado, simulado);
 
     return { ...semana, dias };
@@ -56,8 +72,12 @@ function adicionarMissao(
   numeroDia: number,
   missao: MissaoPlano
 ) {
-  const dia = dias.find((item) => item.numero === numeroDia);
-  if (!dia) return;
+  let dia = dias.find((item) => item.numero === numeroDia);
+  if (!dia) {
+    dia = { numero: numeroDia, missoes: [] };
+    dias.push(dia);
+    dias.sort((a, b) => a.numero - b.numero);
+  }
 
   const maiorNumero = dia.missoes.reduce(
     (maior, item) => Math.max(maior, item.numero),

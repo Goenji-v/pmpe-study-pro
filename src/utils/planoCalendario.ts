@@ -46,14 +46,18 @@ export function criarPlanoCalendario(
   missoesPorDiaInformadas = 1,
   planoPadraoAtivo = true,
   porDia?: ConfiguracoesApp["materiasPorDiaSemana"],
-  materiasInformadas?: Materia[]
+  materiasInformadas?: Materia[],
+  diasEstudo?: ConfiguracoesApp["diasEstudo"]
 ): SemanaPlano[] {
   const missoesPorDia = normalizarMissoesPorDia(missoesPorDiaInformadas);
 
   if (!planoPadraoAtivo) {
-    return criarPlanoMateriasRuntime(missoesPorDia, porDia, materiasInformadas);
+    return criarPlanoMateriasRuntime(missoesPorDia, porDia, materiasInformadas, diasEstudo);
   }
 
+  const diasIds = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"] as const;
+  const diasAtivos = diasEstudo?.length ? diasIds.filter(d => diasEstudo.includes(d)) : diasIds.slice(0, porDia?.dom === undefined ? 6 : 7);
+  if (!diasAtivos.length) return [];
   const fila: EntradaFila[] = [];
 
   planoPMPE.forEach((semana) => {
@@ -78,7 +82,8 @@ export function criarPlanoCalendario(
   while (indice < fila.length) {
     const dias: DiaPlano[] = [];
 
-    for (let numeroDia = 1; numeroDia <= (porDia?.dom === undefined ? 6 : 7); numeroDia += 1) {
+    for (let numeroDia = 1; numeroDia <= 7; numeroDia += 1) {
+      if (!diasAtivos.includes(diasIds[numeroDia - 1])) continue;
       const entradas = fila.slice(indice, indice + normalizarMissoesPorDia(porDia?.[(["seg","ter","qua","qui","sex","sab","dom"] as const)[numeroDia - 1]] ?? missoesPorDia));
       if (entradas.length === 0) break;
       indice += entradas.length;
