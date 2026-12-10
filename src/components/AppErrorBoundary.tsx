@@ -1,5 +1,6 @@
 import React from "react";
 import { capturarErroFrontend } from "../lib/sentry";
+import { ehErroChunkDinamico, tentarRecarregarChunkObsoletoUmaVez } from "../utils/erroChunkDinamico";
 
 type Props = {
   children: React.ReactNode;
@@ -7,6 +8,8 @@ type Props = {
 
 type State = {
   falhou: boolean;
+  recuperando?: boolean;
+  chunkObsoleto?: boolean;
 };
 
 export class AppErrorBoundary extends React.Component<Props, State> {
@@ -17,6 +20,12 @@ export class AppErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(erro: Error, info: React.ErrorInfo) {
+    // React.lazy captura a rejeição; ela pode nunca chegar ao listener global.
+    if (ehErroChunkDinamico(erro)) {
+      const recuperando = tentarRecarregarChunkObsoletoUmaVez();
+      this.setState({ chunkObsoleto: true, recuperando });
+      if (recuperando) return;
+    }
     console.error("Erro fatal capturado na interface do Study Pro.", {
       erro,
       componentStack: info.componentStack,
@@ -28,6 +37,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
   }
 
   private recarregar = () => {
+    if (this.state.chunkObsoleto && tentarRecarregarChunkObsoletoUmaVez()) return;
     window.location.reload();
   };
 
@@ -81,7 +91,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
               lineHeight: 1.1,
             }}
           >
-            Não conseguimos carregar esta tela
+            {this.state.recuperando ? "Atualizando o Study Pro…" : "Não conseguimos carregar esta tela"}
           </h1>
 
           <p
@@ -91,8 +101,9 @@ export class AppErrorBoundary extends React.Component<Props, State> {
               color: "#cbd5e1",
             }}
           >
-            Seus dados não foram apagados. Tente recarregar a página. Se o
-            problema continuar, volte ao login e entre novamente.
+            {this.state.recuperando
+              ? "Carregando os arquivos da nova versão sem limpar seus dados de estudo."
+              : "Tente recarregar a página. Se o problema continuar, volte ao login e entre novamente."}
           </p>
 
           <div
