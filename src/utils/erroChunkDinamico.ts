@@ -47,6 +47,22 @@ export function limparMarcadorRecuperacaoChunkDaUrl() {
   }
 }
 
+/** Navegação pedida pelo aluno: busca o documento atual, sem apagar armazenamento.
+ * O limite de recargas automáticas não deve bloquear os botões de recuperação.
+ * Rotas protegidas continuam bloqueadas apenas para a recuperação automática.
+ */
+export function navegarComVersaoAtual(rota?: "/login"): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const destino = new URL(rota ?? window.location.href, window.location.href);
+    destino.searchParams.set(PARAMETRO_RELOAD_CHUNK, String(Date.now()));
+    window.location.replace(destino.toString());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function tentarRecarregarChunkObsoletoUmaVez() {
   if (typeof window === "undefined" ||
       deveAdiarAtualizacaoAutomatica(window.location.pathname)) return false;
@@ -67,14 +83,8 @@ export function tentarRecarregarChunkObsoletoUmaVez() {
 
     window.sessionStorage.setItem(CHAVE_RELOAD_CHUNK, String(agora));
 
-    const destino = new URL(window.location.href);
-    destino.searchParams.set(PARAMETRO_RELOAD_CHUNK, String(agora));
-
-    // Um endereço de navegação único força a obtenção do index atual após
-    // um deploy e evita que o navegador simplesmente recarregue a mesma
-    // árvore de chunks antigos que acabou de falhar.
-    window.location.replace(destino.toString());
-    return true;
+    // Um endereço único evita repetir a árvore antiga de chunks.
+    return navegarComVersaoAtual();
   } catch {
     return false;
   }
