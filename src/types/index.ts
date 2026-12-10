@@ -379,6 +379,7 @@ export type ConfiguracoesApp = {
   salvarMarcacoesPdf?: boolean;
   /** Como abrir arquivos PDF de estudo; novas contas usam o leitor interno. */
   aberturaPdf?: "interno" | "navegador";
+  diasEstudo?: Array<"seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom">;
   materiasPorDiaSemana?: Partial<Record<"seg" | "ter" | "qua" | "qui" | "sex" | "sab" | "dom", number>>;
   /** Atividades semanais vêm no domingo por padrão, mas podem ser reposicionadas pelo aluno. */
   redacaoIndependente?: boolean;
