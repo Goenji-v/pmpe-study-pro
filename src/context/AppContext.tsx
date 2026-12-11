@@ -89,6 +89,7 @@ import {
   assinaturaConteudoSincronizacao,
   estadosEquivalentesParaSincronizacao,
 } from "../utils/sincronizacaoConflito";
+import { executarReconciliacaoProtegida } from "../utils/reconciliacaoSegura";
 
 import {
   listarResultadosQuestoesIA,
@@ -1109,6 +1110,9 @@ function EstadoDaConta({
     useRef("");
 
   const revisaoBaseRef = useRef(0);
+  // Base confirmada por esta sessão, nunca inferida de cache de outra aba.
+  const baseConfirmadaRef = useRef<{ usuarioId: string; estado: EstadoAppNuvem } | null>(null);
+  const contaSincronizacaoRef = useRef<string | null>(null);
   const conflitoRef = useRef(false);
 
   // A importação do histórico de questões IA deve acontecer apenas uma vez
@@ -1332,6 +1336,7 @@ function EstadoDaConta({
     estado: EstadoAppNuvem
   ) {
     revisaoBaseRef.current = obterRevisaoSincronizacao(estado);
+    baseConfirmadaRef.current = { usuarioId: idDaConta, estado: structuredClone(estado) };
     conflitoRef.current = false;
     registrarSincronizacaoConfirmada(idDaConta, estado);
     limparEstadoPendenteSincronizacao(idDaConta);
@@ -1359,38 +1364,54 @@ function EstadoDaConta({
     setStatusNuvem("conflito");
   }
 
-  async function tentarResolverConflitoEquivalente(
+  async function tentarResolverConflitoProtegido(
     idDaConta: string,
     estadoLocal?: EstadoAppNuvem
   ) {
-    const pendente =
-      obterEstadoPendenteSincronizacao(idDaConta);
-    const local =
-      pendente?.estado ??
-      estadoLocal ??
-      montarEstadoNuvem(dadosAtuaisRef.current);
-    const nuvem =
-      await carregarEstadoDaNuvem(idDaConta);
+    const pendente = obterEstadoPendenteSincronizacao(idDaConta);
+    const local = pendente?.estado ?? estadoLocal ?? montarEstadoNuvem(dadosAtuaisRef.current);
+    const assinaturaLocal = assinaturaEstado(local);
+    const base = baseConfirmadaRef.current;
+    const continuaAtual = () => {
+      if (contaSincronizacaoRef.current !== idDaConta || baseConfirmadaRef.current !== base) return false;
+      const filaAtual = obterEstadoPendenteSincronizacao(idDaConta);
+      if (pendente ? (!filaAtual || filaAtual.baseRevision !== pendente.baseRevision || assinaturaEstado(filaAtual.estado) !== assinaturaLocal) : !!filaAtual) return false;
+      return assinaturaEstado(montarEstadoNuvem(dadosAtuaisRef.current)) === assinaturaLocal;
+    };
+    const nuvem = await carregarEstadoDaNuvem(idDaConta);
+    if (!nuvem || !continuaAtual()) return false;
 
-    if (
-      !nuvem ||
-      !estadosEquivalentesParaSincronizacao(
-        local,
-        nuvem
-      )
-    ) {
-      return false;
+    let salvo = nuvem;
+    if (!estadosEquivalentesParaSincronizacao(local, nuvem)) {
+      // Conflitos anteriores à sessão ou sem base comprovada permanecem manuais.
+      if (!pendente || !base || base.usuarioId !== idDaConta) return false;
+      const combinado = await executarReconciliacaoProtegida({
+        base: base.estado,
+        local: { ...local, syncRevision: pendente.baseRevision },
+        nuvem,
+        revisaoBase: pendente.baseRevision,
+        continuaAtual,
+        preservar: (estadoLocal, estadoNuvem) => registrarBackupConflitoNaNuvem({
+          usuarioId: idDaConta, estadoLocal, estadoNuvem,
+        }),
+        gravar: (estado, revisao) => salvarEstadoComControleDeRevisao(idDaConta, estado, revisao),
+      });
+      if (!combinado) return false;
+      salvo = combinado;
     }
-
-    aplicarEstadoDaNuvem(nuvem);
-    confirmarSincronizacaoLocal(
-      idDaConta,
-      nuvem
-    );
+    if (!continuaAtual()) return false;
+    if (timerSalvarRef.current) {
+      clearTimeout(timerSalvarRef.current);
+      timerSalvarRef.current = null;
+    }
+    aplicarEstadoDaNuvem(salvo);
+    confirmarSincronizacaoLocal(idDaConta, salvo);
     return true;
   }
 
   useEffect(() => {
+    contaSincronizacaoRef.current = usuarioId ?? null;
+    baseConfirmadaRef.current = null;
     if (!usuarioId) {
       nuvemInicializadaRef.current = false;
       hidratandoRef.current = false;
@@ -1649,6 +1670,8 @@ function EstadoDaConta({
 
     return () => {
       ativo = false;
+      contaSincronizacaoRef.current = null;
+      baseConfirmadaRef.current = null;
 
       if (timerSalvarRef.current) {
         clearTimeout(
@@ -1783,6 +1806,10 @@ function EstadoDaConta({
     return executarOperacaoNuvemSerializada(
       async () => {
         try {
+          // Um autosave agendado antes da reconciliação não pode sobrescrever a versão combinada.
+          if (contaSincronizacaoRef.current !== idDaConta || hidratandoRef.current ||
+              assinatura === ultimoEstadoSalvoRef.current ||
+              assinatura !== assinaturaEstado(montarEstadoNuvem(dadosAtuaisRef.current))) return;
           if (conflitoRef.current) {
             setStatusNuvem("conflito");
             return;
@@ -1824,7 +1851,7 @@ function EstadoDaConta({
           ) {
             try {
               if (
-                await tentarResolverConflitoEquivalente(
+                await tentarResolverConflitoProtegido(
                   idDaConta,
                   estado
                 )
@@ -1976,7 +2003,7 @@ function EstadoDaConta({
         if (erro instanceof ConflitoSincronizacaoError) {
           try {
             if (
-              await tentarResolverConflitoEquivalente(
+              await tentarResolverConflitoProtegido(
                 usuario.id
               )
             ) {
@@ -2034,9 +2061,13 @@ function EstadoDaConta({
               const estadoNuvem = await carregarEstadoDaNuvem(usuario.id);
               const pendenteLocal =
                 obterEstadoPendenteSincronizacao(usuario.id);
-              const estadoLocal =
-                pendenteLocal?.estado ??
-                montarEstadoNuvem(dadosAtuaisRef.current);
+              const estadoLocal = {
+                ...(pendenteLocal?.estado ??
+                  montarEstadoNuvem(dadosAtuaisRef.current)),
+                // O snapshot de conteúdo não carrega a revisão por padrão.
+                // A fila mantém a revisão-base efetiva, inclusive offline.
+                syncRevision: pendenteLocal?.baseRevision ?? revisaoBaseRef.current,
+              };
           
               if (!estadoNuvem) {
                 throw new Error(
