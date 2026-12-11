@@ -14,6 +14,8 @@ import {
   materiaTemCursoImportado,
   moduloGerenciadoPorCurso,
   prepararMateriaParaConteudos,
+  gruposMateriaUnificada,
+  nomeModuloUnificado,
 } from "./estudosHierarquia";
 
 import type {
@@ -546,8 +548,9 @@ export default function Estudos() {
         );
         const cursoImportado = materiaTemCursoImportado(materia);
         const modulosOriginais = materia.modulos ?? [];
-        const unificar = trilhaRdcAtiva && modulosOriginais.some(m => m.nome === "Aulas do RDC");
-        const modulosExibidos = unificar ? [{ ...modulosOriginais[0], nome: "Geral", assuntos: modulosOriginais.flatMap(m => m.assuntos) }] : modulosOriginais;
+        const unificar = !trilhaFixa && modulosOriginais.length > 0;
+        const gruposUnificados = gruposMateriaUnificada(materia, modulosOriginais);
+        const modulosExibidos = unificar ? [{ ...modulosOriginais[0], nome: nomeModuloUnificado(materia, modulosOriginais), assuntos: modulosOriginais.flatMap(m => m.assuntos) }] : modulosOriginais;
         const todos = modulosExibidos.flatMap((m) => m.assuntos);
         const concluidos = todos.filter(conteudoConcluido).length;
         const progresso = calcularProgressoAssuntos(todos).percentual;
@@ -606,7 +609,9 @@ export default function Estudos() {
                       <>
                         <div className="conteudos-progresso conteudos-progresso-modulo"><div style={{ width: `${pct}%` }} /></div>
                         <div className="conteudos-assuntos">
-                          {(trilhaRdcAtiva
+                          {(unificar
+                            ? gruposUnificados.map(grupo => ({ chave: materia.id + ":" + grupo.chave, titulo: grupo.titulo, tipo: grupo.entradas.length > 1 ? "partes" as const : "unico" as const, assuntos: grupo.entradas.map(e => e.assunto) }))
+                            : trilhaRdcAtiva
                             ? modulo.assuntos.map(assunto => ({
                                 chave: assunto.id, titulo: assunto.nome, tipo: "unico" as const, assuntos: [assunto],
                               }))
