@@ -9,7 +9,7 @@ import "./CentroMateriais.css";
 
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
-import { gruposMateriaUnificada, nomeModuloUnificado } from "../Estudos/estudosHierarquia";
+import { gruposMateriaUnificada, nomeModuloUnificado, type EntradaMateriaUnificada } from "../Estudos/estudosHierarquia";
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
 
 import {
@@ -24,6 +24,7 @@ import {
 } from "../../services/materiaisService";
 
 type ModoCadastro = "arquivo" | "link";
+type AulaDestinoMaterial = { chave: string; nome: string; url?: string; aulaId?: string; entrada: EntradaMateriaUnificada };
 
 export default function CentroMateriais() {
   const { materias } = useApp();
@@ -109,7 +110,7 @@ export default function CentroMateriais() {
   const entradaPrincipal = grupoAtual?.entradas.find(e => e.assunto.nome === grupoAtual?.titulo && (e.assunto.aulas?.length ?? 0) > 0)
     ?? grupoAtual?.entradas.find(e => e.assunto.nome === grupoAtual?.titulo) ?? grupoAtual?.entradas[0];
   const aulasDisponiveis = useMemo(() => {
-    const itens = (grupoAtual?.entradas ?? []).flatMap(entrada => (entrada.assunto.aulas?.length ? entrada.assunto.aulas.map(aula => ({
+    const itens = (grupoAtual?.entradas ?? []).flatMap<AulaDestinoMaterial>(entrada => (entrada.assunto.aulas?.length ? entrada.assunto.aulas.map(aula => ({
       chave: entrada.modulo.id + "::" + entrada.assunto.id + "::" + aula.id, nome: aula.nome, url: aula.url, aulaId: aula.id, entrada
     })) : entrada.assunto.aula ? [{ chave: entrada.modulo.id + "::" + entrada.assunto.id, nome: entrada.assunto.nome, url: entrada.assunto.aula, aulaId: undefined, entrada }] : []));
     const vistos = new Set<string>();
