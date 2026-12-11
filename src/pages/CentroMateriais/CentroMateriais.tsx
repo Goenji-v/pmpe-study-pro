@@ -50,9 +50,6 @@ export default function CentroMateriais() {
   const [materia, setMateria] =
     useState("");
 
-  const [modulo, setModulo] =
-    useState("");
-
   const [assunto, setAssunto] =
     useState("");
 
@@ -91,7 +88,7 @@ export default function CentroMateriais() {
     try {
       const prefill = JSON.parse(salvo) as { materia?: string; modulo?: string; assunto?: string };
       if (prefill.materia) { setMateria(prefill.materia); setFiltroMateria(prefill.materia); }
-      if (prefill.modulo) { setModulo(prefill.modulo); setFiltroModulo(prefill.modulo); }
+      if (prefill.modulo) { setFiltroModulo(prefill.modulo); }
       if (prefill.assunto) { setAssunto(prefill.assunto); setPesquisa(prefill.assunto); }
     } finally {
       sessionStorage.removeItem("pmpe:materiais:prefill");
@@ -109,8 +106,8 @@ export default function CentroMateriais() {
   const moduloUnico = materiaAtual ? nomeModuloUnificado(materiaAtual) : "";
   const assuntosDisponiveis = useMemo(() => materiaAtual ? gruposMateriaUnificada(materiaAtual) : [], [materiaAtual]);
   const grupoAtual = assuntosDisponiveis.find(g => g.titulo === assunto || g.entradas.some(e => e.assunto.nome === assunto));
-  const entradaPrincipal = grupoAtual?.entradas.find(e => e.assunto.nome === grupoAtual.titulo && (e.assunto.aulas?.length ?? 0) > 0)
-    ?? grupoAtual?.entradas.find(e => e.assunto.nome === grupoAtual.titulo) ?? grupoAtual?.entradas[0];
+  const entradaPrincipal = grupoAtual?.entradas.find(e => e.assunto.nome === grupoAtual?.titulo && (e.assunto.aulas?.length ?? 0) > 0)
+    ?? grupoAtual?.entradas.find(e => e.assunto.nome === grupoAtual?.titulo) ?? grupoAtual?.entradas[0];
   const aulasDisponiveis = useMemo(() => {
     const itens = (grupoAtual?.entradas ?? []).flatMap(entrada => (entrada.assunto.aulas?.length ? entrada.assunto.aulas.map(aula => ({
       chave: entrada.modulo.id + "::" + entrada.assunto.id + "::" + aula.id, nome: aula.nome, url: aula.url, aulaId: aula.id, entrada
@@ -120,7 +117,6 @@ export default function CentroMateriais() {
   }, [grupoAtual]);
   const aulaAtual = aulasDisponiveis.find(a => a.chave === aulaDestino);
   const entradaDestino = aulaAtual?.entrada ?? entradaPrincipal;
-  useEffect(() => { if (moduloUnico) setModulo(moduloUnico); }, [moduloUnico]);
 
   const materiaisFiltrados = useMemo(() => {
     const termo = normalizar(pesquisa);
@@ -254,7 +250,6 @@ export default function CentroMateriais() {
 
   function alterarMateria(valor: string) {
     setMateria(valor);
-    setModulo("");
     setAssunto("");
     setAulaDestino("");
   }
@@ -273,7 +268,7 @@ export default function CentroMateriais() {
       return;
     }
 
-    if (!modulo.trim()) {
+    if (!moduloUnico.trim()) {
       setErro("Selecione um módulo.");
       return;
     }
@@ -302,7 +297,7 @@ export default function CentroMateriais() {
               nome,
               materia,
               materiaId: materiaAtual?.id,
-              modulo: entradaDestino?.modulo.nome ?? modulo,
+              modulo: entradaDestino?.modulo.nome ?? moduloUnico,
               moduloId: entradaDestino?.modulo.id,
               assunto: entradaDestino?.assunto.nome ?? assunto,
               assuntoId: entradaDestino?.assunto.id,
@@ -315,7 +310,7 @@ export default function CentroMateriais() {
               nome,
               materia,
               materiaId: materiaAtual?.id,
-              modulo: entradaDestino?.modulo.nome ?? modulo,
+              modulo: entradaDestino?.modulo.nome ?? moduloUnico,
               moduloId: entradaDestino?.modulo.id,
               assunto: entradaDestino?.assunto.nome ?? assunto,
               assuntoId: entradaDestino?.assunto.id,
@@ -384,7 +379,6 @@ export default function CentroMateriais() {
     setNome("");
     setCategoriaLink("personalizado");
     setMateria("");
-    setModulo("");
     setAssunto("");
     setAulaDestino("");
     setObservacao("");
