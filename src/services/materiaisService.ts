@@ -29,6 +29,8 @@ export type MaterialEstudo = {
   moduloId?: string;
   assunto: string;
   assuntoId?: string;
+    aulaId?: string;
+    aulaNome?: string;
   observacao: string;
   categoriaLink?: CategoriaLinkMaterial;
 
@@ -62,6 +64,8 @@ type MaterialBanco = {
     modulo?: string;
     moduloId?: string;
     assuntoId?: string;
+    aulaId?: string;
+    aulaNome?: string;
     categoriaLink?: CategoriaLinkMaterial;
     [chave: string]: unknown;
   } | null;
@@ -176,6 +180,8 @@ export async function salvarArquivoMaterial(
     moduloId?: string;
     assunto: string;
     assuntoId?: string;
+    aulaId?: string;
+    aulaNome?: string;
     observacao: string;
     arquivo: File;
   }
@@ -271,6 +277,8 @@ export async function salvarArquivoMaterial(
         modulo: dados.modulo?.trim() || "Geral",
         moduloId: dados.moduloId,
         assuntoId: dados.assuntoId,
+        aulaId: dados.aulaId,
+        aulaNome: dados.aulaNome,
       },
     })
     .select(
@@ -322,6 +330,8 @@ export async function salvarLinkMaterial(
     moduloId?: string;
     assunto: string;
     assuntoId?: string;
+    aulaId?: string;
+    aulaNome?: string;
     observacao: string;
     url: string;
     categoriaLink?: CategoriaLinkMaterial;
@@ -366,6 +376,8 @@ export async function salvarLinkMaterial(
         modulo: dados.modulo?.trim() || "Geral",
         moduloId: dados.moduloId,
         assuntoId: dados.assuntoId,
+        aulaId: dados.aulaId,
+        aulaNome: dados.aulaNome,
         categoriaLink:
           dados.categoriaLink ??
           resolverCategoriaLinkMaterial({
@@ -867,6 +879,8 @@ async function migrarMaterialLocal(
         modulo: material.modulo || "Geral",
         moduloId: material.moduloId,
         assuntoId: material.assuntoId,
+        aulaId: material.aulaId,
+        aulaNome: material.aulaNome,
         categoriaLink:
           material.categoriaLink ??
           resolverCategoriaLinkMaterial({
@@ -1053,6 +1067,8 @@ function converterMaterialBanco(
 
     assuntoId:
       registro.dados?.assuntoId,
+    aulaId: registro.dados?.aulaId,
+    aulaNome: registro.dados?.aulaNome,
 
     observacao:
       registro.observacao ||
