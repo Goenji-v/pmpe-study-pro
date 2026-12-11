@@ -9,6 +9,7 @@ import "./CentroMateriais.css";
 
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
+import { gruposMateriaUnificada, nomeModuloUnificado } from "../Estudos/estudosHierarquia";
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
 
 import {
@@ -54,6 +55,8 @@ export default function CentroMateriais() {
 
   const [assunto, setAssunto] =
     useState("");
+
+  const [aulaDestino, setAulaDestino] = useState("");
 
   const [observacao, setObservacao] =
     useState("");
@@ -103,24 +106,21 @@ export default function CentroMateriais() {
     [materias, materia]
   );
 
-  const modulosDisponiveis = useMemo(
-    () =>
-      materiaAtual
-        ? listarModulosDaMateria(materiaAtual)
-        : [],
-    [materiaAtual]
-  );
-
-  const moduloAtual = useMemo(
-    () =>
-      modulosDisponiveis.find(
-        (item) => item.nome === modulo
-      ),
-    [modulosDisponiveis, modulo]
-  );
-
-  const assuntosDisponiveis =
-    moduloAtual?.assuntos ?? [];
+  const moduloUnico = materiaAtual ? nomeModuloUnificado(materiaAtual) : "";
+  const assuntosDisponiveis = useMemo(() => materiaAtual ? gruposMateriaUnificada(materiaAtual) : [], [materiaAtual]);
+  const grupoAtual = assuntosDisponiveis.find(g => g.titulo === assunto || g.entradas.some(e => e.assunto.nome === assunto));
+  const entradaPrincipal = grupoAtual?.entradas.find(e => e.assunto.nome === grupoAtual.titulo && (e.assunto.aulas?.length ?? 0) > 0)
+    ?? grupoAtual?.entradas.find(e => e.assunto.nome === grupoAtual.titulo) ?? grupoAtual?.entradas[0];
+  const aulasDisponiveis = useMemo(() => {
+    const itens = (grupoAtual?.entradas ?? []).flatMap(entrada => (entrada.assunto.aulas?.length ? entrada.assunto.aulas.map(aula => ({
+      chave: entrada.modulo.id + "::" + entrada.assunto.id + "::" + aula.id, nome: aula.nome, url: aula.url, aulaId: aula.id, entrada
+    })) : entrada.assunto.aula ? [{ chave: entrada.modulo.id + "::" + entrada.assunto.id, nome: entrada.assunto.nome, url: entrada.assunto.aula, aulaId: undefined, entrada }] : []));
+    const vistos = new Set<string>();
+    return itens.filter(item => { const chave = item.url || item.nome.trim().toLowerCase(); if(vistos.has(chave)) return false; vistos.add(chave); return true; });
+  }, [grupoAtual]);
+  const aulaAtual = aulasDisponiveis.find(a => a.chave === aulaDestino);
+  const entradaDestino = aulaAtual?.entrada ?? entradaPrincipal;
+  useEffect(() => { if (moduloUnico) setModulo(moduloUnico); }, [moduloUnico]);
 
   const materiaisFiltrados = useMemo(() => {
     const termo = normalizar(pesquisa);
@@ -148,6 +148,7 @@ export default function CentroMateriais() {
             material.materia,
             material.modulo,
             material.assunto,
+            material.aulaNome,
             material.observacao,
             material.nomeArquivo,
           ]
@@ -255,11 +256,7 @@ export default function CentroMateriais() {
     setMateria(valor);
     setModulo("");
     setAssunto("");
-  }
-
-  function alterarModulo(valor: string) {
-    setModulo(valor);
-    setAssunto("");
+    setAulaDestino("");
   }
 
   async function adicionarMaterial() {
@@ -305,13 +302,12 @@ export default function CentroMateriais() {
               nome,
               materia,
               materiaId: materiaAtual?.id,
-              modulo,
-              moduloId: moduloAtual?.id,
-              assunto,
-              assuntoId:
-                moduloAtual?.assuntos.find(
-                  (item) => item.nome === assunto
-                )?.id,
+              modulo: entradaDestino?.modulo.nome ?? modulo,
+              moduloId: entradaDestino?.modulo.id,
+              assunto: entradaDestino?.assunto.nome ?? assunto,
+              assuntoId: entradaDestino?.assunto.id,
+              aulaId: aulaAtual?.aulaId,
+              aulaNome: aulaAtual?.nome,
               observacao,
               arquivo: arquivo as File,
             })
@@ -319,13 +315,12 @@ export default function CentroMateriais() {
               nome,
               materia,
               materiaId: materiaAtual?.id,
-              modulo,
-              moduloId: moduloAtual?.id,
-              assunto,
-              assuntoId:
-                moduloAtual?.assuntos.find(
-                  (item) => item.nome === assunto
-                )?.id,
+              modulo: entradaDestino?.modulo.nome ?? modulo,
+              moduloId: entradaDestino?.modulo.id,
+              assunto: entradaDestino?.assunto.nome ?? assunto,
+              assuntoId: entradaDestino?.assunto.id,
+              aulaId: aulaAtual?.aulaId,
+              aulaNome: aulaAtual?.nome,
               observacao,
               url,
               categoriaLink,
@@ -391,6 +386,7 @@ export default function CentroMateriais() {
     setMateria("");
     setModulo("");
     setAssunto("");
+    setAulaDestino("");
     setObservacao("");
     setUrl("");
     setArquivo(null);
@@ -590,67 +586,24 @@ export default function CentroMateriais() {
             </Campo>
 
             <Campo label="Módulo">
-              <select
-                value={modulo}
-                onChange={(evento) =>
-                  alterarModulo(evento.target.value)
-                }
-                disabled={!materia}
-              >
-                <option value="">
-                  {materia
-                    ? "Selecione o módulo"
-                    : "Selecione primeiro a matéria"}
-                </option>
-
-                {modulosDisponiveis.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.nome}
-                  >
-                    {item.nome}
-                  </option>
-                ))}
+              <select value={moduloUnico} disabled>
+                <option value={moduloUnico}>{moduloUnico || "Selecione primeiro a matéria"}</option>
               </select>
             </Campo>
 
             <Campo label="Assunto">
-              <select
-                value={
-                  assuntosDisponiveis.some(
-                    (item) => item.nome === assunto
-                  )
-                    ? assunto
-                    : ""
-                }
-                onChange={(evento) =>
-                  setAssunto(evento.target.value)
-                }
-                disabled={!modulo}
-              >
-                <option value="">
-                  {modulo
-                    ? "Selecione o assunto"
-                    : "Selecione primeiro o módulo"}
-                </option>
-
-                {assuntosDisponiveis.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.nome}
-                  >
-                    {item.nome}
-                  </option>
-                ))}
+              <select value={grupoAtual?.titulo ?? ""} onChange={evento => { setAssunto(evento.target.value); setAulaDestino(""); }} disabled={!materia}>
+                <option value="">Selecione o assunto</option>
+                {assuntosDisponiveis.map(item => <option key={item.chave} value={item.titulo}>{item.titulo}</option>)}
               </select>
+              <input value={assunto} onChange={evento => { setAssunto(evento.target.value); setAulaDestino(""); }} placeholder="Ou digite um assunto" />
+            </Campo>
 
-              <input
-                value={assunto}
-                onChange={(evento) =>
-                  setAssunto(evento.target.value)
-                }
-                placeholder="Ou digite um assunto"
-              />
+            <Campo label="Destino do material">
+              <select value={aulaDestino} onChange={evento => setAulaDestino(evento.target.value)} disabled={!grupoAtual}>
+                <option value="">Assunto inteiro</option>
+                {aulasDisponiveis.map((item, i) => <option key={item.chave} value={item.chave}>{i + 1} · {item.nome}</option>)}
+              </select>
             </Campo>
 
             {modo === "arquivo" ? (
