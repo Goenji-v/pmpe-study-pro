@@ -1,4 +1,4 @@
-import type { ConfiguracoesApp } from "./index";
+import type { ConfiguracoesApp } from "./index.ts";
 
 export type DiaSemanaId =
   | "seg"

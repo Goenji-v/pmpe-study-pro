@@ -1075,7 +1075,7 @@ export async function analisarBlocoComRecuperacao(
     }
   );
 
-  const porNumero = new Map(
+  const porNumero = new Map<number, QuestaoSimuladoPdfProcessada>(
     leituraInicial.map(
       (questao) => [questao.numero, questao] as const
     )
