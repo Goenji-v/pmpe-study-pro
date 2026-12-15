@@ -1,4 +1,5 @@
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
+import { assuntoCanonicoEstatisticas } from "../../utils/assuntoCanonicoEstatisticas";
 import type {
   RegistroQuestao,
   Revisao,
@@ -236,8 +237,10 @@ function calcularDesempenhoAssuntos(questoes: RegistroQuestao[]): DesempenhoAssu
   const mapa = new Map<string, DesempenhoAssunto>();
   questoes.forEach((registro) => {
     const materia = registro.materia.trim() || "Sem matéria";
-    const assunto = registro.assunto.trim() || "Sem assunto";
-    const chave = `${chaveDaMateria(materia)}::${normalizar(assunto)}`;
+    const original = registro.assunto.trim() || "Sem assunto";
+    const canonico = assuntoCanonicoEstatisticas(materia, original);
+    const assunto = canonico?.nome ?? original;
+    const chave = canonico?.chave ?? `${chaveDaMateria(materia)}::${normalizar(original)}`;
     const atual = mapa.get(chave) ?? {
       chave,
       materia,
