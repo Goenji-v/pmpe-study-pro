@@ -2017,8 +2017,11 @@ const [
                       "pmpe:materiais:prefill",
                       JSON.stringify({
                         materia: estado.materia,
+                        materiaId: materiaSelecionada?.id ?? estado.materiaId,
                         modulo: estado.modulo,
+                        moduloId: selecaoAssunto?.modulo.id ?? estado.moduloId,
                         assunto: estado.assunto,
+                        assuntoId: assuntoSelecionado?.id ?? estado.assuntoId,
                       })
                     );
                     navigate("/materiais");
