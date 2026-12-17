@@ -1,4 +1,5 @@
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
+import { horizonteDepoisDaProva } from "../../utils/planoAtivo";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useMemo,
@@ -197,6 +198,7 @@ export default function PlanoEstudos() {
     [materiasPlanejadas, concluidas, planoCalendario]
   );
 
+  const horizonte = horizonteDepoisDaProva(planoCalendario, configuracoes.dataInicioPlano, configuracoes.dataProva, concluidasPlano);
   const primeiraPendenciaUtil = getPrimeiraPendenciaUtil(
     concluidasPlano,
     planoCalendario
@@ -549,6 +551,7 @@ export default function PlanoEstudos() {
         </div>
       </div>
 
+      {horizonte && <div role="status" className="plano-pendencias-anteriores"><strong>Atenção: o plano ultrapassa a data da prova.</strong><p>{horizonte.pendentes} missão(ões) pendente(s) após a prova, até {horizonte.fim.split("-").reverse().join("/")}. Revise os dias e o ritmo nas configurações. Nenhum conteúdo será excluído automaticamente.</p><button type="button" onClick={() => navigate("/configuracoes")}>Ajustar planejamento</button></div>}
       <section className="plano-adaptacao">
         <div className="plano-adaptacao-principal">
           <div>

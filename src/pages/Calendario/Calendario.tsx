@@ -1,7 +1,7 @@
 import { agruparEventosCalendario } from "../../utils/agruparEventosCalendario";
 import { useNavigate } from "react-router-dom";
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
-import { indexarPlanoPorData } from "../../utils/planoAtivo";
+import { indexarPlanoPorData, horizonteDepoisDaProva } from "../../utils/planoAtivo";
 import {
   useMemo,
   useState,
@@ -81,6 +81,7 @@ export default function Calendario() {
   } = useApp();
   const programacao = useMemo(() => indexarPlanoPorData(planoAtivo, configuracoes.dataInicioPlano), [planoAtivo, configuracoes.dataInicioPlano]);
   const datasPlano = [...programacao.keys()].sort();
+  const horizonte = horizonteDepoisDaProva(planoAtivo, configuracoes.dataInicioPlano, configuracoes.dataProva, missoesConcluidas);
   const dataBR = (data: string) => data.split('-').reverse().join('/');
   const diasProva = configuracoes.dataProva ? Math.round((Date.parse(configuracoes.dataProva + 'T00:00:00Z') - Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000) : null;
   const pendenciasPlano = planoAtivo.flatMap(s => s.dias.flatMap(d => d.missoes)).filter(m => !missoesConcluidas.includes(m.id)).length;
@@ -247,6 +248,7 @@ export default function Calendario() {
         <div><span>PERÍODO DO PLANO</span><strong>{datasPlano.length ? `${dataBR(datasPlano[0])} a ${dataBR(datasPlano[datasPlano.length - 1])}` : 'Aguardando início automático'}</strong><small>{planoAtivo.length} semanas · {pendenciasPlano} missões pendentes</small></div>
         <button type="button" onClick={() => navigate('/configuracoes')}>Data da prova</button>
       </div>
+      {horizonte && <p role="status" className="calendario-horizonte">Atenção: {horizonte.pendentes} missão(ões) pendente(s) após a prova. Última pendência prevista em {dataBR(horizonte.fim)}. <button type="button" onClick={() => navigate("/configuracoes")}>Ajustar ritmo</button></p>}
       <div className="calendario-cabecalho">
         <div>
           <span className="calendario-etiqueta">
