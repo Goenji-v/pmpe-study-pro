@@ -1,4 +1,5 @@
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
+import { calcularPorMateria, nomeMateriaSessao, rotuloSessoes } from "../../utils/estatisticasTempoSessoes";
 import {
   useMemo,
 } from "react";
@@ -10,13 +11,6 @@ import { useApp } from "../../context/AppContext";
 import type {
   SessaoEstudo,
 } from "../../types/index";
-
-type ResumoMateria = {
-  materia: string;
-  minutos: number;
-  sessoes: number;
-  percentual: number;
-};
 
 type ResumoAssunto = {
   chave: string;
@@ -85,11 +79,7 @@ export default function EstatisticasSessoes() {
           valor={formatarMinutos(
             estatisticas.minutosHoje
           )}
-          detalhe={`${estatisticas.sessoesHoje} sessão${
-            estatisticas.sessoesHoje === 1
-              ? ""
-              : "ões"
-          }`}
+          detalhe={rotuloSessoes(estatisticas.sessoesHoje)}
         />
 
         <ResumoCard
@@ -243,11 +233,7 @@ export default function EstatisticasSessoes() {
                           </strong>
 
                           <span>
-                            {item.sessoes} sessão${
-                              item.sessoes === 1
-                                ? ""
-                                : "ões"
-                            }
+                            {rotuloSessoes(item.sessoes)}
                           </span>
                         </div>
 
@@ -303,11 +289,7 @@ export default function EstatisticasSessoes() {
 
                         <p>
                           {item.materia} •{" "}
-                          {item.sessoes} sessão${
-                            item.sessoes === 1
-                              ? ""
-                              : "ões"
-                          }
+                          {rotuloSessoes(item.sessoes)}
                         </p>
                       </div>
 
@@ -559,82 +541,6 @@ function calcularEstatisticas(
   };
 }
 
-function calcularPorMateria(
-  sessoes: SessaoEstudo[],
-  minutosTotais: number
-): ResumoMateria[] {
-  const mapa =
-    new Map<
-      string,
-      {
-        minutos: number;
-        sessoes: number;
-      }
-    >();
-
-  sessoes.forEach(
-    (sessao) => {
-      const materia =
-        sessao.materia ||
-        "Sem matéria";
-
-      const atual =
-        mapa.get(
-          materia
-        ) ?? {
-          minutos: 0,
-          sessoes: 0,
-        };
-
-      mapa.set(
-        materia,
-        {
-          minutos:
-            atual.minutos +
-            (Number(
-              sessao.minutos
-            ) || 0),
-
-          sessoes:
-            atual.sessoes + 1,
-        }
-      );
-    }
-  );
-
-  return Array.from(
-    mapa.entries()
-  )
-    .map(
-      ([
-        materia,
-        dados,
-      ]) => ({
-        materia,
-
-        minutos:
-          dados.minutos,
-
-        sessoes:
-          dados.sessoes,
-
-        percentual:
-          minutosTotais === 0
-            ? 0
-            : Math.round(
-                (dados.minutos /
-                  minutosTotais) *
-                  100
-              ),
-      })
-    )
-    .sort(
-      (a, b) =>
-        b.minutos -
-        a.minutos
-    );
-}
-
 function calcularAssuntos(
   sessoes: SessaoEstudo[]
 ): ResumoAssunto[] {
@@ -646,9 +552,7 @@ function calcularAssuntos(
 
   sessoes.forEach(
     (sessao) => {
-      const materia =
-        sessao.materia ||
-        "Sem matéria";
+      const materia = nomeMateriaSessao(sessao.materia);
 
       const assunto =
         sessao.assunto ||
