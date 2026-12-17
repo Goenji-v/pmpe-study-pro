@@ -28,3 +28,14 @@ function identificarArquivoFinalizacao(arquivo: File): string {
     arquivo.type,
   ]);
 }
+
+/** Cópia de recuperação no histórico, gravada com a sessão antes do upload. */
+export function observacaoComMaterialDeRecuperacao(observacao: string, texto: string): string {
+  const material = texto.trim();
+  if (!material) return observacao;
+  return [observacao.trim(), "Texto do material (cópia de segurança):\n" + material].filter(Boolean).join("\n\n");
+}
+
+export function criarArquivoTextoMaterial(nome: string, texto: string): File {
+  return new File([texto], nome, { type: "text/plain" });
+}
