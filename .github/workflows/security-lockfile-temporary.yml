@@ -1,0 +1,25 @@
+name: Generate isolated security lockfile
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Update only vulnerable dependency families
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev vite@8.3.7
+          npm update css-what protobufjs --package-lock-only --ignore-scripts --no-audit --no-fund
+          node -e 'const p=require("./package-lock.json").packages; for(const n of ["vite","css-what","protobufjs","rolldown"]) console.log("VERSION",n,p["node_modules/"+n]?.version)'
+          git diff --stat -- package.json package-lock.json
+          git diff -- package.json package-lock.json
+          node -e 'const cp=require("node:child_process"), fs=require("node:fs"); const a=JSON.parse(cp.execFileSync("git",["show","HEAD:package-lock.json"])); const b=JSON.parse(fs.readFileSync("package-lock.json")); for(const k of new Set([...Object.keys(a.packages),...Object.keys(b.packages)])) if(JSON.stringify(a.packages[k])!==JSON.stringify(b.packages[k])) console.log("LOCKENTRY "+JSON.stringify([k,b.packages[k]??null])); console.log("MANIFEST "+JSON.stringify(JSON.parse(fs.readFileSync("package.json"))));'
+      - name: Audit resolved dependency tree
+        run: npm audit --audit-level=low
