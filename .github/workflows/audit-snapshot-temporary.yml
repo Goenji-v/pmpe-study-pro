@@ -4,7 +4,7 @@ on:
 permissions:
   contents: read
 jobs:
-  inventory:
+  versions:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -13,45 +13,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Audit dependencies at all severities
-        run: npm audit --audit-level=low --package-lock-only
-      - name: Inventory outdated direct dependencies
-        if: always()
+      - name: Compare all installed direct package versions
         run: |
-          npm outdated --json --long > /tmp/outdated.json || true
-          node -e 'const o=require("/tmp/outdated.json"); for(const [name,v] of Object.entries(o)) console.log("OUTDATED",JSON.stringify({name,current:v.current,wanted:v.wanted,latest:v.latest,type:v.type})); console.log("OUTDATED_COUNT",Object.keys(o).length)'
-      - name: Scan all tracked source files (paths only)
-        if: always()
-        run: python3 scripts/auditSnapshotTemporary.py
-  codeql:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [javascript-typescript, actions]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: github/codeql-action/init@v4
-        with:
-          languages: ${{ matrix.language }}
-          queries: security-extended
-      - uses: github/codeql-action/analyze@v4
-        with:
-          upload: never
-          output: /tmp/sarif
-      - name: Summarize findings without source snippets
-        run: |
-          python3 - <<'PY'
-          import glob,json,collections
-          for path in glob.glob('/tmp/sarif/*.sarif'):
-            for run in json.load(open(path)).get('runs',[]):
-              rules={r['id']:r for r in run['tool']['driver'].get('rules',[])}
-              results=run.get('results',[])
-              print('CODEQL_COUNT',len(results))
-              for r in results:
-                rule=rules.get(r.get('ruleId'),{})
-                loc=r.get('locations',[{}])[0].get('physicalLocation',{})
-                print('CODEQL_FINDING',json.dumps({'rule':r.get('ruleId'),'severity':rule.get('properties',{}).get('security-severity'),'level':r.get('level'),'file':loc.get('artifactLocation',{}).get('uri'),'line':loc.get('region',{}).get('startLine')}))
-          PY
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm outdated --include=dev --json --long > /tmp/outdated.json || true
+          node -e 'const o=require("/tmp/outdated.json"); const p=require("./package.json"); const l=require("./package-lock.json").packages; for(const [name,range] of Object.entries({...p.dependencies,...p.devDependencies})) {const x=o[name]; console.log("VERSION_STATUS",JSON.stringify({name,range,current:l["node_modules/"+name]?.version,wanted:x?.wanted||l["node_modules/"+name]?.version,latest:x?.latest||l["node_modules/"+name]?.version,type:p.devDependencies[name]?"dev":"prod"}));}'
+          npm audit --audit-level=low --package-lock-only
