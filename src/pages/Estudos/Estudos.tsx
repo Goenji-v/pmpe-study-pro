@@ -8,7 +8,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import { calcularProgressoAssuntos, conteudoConcluido } from "../../services/conteudos/navegarConteudos";
-import { ehGradeSoldadoPMPE, exibirTrilhaRdcEmConteudos } from "../../utils/completarConteudosSoldadoPMPE";
+import { ehGradeSoldadoPMPE } from "../../utils/completarConteudosSoldadoPMPE";
+import { localizarDestinoVisivel, materiasVisiveisNosEstudos } from "../../utils/destinoMissaoVisivel";
+import type { MissaoPlano } from "../../data/planoPMPE";
 import { agruparAssuntosParaExibicao } from "../../utils/auditoriaAgrupamentoAssuntos";
 import {
   materiaTemCursoImportado,
@@ -31,7 +33,7 @@ import type { ConfiguracoesComCursos } from "../../types/cursos";
 import type { ConfiguracoesComEdital } from "../../types/editalInteligente";
 import { aplicarCursosAtivosNasMaterias } from "../../utils/importacaoCurso";
 import FonteEstudoSelector from "../../components/FonteEstudo/FonteEstudoSelector";
-import { fonteEstudoAtiva, materiasDaFonte } from "../../utils/fonteEstudo";
+import { fonteEstudoAtiva } from "../../utils/fonteEstudo";
 
 import "./Estudos.css";
 
@@ -99,8 +101,8 @@ export default function Estudos() {
 
   const fonte = fonteEstudoAtiva(configuracoes);
   const trilhaRdcAtiva = !fonte && ehGradeSoldadoPMPE(configuracoes);
+  const visiveis = useMemo(() => materiasVisiveisNosEstudos(materias, configuracoes), [materias, configuracoes]);
   const materiasFiltradas = useMemo(() => {
-    const visiveis = fonte ? materiasDaFonte(materias, configuracoes).map(prepararMateriaParaConteudos) : exibirTrilhaRdcEmConteudos(materiasComModulos, configuracoes);
     const termo = normalizarTexto(busca);
     if (!termo) return visiveis;
 
@@ -127,7 +129,39 @@ export default function Estudos() {
           ),
       }))
       .filter((materia) => (materia.modulos ?? []).length > 0);
-  }, [materias, fonte, materiasComModulos, configuracoes, busca]);
+  }, [visiveis, busca]);
+
+  const [avisoMissao, setAvisoMissao] = useState(false);
+  const [focoMissao, setFocoMissao] = useState<string | null>(null);
+  const ultimaMissaoAberta = useRef<string | null>(null);
+  const estadoMissao = location.state as { abrirMissao?: MissaoPlano; semana?: number; dia?: number } | null;
+  useEffect(() => {
+    const missao = estadoMissao?.abrirMissao;
+    if (!missao || !visiveis.length || ultimaMissaoAberta.current === location.key) return;
+    ultimaMissaoAberta.current = location.key;
+    const destino = localizarDestinoVisivel(visiveis, missao);
+    setBusca("");
+    setAvisoMissao(!destino);
+    if (!destino) { setFocoMissao(null); return; }
+    const { materia, modulo, assunto } = destino;
+    const modulos = materia.modulos ?? [];
+    const unificado = trilhaRdcAtiva && modulos.some(m => m.nome === "Aulas do RDC");
+    const moduloExibido = unificado ? modulos[0] : modulo;
+    const assuntos = unificado ? modulos.flatMap(m => m.assuntos) : modulo.assuntos;
+    const grupos = agruparAssuntosParaExibicao(materia.nome, moduloExibido.id, assuntos);
+    const grupo = grupos.find(g => g.assuntos.some(a => a.id === assunto.id));
+    setModulosFechados(atual => ({ ...atual, [`${materia.id}:${moduloExibido.id}`]: false }));
+    setAssuntosExpandidos(atual => ({ ...atual, [assunto.id]: true, ...(grupo ? { [grupo.chave]: true } : {}) }));
+    setFocoMissao(assunto.id);
+  }, [estadoMissao, location.key, visiveis, trilhaRdcAtiva]);
+
+  useEffect(() => {
+    if (!focoMissao) return;
+    const id = window.requestAnimationFrame(() => {
+      document.getElementById("conteudo-missao-" + focoMissao)?.scrollIntoView({ block: "center" });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [focoMissao, materiasFiltradas, modulosFechados, assuntosExpandidos]);
 
   const assuntoEmEdicao = useMemo(() => {
     if (!editor) return null;
@@ -537,6 +571,7 @@ export default function Estudos() {
         </article>
       </div>
 
+      {avisoMissao && <div role="status" className="conteudos-vazio">Não foi possível localizar com segurança o conteúdo desta missão na fonte ativa. <button type="button" onClick={() => navigate("/plano", { state: { semana: estadoMissao?.semana, dia: estadoMissao?.dia } })}>Ver missão no plano</button></div>}
       {materiasFiltradas.length === 0 && <div className="conteudos-vazio">Nenhum conteúdo encontrado.</div>}
 
       {materiasFiltradas.map((materia) => {
@@ -632,7 +667,7 @@ export default function Estudos() {
                                 const modulo = moduloOrigem ?? modulosExibidos[0];
                                 const moduloCurso = moduloGerenciadoPorCurso(modulo);
                                 return (
-                        <div key={assunto.id} className="conteudos-assunto-item">
+                        <div key={assunto.id} id={"conteudo-missao-" + assunto.id} className="conteudos-assunto-item">
                           <label className="conteudos-status-assunto" title={conteudoConcluido(assunto) ? "Reabrir o assunto inteiro" : "Marcar o assunto inteiro como concluído"}>
                             <input
                               type="checkbox"
