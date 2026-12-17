@@ -1,7 +1,6 @@
 import { API_BASE_URL } from "../config/api";
 import { supabase } from "../lib/supabase";
 import { fetchApiAutenticada } from "./apiAutenticada";
-import { carregarMinhaTrilhaMentoria } from "./mentoriaService";
 
 export type PeriodoCronogramaIA = "hoje" | "7-dias";
 
@@ -127,12 +126,10 @@ type LinhaCronograma = {
 };
 
 export async function gerarCronogramaIA(dados: DadosCronogramaIA): Promise<CronogramaGeradoIA> {
-  const dadosFinais = await enriquecerComTrilhaMentoria(dados);
-
   const resposta = await fetchApiAutenticada(`${API_BASE_URL}/api/cronograma`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(dadosFinais),
+    body: JSON.stringify(dados),
   });
 
   let corpo: RespostaSucesso | RespostaErro;
@@ -146,8 +143,8 @@ export async function gerarCronogramaIA(dados: DadosCronogramaIA): Promise<Crono
     throw new Error("erro" in corpo ? corpo.erro : `Erro HTTP ${resposta.status}`);
   }
 
-  const cronogramaValidado = validarCronogramaGerado(corpo.cronograma, dadosFinais);
-  return salvarCronograma(cronogramaValidado, dadosFinais.tempoDisponivelMinutos);
+  const cronogramaValidado = validarCronogramaGerado(corpo.cronograma, dados);
+  return salvarCronograma(cronogramaValidado, dados.tempoDisponivelMinutos);
 }
 
 export async function listarCronogramasIA(): Promise<CronogramaGeradoIA[]> {
@@ -212,75 +209,6 @@ export async function excluirCronogramaIA(id: string): Promise<void> {
     .eq("user_id", usuario.id);
 
   if (error) throw new Error(`Não foi possível excluir o cronograma: ${error.message}`);
-}
-
-async function enriquecerComTrilhaMentoria(dados: DadosCronogramaIA): Promise<DadosCronogramaIA> {
-  try {
-    const trilha = await carregarMinhaTrilhaMentoria();
-    if (!trilha || trilha.itens.length === 0) return dados;
-
-    const pendentes = trilha.itens.filter((item) => !item.concluido);
-    const concluidos = trilha.itens.length - pendentes.length;
-
-    const reforcos = trilha.reforcos.slice(0, 20).map((item, indice) => ({
-      id: `reforco:${item.id}`,
-      semana: 0,
-      dia: Math.floor(indice / Math.max(1, trilha.materiasPorDia)) + 1,
-      numero: indice + 1,
-      materia: item.materia,
-      assunto: item.assunto,
-      tipo: "revisao",
-    }));
-
-    const itensDaMentoria = pendentes.slice(0, 80).map((item, indice) => ({
-      id: `mentoria:${trilha.id}:${item.id}`,
-      semana: Math.floor(indice / Math.max(1, trilha.materiasPorDia * 7)) + 1,
-      dia: Math.floor(indice / Math.max(1, trilha.materiasPorDia)) + 1,
-      numero: item.ordem,
-      materia: item.materia,
-      assunto: item.assunto,
-      tipo: "misto",
-    }));
-
-    const ids = new Set([...reforcos, ...itensDaMentoria].map((item) => item.id));
-    const outrasMissoes = dados.missoesPendentes.filter((item) => !ids.has(item.id));
-    const proximo = pendentes[0];
-
-    const orientacaoMentoria = [
-      `MENTORIA ATIVA: ${trilha.nome}.`,
-      `PROGRESSO: ${concluidos} de ${trilha.itens.length} assuntos concluídos.`,
-      proximo
-        ? `PRÓXIMO ASSUNTO DA TRILHA: ${proximo.materia} — ${proximo.assunto}.`
-        : "TRILHA-BASE CONCLUÍDA: priorize revisões, simulados e eventuais reforços do mentor.",
-      trilha.reforcos.length > 0
-        ? `HÁ ${trilha.reforcos.length} REFORÇO(S) PENDENTE(S) DO MENTOR. Eles têm prioridade antes de avançar conteúdo novo.`
-        : "Não há reforço individual pendente.",
-      `Regra do mentor: até ${trilha.materiasPorDia} matéria(s) principal(is) por dia, ${trilha.questoesPorSessao} questões por sessão e ${trilha.revisoesPorDia} revisões por dia.`,
-      "Use somente assuntos ainda pendentes da trilha. Não faça o aluno voltar para assuntos já concluídos, exceto quando houver reforço explícito ou revisão atrasada.",
-      "Adapte a carga ao tempo real informado pelo aluno e preserve revisões atrasadas e necessidades de desempenho.",
-    ].join(" ");
-
-    return {
-      ...dados,
-      perfilEstudo: dados.perfilEstudo
-        ? {
-            ...dados.perfilEstudo,
-            observacao: [orientacaoMentoria, dados.perfilEstudo.observacao]
-              .filter(Boolean)
-              .join(" "),
-          }
-        : dados.perfilEstudo,
-      metas: {
-        ...dados.metas,
-        questoesDia: trilha.questoesPorSessao,
-        revisoesDia: trilha.revisoesPorDia,
-      },
-      missoesPendentes: [...reforcos, ...itensDaMentoria, ...outrasMissoes].slice(0, 80),
-    };
-  } catch (erro) {
-    console.warn("Não foi possível aplicar a trilha da mentoria ao cronograma.", erro);
-    return dados;
-  }
 }
 
 function validarCronogramaGerado(
