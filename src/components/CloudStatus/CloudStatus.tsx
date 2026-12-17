@@ -128,6 +128,7 @@ export default function CloudStatus() {
         onClick={() => setPainelAberto((aberto) => !aberto)}
         aria-expanded={painelAberto}
         title={detalheStatus}
+        aria-label={`Segurança dos dados: ${texto}`}
       >
         <span className="cloud-status-dot" />
         <strong>{texto}</strong>
