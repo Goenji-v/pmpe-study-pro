@@ -228,7 +228,7 @@
   }
 
   .header .header-acoes > .header-notification-button[aria-label="Notificações"] {
-    position: static;
+    position: relative;
     z-index: 2;
     width: 42px;
     height: 42px;

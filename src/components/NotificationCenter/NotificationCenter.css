@@ -365,3 +365,16 @@
     animation: none;
   }
 }
+
+/* O contador do sino fica dentro do próprio botão em telas estreitas. */
+@media (max-width: 600px) {
+  .header .header-notification-button[aria-label="Notificações"].tem-notificacoes::after {
+    top: 1px;
+    right: 1px;
+    min-width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    padding-inline: 3px;
+    pointer-events: none;
+  }
+}
