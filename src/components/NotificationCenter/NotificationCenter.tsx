@@ -151,18 +151,28 @@ export default function NotificationCenter() {
     }
 
     let ativo = true;
+    let consultando = false;
+    let terminou = false;
     const consultar = async () => {
+      if (!ativo || consultando || terminou || document.visibilityState === "hidden") return;
+      consultando = true;
       try {
         const encontrados = await listarJobsGeracaoIA(atividadeGeracao.id);
-        if (ativo) setJobsGeracao(encontrados);
+        if (ativo) {
+          setJobsGeracao(encontrados);
+          terminou = encontrados.length > 0 && encontrados.every(job => job.status === "concluida");
+        }
       } catch {
         // Mantém o estado local se a consulta ao servidor falhar temporariamente.
-      }
+      } finally { consultando = false; }
     };
 
     void consultar();
     const intervalo = window.setInterval(() => void consultar(), 1800);
+    const aoVoltar = () => void consultar();
+    document.addEventListener("visibilitychange", aoVoltar);
     return () => {
+      document.removeEventListener("visibilitychange", aoVoltar);
       ativo = false;
       window.clearInterval(intervalo);
     };
@@ -170,7 +180,7 @@ export default function NotificationCenter() {
 
   useEffect(() => {
     void carregar();
-    const intervalo = window.setInterval(() => void carregar(), 60000);
+    const intervalo = window.setInterval(() => { if (document.visibilityState === "visible") void carregar(); }, 60000);
     const aoFocar = () => void carregar();
     window.addEventListener("focus", aoFocar);
     return () => {
@@ -363,6 +373,7 @@ export default function NotificationCenter() {
               </div>
               <button type="button" onClick={() => setAberto(false)} aria-label="Fechar">×</button>
             </header>
+            <button type="button" onClick={() => { setAberto(false); window.dispatchEvent(new Event("pmpe:lembretes:configurar")); }}>Configurar lembretes neste dispositivo</button>
 
             {estadoGeracao.visivel && (
               <section

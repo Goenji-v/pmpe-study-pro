@@ -237,8 +237,7 @@ export async function salvarEstadoNaNuvem(
 /**
  * Usado apenas para mudanças automáticas de estrutura, nunca para um autosave
  * comum de estudo. A sequência é: backup -> validação -> save. Em caso de erro
- * de gravação, tenta restaurar imediatamente o estado anterior e mantém o
- * backup local como última linha de defesa.
+ * de gravação, preserva o backup local e não sobrescreve a nuvem sem CAS.
  */
 export async function salvarEstadoEstruturalComSeguranca(
   userId: string,
@@ -272,41 +271,12 @@ export async function salvarEstadoEstruturalComSeguranca(
       throw erroSalvar;
     }
 
-    let rollbackConcluido = false;
-
-    try {
-      criarBackupAutomaticoLocal(
-        userId,
-        estadoAnterior,
-        "antes_rollback"
-      );
-
-      await salvarEstadoNaNuvem(
-        userId,
-        normalizarEstadoParaSalvar(
-          estadoAnterior
-        )
-      );
-
-      rollbackConcluido = true;
-    } catch (erroRollback) {
-      console.error(
-        "Falha ao restaurar o estado anterior após erro de migração:",
-        erroRollback
-      );
-    }
-
-    const detalhe =
-      erroSalvar instanceof Error
-        ? erroSalvar.message
-        : "falha desconhecida";
-
+    // A rede pode falhar depois de uma gravação confirmada no servidor.
+    // Nunca restaure o estado anterior sem CAS: isso poderia apagar dados
+    // legítimos de outro aparelho. O backup local já foi preservado.
+    const detalhe = erroSalvar instanceof Error ? erroSalvar.message : "falha desconhecida";
     throw new Error(
-      `Alteração estrutural cancelada. Backup ${backup.id} preservado. ${
-        rollbackConcluido
-          ? "O estado anterior foi restaurado na nuvem."
-          : "O rollback automático não pôde ser confirmado; o backup local continua disponível."
-      } Motivo: ${detalhe}`
+      `Não foi possível confirmar a alteração estrutural. Backup ${backup.id} preservado. A nuvem não foi revertida automaticamente; sincronize antes de tentar novamente. Motivo: ${detalhe}`
     );
   }
 }

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   limparTentativasLogin,
+  falhaCredenciaisLogin,
   obterSegundosBloqueioLogin,
   registrarFalhaLogin,
   type ArmazenamentoTentativasLogin,
@@ -56,4 +57,13 @@ test("login bem-sucedido pode limpar o contador local", () => {
   for (let tentativa = 0; tentativa < 4; tentativa += 1) {
     assert.equal(registrarFalhaLogin(armazenamento, 20_000 + tentativa * 1000), 0);
   }
+});
+
+
+test("conta somente rejeições reais de credenciais, não falhas de infraestrutura", () => {
+  assert.equal(falhaCredenciaisLogin(new Error("E-mail ou senha incorretos.", { cause: { code: "invalid_credentials", status: 400 } })), true);
+  assert.equal(falhaCredenciaisLogin(new Error("Invalid login credentials")), true);
+  assert.equal(falhaCredenciaisLogin(new Error("Failed to fetch")), false);
+  assert.equal(falhaCredenciaisLogin(new Error("Conexão indisponível", { cause: { status: 503 } })), false);
+  assert.equal(falhaCredenciaisLogin(new Error("Confirme o e-mail", { cause: { code: "email_not_confirmed" } })), false);
 });

@@ -39,3 +39,13 @@ test("usar este aparelho também confirma a revisão com CAS", async () => {
     /await salvarEstadoNaNuvem\(\s*usuario\.id,\s*localParaSalvar/
   );
 });
+
+
+test("falha de rede após CAS nunca dispara rollback sem controle de versão", async () => {
+  const codigo = await readFile("src/services/sincronizacaoService.ts", "utf8");
+  const trecho = codigo.slice(codigo.indexOf("export async function salvarEstadoEstruturalComSeguranca"), codigo.indexOf("export class ConflitoSincronizacaoError"));
+  assert.match(trecho, /criarBackupAutomaticoLocal/);
+  assert.match(trecho, /salvarEstadoComControleDeRevisao/);
+  assert.doesNotMatch(trecho, /salvarEstadoNaNuvem\(/);
+  assert.match(trecho, /A nuvem não foi revertida automaticamente/);
+});

@@ -10,9 +10,10 @@ const contexto = readFileSync(new URL("../src/context/AuthContext.tsx", import.m
 const handler = contexto.match(/async function sair\(\) \{[\s\S]*?\n  \}/)?.[0];
 assert.ok(handler, "O handler sair do AuthProvider precisa estar coberto pelo teste.");
 
-function sairPeloApp(supabase: SupabaseClient): Promise<void> {
+function sairPeloApp(supabase: SupabaseClient, revogarLembretesDesteAparelho = async () => {}): Promise<void> {
   return runInNewContext(`(${handler})()`, {
     supabase,
+    revogarLembretesDesteAparelho,
     traduzirErro: (mensagem: string) => mensagem,
   });
 }
@@ -104,7 +105,9 @@ for (const origem of ["celular", "computador"] as const) {
     const eventos: string[] = [];
     const { data } = atual.client.auth.onAuthStateChange(evento => { eventos.push(evento); });
     try {
-      await sairPeloApp(atual.client);
+      let revogacoes = 0;
+      await sairPeloApp(atual.client, async () => { revogacoes++; assert.equal(ambiente.ativas.size, 2); });
+      assert.equal(revogacoes, 1);
       assert.deepEqual(ambiente.escopos, ["local"]);
       assert.equal((await atual.client.auth.getSession()).data.session, null);
       assert.equal(atual.storage.has(atual.chave), false);
