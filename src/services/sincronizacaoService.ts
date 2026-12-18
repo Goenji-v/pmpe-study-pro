@@ -111,12 +111,14 @@ export function obterSchemaVersionEstado(
 }
 
 export async function carregarEstadoDaNuvem(
-  userId: string
+  userId: string,
+  sinal?: AbortSignal
 ): Promise<EstadoAppNuvem | null> {
-  const { data, error } = await supabase
+  const consulta = supabase
     .from("configuracoes")
     .select("user_id, dados")
-    .eq("user_id", userId)
+    .eq("user_id", userId);
+  const { data, error } = await (sinal ? consulta.abortSignal(sinal) : consulta)
     .maybeSingle();
 
   if (error) {
