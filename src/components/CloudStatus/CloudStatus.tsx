@@ -8,6 +8,7 @@ import {
   useApp,
 } from "../../context/AppContext";
 import { useAuth } from "../../context/AuthContext";
+import { AlertTriangle, CloudAlert, CloudCheck, CloudOff, CloudUpload, RefreshCw } from "lucide-react";
 import { listarBackupsAutomaticosLocais } from "../../services/seguranca/backupAutomaticoService";
 
 import { consultarUltimoBackupNuvem } from "../../services/seguranca/backupHistoricoService";
@@ -112,7 +113,9 @@ export default function CloudStatus() {
   const texto =
     statusNuvem === "carregando"
       ? "Carregando nuvem"
-      : statusNuvem === "salvando"
+      : statusNuvem === "verificando"
+        ? "Verificando nuvem"
+        : statusNuvem === "salvando"
         ? "Salvando"
         : statusNuvem === "offline"
           ? alteracoesPendentes > 0
@@ -124,11 +127,23 @@ export default function CloudStatus() {
               ? "Erro na nuvem"
               : "Sincronizado";
 
+  const IconeStatus = {
+    sincronizado: CloudCheck,
+    salvando: CloudUpload,
+    carregando: RefreshCw,
+    verificando: RefreshCw,
+    erro: CloudAlert,
+    offline: CloudOff,
+    conflito: AlertTriangle,
+  }[statusNuvem];
+
   const detalheStatus =
     erroNuvem ||
     (statusNuvem === "sincronizado"
-      ? "Dados confirmados no Supabase."
-      : "A sincronização está sendo acompanhada pelo Study Pro.");
+      ? `Dados confirmados no Supabase. Última sincronização: ${formatarDataHora(ultimaSincronizacao)}.`
+      : statusNuvem === "verificando"
+        ? "Consultando a nuvem. Aguarde a confirmação dos dados."
+        : "A sincronização está sendo acompanhada pelo Study Pro.");
 
   return (
     <div className="cloud-status-wrap">
@@ -137,10 +152,10 @@ export default function CloudStatus() {
         className={`cloud-status cloud-status-${statusNuvem}`}
         onClick={() => setPainelAberto((aberto) => !aberto)}
         aria-expanded={painelAberto}
-        title={detalheStatus}
+        title={`${texto} — ${detalheStatus}`}
         aria-label={`Segurança dos dados: ${texto}`}
       >
-        <span className="cloud-status-dot" />
+        <IconeStatus className="cloud-status-icon" size={20} strokeWidth={2} aria-hidden="true" />
         <strong>{texto}</strong>
         <span className="cloud-status-chevron" aria-hidden="true">⌄</span>
       </button>

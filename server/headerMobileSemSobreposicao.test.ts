@@ -6,8 +6,9 @@ test("cabeçalho mobile reserva espaço real para tema, sino, perfil e nuvem",()
   const polish=readFileSync("src/styles/premium-polish-final.css","utf8");
   assert.doesNotMatch(css,/padding-right: 100px/);
   assert.doesNotMatch(polish,/padding-right: 96px/);
-  assert.match(css,/\[aria-label="Notificações"\]\s*\{\s*position: static/);
-  assert.match(polish,/\[aria-label="Notificações"\]\s*\{\s*position: static/);
+  assert.match(css,/\[aria-label="Notificações"\]\s*\{\s*position: relative/);
+  assert.match(polish,/\[aria-label="Notificações"\]\s*\{\s*position: relative/);
+  assert.match(css,/\.header-acoes > \.header-notification-button \{\s*flex: 0 0 42px/);
   assert.match(css,/\.header \.header-acoes \.cloud-status \{\s*width: 40px/);
   assert.match(readFileSync("src/components/CloudStatus/CloudStatus.tsx","utf8"),/aria-label=\{`Segurança dos dados:/);
 });

@@ -435,7 +435,7 @@ html:not([data-study-base-theme="claro"]) .page-interna :is(
   }
 
   .header .header-acoes > .header-notification-button[aria-label="Notificações"] {
-    position: static !important;
+    position: relative !important;
     width: 40px !important;
     height: 40px !important;
     border-radius: 12px !important;

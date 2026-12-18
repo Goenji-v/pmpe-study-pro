@@ -124,6 +124,7 @@ import type {
 
 export type StatusNuvem =
   | "carregando"
+  | "verificando"
   | "sincronizado"
   | "salvando"
   | "offline"
@@ -1801,6 +1802,7 @@ function EstadoDaConta({
             estado,
             revisaoBase
           );
+          setAlteracoesPendentes(1);
           registrarTentativaPendente(idDaConta);
 
           const salvo =
@@ -1881,7 +1883,9 @@ function EstadoDaConta({
       async () => {
   
       try {
-        setStatusNuvem("salvando");
+        // A retomada pode somente consultar a nuvem, sem gravar alterações.
+        setStatusNuvem("verificando");
+        setErroNuvem("");
   
         const estado =
           montarEstadoNuvem(
@@ -1944,7 +1948,7 @@ function EstadoDaConta({
           !pendente &&
           assinaturaAtual === ultimoEstadoSalvoRef.current
         ) {
-          const estadoNuvem = await carregarEstadoDaNuvem(usuario.id);
+          const estadoNuvem = await carregarEstadoDaNuvem(usuario.id, AbortSignal.timeout(30_000));
   
           if (estadoNuvem) {
             aplicarEstadoDaNuvem(estadoNuvem);
@@ -1962,6 +1966,7 @@ function EstadoDaConta({
         }
   
         setAlteracoesPendentes(1);
+        setStatusNuvem("salvando");
         registrarTentativaPendente(usuario.id);
   
         const salvo =
