@@ -431,21 +431,15 @@ html:not([data-study-base-theme="claro"]) .page-interna :is(
   }
 
   .header-acoes {
-    padding-right: 96px !important;
+    gap: 5px !important;
+    padding-right: 0 !important;
   }
 
-  .header .header-acoes > .header-notification-button[aria-label="Notificações"] {
-    top: 7px !important;
-    right: 58px !important;
+  .header .header-acoes > .header-notification-button {
     width: 40px !important;
     height: 40px !important;
+    min-width: 40px;
     border-radius: 12px !important;
-    font-size: 0 !important;
-  }
-
-  .header-acoes .user-profile-menu {
-    top: 7px !important;
-    right: 7px !important;
   }
 
   .page-dashboard,

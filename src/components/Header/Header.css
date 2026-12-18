@@ -199,41 +199,29 @@
   }
 
   .header-acoes {
-    width: auto;
-    flex: 0 0 auto;
+    min-width: 0;
+    flex: 1 1 auto;
     margin-left: 0;
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding-right: 100px;
+    gap: 5px;
+    padding-right: 0;
     box-sizing: border-box;
   }
 
   .header-acoes .cloud-status-wrap {
     min-width: 0;
-    flex: 0 1 auto;
+    flex: 1 1 90px;
   }
 
-  .header-acoes .cloud-status {
-    max-width: min(145px, calc(100vw - 184px));
+  .header-acoes > .header-notification-button {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
   }
 
   .header-acoes .user-profile-menu {
-    position: absolute;
-    top: 7px;
-    right: 8px;
-    z-index: 2;
-  }
-
-  .header .header-acoes > .header-notification-button[aria-label="Notificações"] {
-    position: absolute !important;
-    top: 7px;
-    right: 61px;
-    z-index: 2;
-    width: 42px;
-    height: 42px;
-    font-size: 18px;
-    line-height: 1;
+    flex: 0 0 auto;
   }
 }
 

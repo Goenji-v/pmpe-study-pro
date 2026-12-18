@@ -11,6 +11,7 @@ import { useAuth } from "../../context/AuthContext";
 import { listarBackupsAutomaticosLocais } from "../../services/seguranca/backupAutomaticoService";
 
 import "./CloudStatus.css";
+import { apresentarStatusNuvem } from "./apresentarStatusNuvem";
 
 const CHAVE_ULTIMO_BACKUP_MANUAL = "pmpe_ultimo_backup_schema18";
 
@@ -99,38 +100,23 @@ export default function CloudStatus() {
     }
   }
 
-  const texto =
-    statusNuvem === "carregando"
-      ? "Carregando nuvem"
-      : statusNuvem === "salvando"
-        ? "Salvando"
-        : statusNuvem === "offline"
-          ? alteracoesPendentes > 0
-            ? `Offline · ${alteracoesPendentes} pendente${alteracoesPendentes > 1 ? "s" : ""}`
-            : "Offline"
-          : statusNuvem === "conflito"
-            ? "Conflito de dados"
-            : statusNuvem === "erro"
-              ? "Erro na nuvem"
-              : "Sincronizado";
-
-  const detalheStatus =
-    erroNuvem ||
-    (statusNuvem === "sincronizado"
-      ? "Dados confirmados no Supabase."
-      : "A sincronização está sendo acompanhada pelo Study Pro.");
+  const { classe, curto, texto, detalhe } = apresentarStatusNuvem(
+    statusNuvem, alteracoesPendentes, ultimaSincronizacao,
+  );
+  const detalheStatus = erroNuvem || detalhe;
 
   return (
     <div className="cloud-status-wrap">
       <button
         type="button"
-        className={`cloud-status cloud-status-${statusNuvem}`}
+        className={`cloud-status cloud-status-${classe}`}
         onClick={() => setPainelAberto((aberto) => !aberto)}
         aria-expanded={painelAberto}
         title={detalheStatus}
+        aria-label={`Salvamento: ${texto}. ${detalheStatus}`}
       >
         <span className="cloud-status-dot" />
-        <strong>{texto}</strong>
+        <strong aria-live="polite"><span className="cloud-status-texto">{texto}</span><span className="cloud-status-curto">{curto}</span></strong>
         <span className="cloud-status-chevron" aria-hidden="true">⌄</span>
       </button>
 
@@ -141,7 +127,7 @@ export default function CloudStatus() {
               <span>SEGURANÇA DOS DADOS</span>
               <strong>{texto}</strong>
             </div>
-            <span className={`cloud-status-badge cloud-status-badge-${statusNuvem}`}>
+            <span className={`cloud-status-badge cloud-status-badge-${classe}`}>
               Schema 18
             </span>
           </div>

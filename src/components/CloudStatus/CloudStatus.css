@@ -214,3 +214,42 @@
     height: 7px;
   }
 }
+
+.cloud-status-curto {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .header-acoes .cloud-status {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    justify-content: center;
+    padding-inline: 5px;
+    gap: 5px;
+  }
+
+  .cloud-status strong {
+    max-width: none;
+    font-size: 11px;
+    white-space: normal;
+    overflow: visible;
+    line-height: 1.15;
+  }
+
+  .cloud-status-texto,
+  .cloud-status-chevron {
+    display: none;
+  }
+
+  .cloud-status-curto {
+    display: inline;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-status-dot {
+    animation: none;
+  }
+}

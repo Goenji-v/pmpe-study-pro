@@ -136,7 +136,39 @@ test.describe("navegação mobile autenticada", () => {
     const errosDePagina: Error[] = [];
     page.on("pageerror", (erro) => errosDePagina.push(erro));
 
+    await page.setViewportSize({ width: 360, height: 740 });
     await entrar(page);
+
+    const salvamento = page.locator(".header .cloud-status");
+    const notificacoes = page.getByRole("button", { name: "Notificações", exact: true });
+    await expect(salvamento).toBeVisible();
+    await expect(salvamento.locator(".cloud-status-curto")).toBeVisible();
+    await expect(salvamento).toHaveAttribute("aria-label", /^Salvamento:/);
+    await expect(notificacoes).toBeVisible();
+
+    const areas = await page.locator(".header").evaluate((header) => {
+      const seletores = [".header-search", ".cloud-status", ".header-notification-button", ".user-profile-trigger"];
+      const elementos = seletores.flatMap((seletor) => Array.from(header.querySelectorAll(seletor)));
+      return elementos.map((elemento) => {
+        const { left, right, top, bottom, width } = elemento.getBoundingClientRect();
+        return { left, right, top, bottom, width };
+      });
+    });
+    expect(areas).toHaveLength(5);
+    for (const [i, area] of areas.entries()) {
+      expect(area.width).toBeGreaterThan(20);
+      expect(area.left).toBeGreaterThanOrEqual(0);
+      expect(area.right).toBeLessThanOrEqual(361);
+      for (const outra of areas.slice(i + 1)) {
+        const sobrepoe = area.left < outra.right - 1 && area.right > outra.left + 1 && area.top < outra.bottom - 1 && area.bottom > outra.top + 1;
+        expect(sobrepoe, "Controles do cabeçalho não podem se sobrepor").toBe(false);
+      }
+    }
+
+    await salvamento.click();
+    await expect(page.locator(".cloud-status-painel")).toBeVisible();
+    await expect(page.getByText("Última sincronização", { exact: true })).toBeVisible();
+    await salvamento.click();
 
     await navegarPeloMenu(
       page,
