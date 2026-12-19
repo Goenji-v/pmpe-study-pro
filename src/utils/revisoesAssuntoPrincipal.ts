@@ -22,12 +22,24 @@ export function chaveAssuntoPrincipal(revisao: Referencia): string | null {
       /^(?:exercicios?(?: de)? )?logica argumentativa$/.test(normalizarTopicoIntegrado(revisao.assunto))) {
     return "rlm:logica-argumentativa";
   }
+  if (chaveDaMateria(revisao.materia) === "rlm" &&
+      /\banalise combinatoria\b|^combinacao simples$/.test(normalizarTopicoIntegrado(revisao.assunto))) {
+    return "rlm:analise-combinatoria";
+  }
+  if (chaveDaMateria(revisao.materia) === "rlm" &&
+      /\bprobabilidade\b/.test(normalizarTopicoIntegrado(revisao.assunto))) {
+    return "rlm:probabilidade";
+  }
 
   // Windows é uma família consolidável: as partes I, II e III continuam
   // como aulas, mas formam um único ciclo de revisão de Windows.
   if (chaveDaMateria(revisao.materia) === "informatica" &&
       /\bwindows\b/.test(normalizarTopicoIntegrado(revisao.assunto))) {
     return "informatica:windows";
+  }
+  if (chaveDaMateria(revisao.materia) === "informatica" &&
+      /^fundamentos da computacao(?:\b|$)/.test(normalizarTopicoIntegrado(revisao.assunto))) {
+    return "informatica:fundamentos-computacao";
   }
   return null;
 }
@@ -37,6 +49,9 @@ export function tituloAssuntoPrincipal(revisao: Referencia): string {
   if (grupo) return grupo.titulo;
   const chave = chaveAssuntoPrincipal(revisao);
   if (chave === "rlm:logica-argumentativa") return "Lógica argumentativa";
+  if (chave === "rlm:analise-combinatoria") return "Análise combinatória";
+  if (chave === "rlm:probabilidade") return "Probabilidade";
+  if (chave === "informatica:fundamentos-computacao") return "Fundamentos da computação";
   return chave === "informatica:windows" ? "Windows" : revisao.assunto;
 }
 

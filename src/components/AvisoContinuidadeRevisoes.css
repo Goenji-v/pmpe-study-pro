@@ -1,0 +1,5 @@
+.aviso-continuidade{padding:16px;border:1px solid #aa7f32;border-radius:12px;background:rgba(176,128,40,.1);margin:12px 0;color:var(--text-primary,inherit)}
+.aviso-continuidade p{margin:8px 0;line-height:1.5;max-width:85ch}
+.aviso-continuidade summary{cursor:pointer;margin-top:10px}
+.aviso-continuidade ul{padding-left:22px;line-height:1.6}
+.aviso-continuidade button{padding:9px 12px;border:1px solid #aa7f32;border-radius:8px;background:transparent;color:inherit;cursor:pointer;white-space:normal}

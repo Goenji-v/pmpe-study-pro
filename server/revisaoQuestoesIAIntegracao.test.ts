@@ -90,7 +90,8 @@ test("revisão mostra a decisão adaptativa e as três datas de retorno", () => 
   assert.match(fonteRevisoes, /Difícil/);
   assert.match(fonteRevisoes, /Médio/);
   assert.match(fonteRevisoes, /Fácil/);
-  assert.match(fonteRevisoes, /encerra o ciclo/);
+  assert.match(fonteRevisoes, /manutenção/);
+  assert.doesNotMatch(fonteRevisoes, /encerra o ciclo/);
   assert.match(fonteRevisoes, /Resolver revisão/);
   assert.match(fonteRevisoes, /formatoRevisao: plano\.formatoInicial/);
 });

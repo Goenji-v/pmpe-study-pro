@@ -415,6 +415,17 @@ export type Revisao = {
   modulo?: string;
   assunto: string;
   etapa: EtapaRevisao;
+  /** Após concluir a etapa 5: bom resultado retorna em 15 dias; médio/baixo em 10. */
+  manutencao?: boolean;
+  /** Rastreia o retorno recuperado sem reescrever a atividade original. */
+  retomada?: {
+    recuperadaEm: string;
+    ultimaAtividadeEm?: string;
+    revisaoAnteriorId?: string;
+    sessaoAnteriorId?: string;
+    motivo: "historico_sem_retorno";
+    prioridadeHoje?: boolean;
+  };
   dataCriacao: string;
   dataPrevista: string;
   concluida: boolean;

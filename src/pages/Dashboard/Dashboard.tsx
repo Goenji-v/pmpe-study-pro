@@ -1,4 +1,5 @@
 import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
+import AvisoContinuidadeRevisoes from "../../components/AvisoContinuidadeRevisoes";
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
@@ -507,6 +508,7 @@ function iniciarProximaAulaPortugues() {
 
   return (
     <section className="dashboard-container dashboard-pro-v3">
+      <AvisoContinuidadeRevisoes />
       <header className="dashboard-pro-header">
         <div>
           <h1>{saudacao}, {nomeCurto}</h1>
