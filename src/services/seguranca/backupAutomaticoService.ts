@@ -265,3 +265,28 @@ export function obterBackupAutomaticoLocal(
     (backup) => backup.id === backupId
   ) ?? null;
 }
+
+/** Uma alteração online só prossegue depois de preservar uma cópia durável. */
+export async function garantirBackupAutomatico(params: {
+  usuarioId: string;
+  estado: unknown;
+  motivo: MotivoBackupAutomatico;
+  salvarNaNuvem: (dados: unknown) => Promise<string>;
+}): Promise<{ id: string; destino: "local" | "nuvem" }> {
+  try {
+    const backup = criarBackupAutomaticoLocal(params.usuarioId, params.estado, params.motivo);
+    return { id: backup.id, destino: "local" };
+  } catch (erroLocal) {
+    // Nunca substituir dados por falta de espaço nem declarar sucesso com
+    // uma cópia apenas em memória. A alternativa precisa confirmar o save.
+    const { copia } = clonarSerializavel(params.estado);
+    try {
+      const id = await params.salvarNaNuvem(copia);
+      if (!id) throw new Error("O backup na nuvem não retornou uma confirmação.");
+      return { id, destino: "nuvem" };
+    } catch (erroNuvem) {
+      const detalhe = (erro: unknown) => erro instanceof Error ? erro.message : "falha desconhecida";
+      throw new Error(`Alteração não iniciada: não foi possível preservar o backup local nem na nuvem. Local: ${detalhe(erroLocal)} Nuvem: ${detalhe(erroNuvem)}`);
+    }
+  }
+}

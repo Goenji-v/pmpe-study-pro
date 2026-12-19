@@ -4,6 +4,10 @@ import { act, createElement, useEffect, type Dispatch, type SetStateAction } fro
 import { createRoot } from "react-dom/client";
 import { parseHTML } from "linkedom";
 import { useLocalStorage } from "../src/hooks/useLocalStorage.ts";
+import {
+  garantirBackupAutomatico,
+  obterBackupAutomaticoLocal,
+} from "../src/services/seguranca/backupAutomaticoService.ts";
 
 import type { EstadoAppNuvem } from "../src/services/sincronizacaoService.ts";
 import {
@@ -108,6 +112,49 @@ function estadoGrande(): EstadoAppNuvem {
     syncRevision: 3,
   };
 }
+
+test("backup com cota esgotada confirma uma cópia na nuvem sem apagar o estado local", async t => {
+  const uid = "backup-duravel";
+  const local = new StorageComCota(0);
+  local.preload("estado-operacional", "progresso-original");
+  instalarWindow(local, new StorageComCota(0));
+  t.after(removerWindow);
+  const estado = estadoGrande();
+  const antes = structuredClone(estado);
+  const eventos: string[] = [];
+  let copiaRemota: unknown;
+  const backup = await garantirBackupAutomatico({ usuarioId: uid, estado,
+    motivo: "antes_reconciliacao_estrutural", salvarNaNuvem: async dados => {
+      eventos.push("backup-confirmado"); copiaRemota = dados; return "backup-remoto-1";
+    } });
+  eventos.push("alteracao-autorizada");
+  estado.revisoes.push({ id: "nova" } as EstadoAppNuvem["revisoes"][number]);
+  assert.deepEqual(backup, { id: "backup-remoto-1", destino: "nuvem" });
+  assert.deepEqual(copiaRemota, antes);
+  assert.deepEqual(eventos, ["backup-confirmado", "alteracao-autorizada"]);
+  assert.equal(local.getItem("estado-operacional"), "progresso-original");
+});
+
+test("sem confirmação de backup em nenhum destino a alteração permanece bloqueada", async t => {
+  instalarWindow(new StorageComCota(0), new StorageComCota(0));
+  t.after(removerWindow);
+  for (const salvarNaNuvem of [async () => { throw new Error("rede indisponível"); }, async () => ""]) {
+    await assert.rejects(garantirBackupAutomatico({ usuarioId: "backup-bloqueado", estado: estadoGrande(),
+      motivo: "antes_reconciliacao_estrutural", salvarNaNuvem }), /Alteração não iniciada/);
+  }
+});
+
+test("backup local disponível continua recuperável e dispensa a alternativa remota", async t => {
+  instalarWindow(new StorageComCota(10000), new StorageComCota(0));
+  t.after(removerWindow);
+  const estado = estadoGrande();
+  const backup = await garantirBackupAutomatico({ usuarioId: "backup-local", estado,
+    motivo: "antes_reconciliacao_estrutural", salvarNaNuvem: async () => {
+      assert.fail("O backup local já protegeu a alteração");
+    } });
+  assert.equal(backup.destino, "local");
+  assert.deepEqual(obterBackupAutomaticoLocal("backup-local", backup.id)?.dados, estado);
+});
 
 test("libera backups automáticos antigos antes de falhar por cota do localStorage", () => {
   const usuarioId = "usuario-quota";
