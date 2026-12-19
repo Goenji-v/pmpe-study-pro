@@ -10,7 +10,7 @@ import {
 } from "../utils/normalizarEstruturaEstado";
 
 import {
-  criarBackupAutomaticoLocal,
+  garantirBackupAutomatico,
   type MotivoBackupAutomatico,
 } from "./seguranca/backupAutomaticoService";
 import {
@@ -110,6 +110,27 @@ export function obterSchemaVersionEstado(
   return 1;
 }
 
+async function preservarBackupAutomatico(
+  usuarioId: string,
+  estado: unknown,
+  motivo: MotivoBackupAutomatico
+) {
+  return garantirBackupAutomatico({ usuarioId, estado, motivo,
+    salvarNaNuvem: async (dados) => {
+      const { data, error } = await supabase.from("backups").insert({
+        user_id: usuarioId,
+        nome: `Segurança ${motivo} — ${new Date().toISOString()} — ${crypto.randomUUID()}`,
+        versao: SCHEMA_VERSION_ATUAL,
+        dados,
+      }).select("id").single();
+      if (error || !data?.id) {
+        throw new Error(`Não foi possível confirmar o backup na nuvem: ${error?.message ?? "sem identificador"}`);
+      }
+      return String(data.id);
+    },
+  });
+}
+
 export async function carregarEstadoDaNuvem(
   userId: string
 ): Promise<EstadoAppNuvem | null> {
@@ -146,7 +167,7 @@ export async function carregarEstadoDaNuvem(
 
   if (versaoOrigem < SCHEMA_VERSION_ATUAL) {
     try {
-      const backup = criarBackupAutomaticoLocal(
+      const backup = await preservarBackupAutomatico(
         userId,
         estadoBruto,
         "antes_migracao_schema"
@@ -194,7 +215,7 @@ export async function carregarEstadoDaNuvem(
         : "falha desconhecida";
 
     const referenciaBackup = backupId
-      ? ` Backup local preservado: ${backupId}.`
+      ? ` Backup de segurança preservado: ${backupId}.`
       : "";
 
     throw new Error(
@@ -246,7 +267,7 @@ export async function salvarEstadoEstruturalComSeguranca(
   estadoNovo: EstadoAppNuvem,
   motivo: MotivoBackupAutomatico = "antes_reconciliacao_estrutural"
 ): Promise<void> {
-  const backup = criarBackupAutomaticoLocal(
+  const backup = await preservarBackupAutomatico(
     userId,
     estadoAnterior,
     motivo
@@ -275,7 +296,7 @@ export async function salvarEstadoEstruturalComSeguranca(
     let rollbackConcluido = false;
 
     try {
-      criarBackupAutomaticoLocal(
+      await preservarBackupAutomatico(
         userId,
         estadoAnterior,
         "antes_rollback"
@@ -305,7 +326,7 @@ export async function salvarEstadoEstruturalComSeguranca(
       `Alteração estrutural cancelada. Backup ${backup.id} preservado. ${
         rollbackConcluido
           ? "O estado anterior foi restaurado na nuvem."
-          : "O rollback automático não pôde ser confirmado; o backup local continua disponível."
+          : `O rollback automático não pôde ser confirmado; o backup continua disponível ${backup.destino === "local" ? "neste aparelho" : "na nuvem"}.`
       } Motivo: ${detalhe}`
     );
   }
