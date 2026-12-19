@@ -1040,7 +1040,9 @@ const [
         : resultado.revisaoConcluida
           ? resultado.proximaRevisao
             ? `Sessão salva e revisão concluída. ${descreverProximaRevisao(resultado.proximaRevisao)}`
-            : "Sessão salva e revisão concluída. Ciclo de revisões finalizado."
+            : "Sessão salva e revisão concluída. O próximo retorno precisa ser conferido no aviso de continuidade."
+        : estado.tipo === "revisao" && resultado.proximaRevisao
+          ? `Sessão salva. ${descreverProximaRevisao(resultado.proximaRevisao)}`
         : resultado.revisaoCriada
           ? "Sessão salva. Assunto concluído e revisão programada."
           : "Sessão salva sem duplicar o tempo.";

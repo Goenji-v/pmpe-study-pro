@@ -29,6 +29,7 @@ import { criarPrimeiraRevisao, recuperarConclusoesRevisaoPorSessoesOrfas } from 
 import { reconciliarArgumentativaLegada } from "../utils/revisoesAssuntoPrincipal";
 import { atualizarConclusaoDaFonte, fonteEstudoAtiva, materiasDaFonte } from "../utils/fonteEstudo";
 import { existeHistoricoDoAssunto } from "../utils/historicoAssuntoEquivalente";
+import { recuperarContinuidadeRevisoes } from "../utils/continuidadeRevisoes";
 import { planejarEscopoRevisao } from "../utils/revisaoPorBloco";
 import { filtrarRevisoesRegulares, mesclarRevisoesRegulares, materiaComRevisaoManual } from "../utils/revisoesRegulares";
 import {
@@ -2473,7 +2474,8 @@ function EstadoDaConta({
           escopoGrupo: escopoRevisao.escopoGrupo,
           revisaoIndividualDoAssunto,
         }, ehGradeSoldadoPMPE(configuracoes));
-        if (jaExiste) return anteriores;
+        if (jaExiste) return recuperarContinuidadeRevisoes({ materias: [materia], sessoes, questoes,
+          revisoes: anteriores, agora: new Date(), limiteDiario: configuracoes.metaRevisoesDiaria }).revisoes;
         const nova = criarPrimeiraRevisao({
           materiaId: materia.id,
           moduloId: localizacao.modulo.id,
@@ -2656,8 +2658,7 @@ function EstadoDaConta({
 
     const idsAssuntos = new Set(alvos.map((item) => item.assuntoId));
 
-    setMaterias((anteriores) =>
-      anteriores.map((itemMateria) => {
+    const projetarProgressoImportado = (itemMateria: Materia): Materia => {
         if (itemMateria.id !== materiaId) return itemMateria;
         const modulos = listarModulosDaMateria(itemMateria).map((modulo) => ({
           ...modulo,
@@ -2679,18 +2680,14 @@ function EstadoDaConta({
           ),
         }));
         return { ...itemMateria, modulos, assuntos: modulos.flatMap((modulo) => modulo.assuntos) };
-      })
-    );
+    };
+    setMaterias((anteriores) => anteriores.map(projetarProgressoImportado));
 
-    // Itens importados são histórico: remove somente revisões pendentes ligadas a eles.
-    setRevisoes((anteriores) =>
-      anteriores.filter(
-        (revisao) =>
-          revisao.concluida ||
-          revisao.materiaId !== materiaId ||
-          !idsAssuntos.has(revisao.assuntoId)
-      )
-    );
+    // "Já estudado" é motivo para manter o retorno, nunca para excluí-lo.
+    setRevisoes((anteriores) => recuperarContinuidadeRevisoes({
+      materias: [projetarProgressoImportado(materia)], sessoes, questoes,
+      revisoes: anteriores, agora: new Date(), limiteDiario: configuracoes.metaRevisoesDiaria,
+    }).revisoes);
 
     const nomesAlvo = new Set(
       listarAssuntosDaMateria(materia)

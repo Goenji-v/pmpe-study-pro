@@ -125,8 +125,10 @@ test("nota baixa conclui etapa e cria apenas próxima etapa futura", () => {
   }
   for (const desempenho of ["facil", "media", "dificil"] as const) {
     const resultado = concluirRevisaoNaLista({ ...parametros, desempenho, revisoes: [{ ...revisao, etapa: 5 }] });
-    assert.equal(resultado.length, 1);
-    assert.equal(resultado[0].concluida, true);
+    assert.equal(resultado.length, 2);
+    assert.equal(resultado.find((item) => item.id === revisao.id)?.concluida, true);
+    assert.equal(resultado[0].etapa, 5);
+    assert.equal(resultado[0].manutencao, true);
   }
 });
 
@@ -272,8 +274,8 @@ test("prévia adaptativa mostra a data exata para difícil, médio e fácil", ()
       revisao: { ...revisao, etapa: 5 },
       desempenho: "facil",
       agora,
-    }),
-    null
+    })?.manutencao,
+    true
   );
 });
 

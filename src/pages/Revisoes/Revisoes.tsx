@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import "./Revisoes.css";
+import AvisoContinuidadeRevisoes from "../../components/AvisoContinuidadeRevisoes";
 
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
@@ -224,7 +225,6 @@ export default function Revisoes() {
 
   function concluirRevisao(revisao: Revisao, desempenho: DesempenhoRevisao) {
     const relacionadas = revisoesDoMesmoAssunto(revisoes, revisao);
-    const etapaEfetiva = Math.min(revisao.etapa, ...relacionadas.map((item) => item.etapa));
     if (relacionadas.length > 1 && !window.confirm(
       "Concluir a revisão única de " + tituloAssuntoPrincipal(revisao) +
       "? Os " + relacionadas.length + " registros pendentes serão vinculados ao mesmo ciclo " +
@@ -232,16 +232,19 @@ export default function Revisoes() {
     )) return;
     const agora = new Date();
     const proximaId = crypto.randomUUID();
+    const previsao = concluirRevisaoNaLista({ revisoes, revisaoId: revisao.id, desempenho,
+      limiteDiario: configuracoes.metaRevisoesDiaria, agora, proximaId });
+    const proxima = previsao.find((item) => item.id === proximaId) ??
+      pendentesUnicasPorAssunto(previsao).find((item) => item.materiaId === revisao.materiaId && item.assuntoId === revisao.assuntoId);
     setRevisoes((anteriores) => concluirRevisaoNaLista({
       revisoes: anteriores, revisaoId: revisao.id, desempenho,
       limiteDiario: configuracoes.metaRevisoesDiaria, agora, proximaId,
     }));
 
     showToast(
-      (desempenho !== "facil" || etapaEfetiva < 5)
-        ? "Revisão concluída. Próxima revisão agendada conforme seu desempenho."
-        : "Ciclo de revisões finalizado.",
-      "success"
+      proxima ? `Revisão concluída. Próximo retorno em ${formatarDataRevisao(proxima.dataPrevista)}${proxima.manutencao ? " (manutenção)" : ""}.`
+        : "Revisão concluída, mas o próximo retorno precisa ser conferido. Veja o aviso de continuidade.",
+      proxima ? "success" : "warning"
     );
   }
 
@@ -253,7 +256,7 @@ export default function Revisoes() {
   }
 
   function excluirRevisao(revisaoExcluida: Revisao) {
-    if (!window.confirm("Deseja excluir esta revisão?")) return;
+    if (!window.confirm("Excluir esta revisão? O assunto pode ficar sem próximo retorno. O histórico anterior será preservado e a ausência aparecerá no aviso de continuidade.")) return;
 
     setRevisoes((anteriores) =>
       anteriores.filter((revisao) => revisao.id !== revisaoExcluida.id)
@@ -337,6 +340,11 @@ export default function Revisoes() {
       <p className="revisoes-subtitle">
         Uma única revisão por assunto principal, mesmo quando as aulas têm nomes diferentes. Os registros anteriores são preservados e o próximo retorno segue um ciclo único.
       </p>
+      <p className="revisoes-blocos-explicacao">Após a etapa 5, o assunto continua em manutenção: resultado bom retorna em 15 dias; médio ou baixo, em 10 dias.</p>
+      <AvisoContinuidadeRevisoes />
+      {configuracoes.metaRevisoesDiaria > 0 && atrasadas.length + paraHoje.length > configuracoes.metaRevisoesDiaria && (
+        <p className="aviso-continuidade" role="status">Há {atrasadas.length + paraHoje.length} revisões disponíveis para uma meta de {configuracoes.metaRevisoesDiaria} por dia. Os retornos permanecem visíveis. Escolha os prioritários; a agenda não adia a manutenção automaticamente.</p>
+      )}
 
       {revisoesSemVinculo.length > 0 && (
         <section className="revisoes-reparo-vinculos" aria-label="Revisões com vínculo pendente">
@@ -579,7 +587,8 @@ function GrupoRevisoes({
                 {rotuloOrigemRevisaoSimulado(revisao, nomesSimulados) && (
                   <small className="revisao-origem-simulado">{rotuloOrigemRevisaoSimulado(revisao, nomesSimulados)}</small>
                 )}
-                <span>Etapa {etapaEfetiva} • {formatarDataRevisao(revisao.dataPrevista)}{relacionadas.length > 1 ? " · ciclo unificado" : ""}</span>
+                <span>{revisao.manutencao ? "Manutenção após etapa 5" : `Etapa ${etapaEfetiva}`} • {formatarDataRevisao(revisao.dataPrevista)}{relacionadas.length > 1 ? " · ciclo unificado" : ""}</span>
+                {revisao.retomada && <small>Retorno recuperado{revisao.retomada.prioridadeHoje ? " · prioridade para hoje" : ""}. Seu histórico anterior foi preservado.</small>}
                 <small>
                   {diferenca < 0
                     ? `Atrasada há ${Math.abs(diferenca)} dia(s)`
@@ -776,7 +785,7 @@ function PrevisaoRetorno({
   if (!previsao) {
     return (
       <span>
-        <b>{rotulo}</b> → encerra o ciclo
+        <b>{rotulo}</b> → retorno precisa ser conferido
       </span>
     );
   }
@@ -786,7 +795,7 @@ function PrevisaoRetorno({
     return (
       <span>
         <b>{rotulo}</b> → {formatarDataRevisao(previsao.dataAgendada)}
-        {" · "}Etapa {etapa}
+        {" · "}{previsao.proxima.manutencao ? "Manutenção" : `Etapa ${etapa}`}
       </span>
     );
   }

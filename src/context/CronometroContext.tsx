@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { avaliarRevisaoPorQuestoes, concluirRevisaoNaLista, revisaoCorrespondeASessao } from "../utils/revisoes";
+import { registrarRetornoDeRevisaoAvulsa } from "../utils/continuidadeRevisoes";
 import { assuntoDaTrilhaRdc, ehGradeSoldadoPMPE } from "../utils/completarConteudosSoldadoPMPE";
 import { aplicarRevisaoPorDuvida } from "../utils/revisaoAdaptativa";
 import { useApp } from "./AppContext";
@@ -842,6 +843,14 @@ export function CronometroProvider({
         sessao: novaSessao,
       }));
     }
+    if (sessaoAtiva.tipo === "revisao" && !sessaoAtiva.revisaoId && avaliacaoRevisao) {
+      const avulsa = registrarRetornoDeRevisaoAvulsa({ materias, revisoes, sessao: novaSessao,
+        desempenho: avaliacaoRevisao, limiteDiario: configuracoes.metaRevisoesDiaria });
+      proximaRevisao = avulsa.proxima;
+      setRevisoes((anteriores) => registrarRetornoDeRevisaoAvulsa({ materias, revisoes: anteriores,
+        sessao: novaSessao, desempenho: avaliacaoRevisao,
+        limiteDiario: configuracoes.metaRevisoesDiaria }).revisoes);
+    }
 
     const missaoPlano = sessaoAtiva.missaoId
       ? planoPMPE
@@ -1063,7 +1072,11 @@ export function CronometroProvider({
           : sessaoAtiva.tipo === "aula" && duvida
             ? "Sessão salva. Aula concluída e dúvida enviada para a revisão adaptativa."
             : revisaoConcluida
-              ? "Sessão salva e revisão concluída. Agenda atualizada."
+              ? proximaRevisao
+                ? `Sessão salva e revisão concluída. Próximo retorno em ${new Date(proximaRevisao.dataPrevista).toLocaleDateString("pt-BR")}.`
+                : "Sessão salva. Confira o aviso de continuidade: o próximo retorno precisa ser verificado."
+              : sessaoAtiva.tipo === "revisao" && proximaRevisao
+                ? `Sessão salva. Retorno disponível em ${new Date(proximaRevisao.dataPrevista).toLocaleDateString("pt-BR")}.`
               : "Sessão finalizada e salva.",
       "success"
     );

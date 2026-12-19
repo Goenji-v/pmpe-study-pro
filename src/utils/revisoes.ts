@@ -20,6 +20,14 @@ export const INTERVALOS_REVISAO_DIAS: Record<EtapaRevisao, number> = {
   5: 30,
 };
 
+/** A quinta etapa continua em manutenção; uma nota baixa nunca encerra o assunto. */
+export function intervaloProximaRevisao(revisao: Pick<Revisao, "etapa" | "desempenho">): number {
+  if (revisao.etapa >= 5) return revisao.desempenho === "facil" ? 15 : 10;
+  return revisao.desempenho === "dificil" ? 1
+    : revisao.desempenho === "media" ? 3
+      : INTERVALOS_REVISAO_DIAS[(revisao.etapa + 1) as EtapaRevisao];
+}
+
 export function adicionarDias(data: Date, quantidadeDias: number) {
   const novaData = new Date(data);
   novaData.setDate(novaData.getDate() + quantidadeDias);
@@ -98,8 +106,9 @@ export function criarProximaRevisao(
   // Finalizar uma etapa sempre a encerra, independentemente da nota.
   // O desempenho controla apenas a data do próximo ciclo: uma nota baixa
   // não reabre a mesma etapa como se ela não tivesse sido concluída.
-  if (materiaComRevisaoManual(revisaoAtual.materia) || revisaoAtual.etapa >= 5) return null;
-  const proximaEtapa = (revisaoAtual.etapa + 1) as EtapaRevisao;
+  if (materiaComRevisaoManual(revisaoAtual.materia) || revisaoOriginadaDeSimulado(revisaoAtual)) return null;
+  const manutencao = revisaoAtual.etapa >= 5;
+  const proximaEtapa = Math.min(5, revisaoAtual.etapa + 1) as EtapaRevisao;
 
   const chavePrincipal = chaveAssuntoPrincipal(revisaoAtual);
   const jaExiste = revisoesExistentes.some(
@@ -116,10 +125,12 @@ export function criarProximaRevisao(
   );
   if (jaExiste) return null;
 
-  const intervalo = revisaoAtual.desempenho === "dificil" ? 1
-    : revisaoAtual.desempenho === "media" ? 3 : INTERVALOS_REVISAO_DIAS[proximaEtapa];
+  const intervalo = intervaloProximaRevisao(revisaoAtual);
   const dataIdeal = adicionarDias(agora, intervalo);
-  const dataPrevista = encontrarDataDisponivelParaRevisao({
+  dataIdeal.setHours(12, 0, 0, 0);
+  // O limite diário não pode transformar os 10/15 dias de manutenção em um
+  // afastamento indefinido. A tela sinaliza sobrecarga, preservando o retorno.
+  const dataPrevista = manutencao ? dataIdeal : encontrarDataDisponivelParaRevisao({
     dataBase: dataIdeal,
     revisoes: revisoesExistentes,
     limiteDiario,
@@ -140,6 +151,7 @@ export function criarProximaRevisao(
       grupoAssuntosIds: revisaoAtual.grupoAssuntosIds,
     } : {}),
     etapa: proximaEtapa,
+    ...(manutencao ? { manutencao: true } : {}),
     dataCriacao: agora.toISOString(),
     dataPrevista: dataPrevista.toISOString(),
     concluida: false,
@@ -163,16 +175,8 @@ export function preverDetalhesProximaRevisaoPorDesempenho(params: {
   limiteDiario?: number;
   agora?: Date;
 }): DetalhesPrevisaoRevisao | null {
-  if (params.revisao.etapa >= 5) return null;
-
   const agora = params.agora ?? new Date();
-  const proximaEtapa = (params.revisao.etapa + 1) as EtapaRevisao;
-  const diasIdeais =
-    params.desempenho === "dificil"
-      ? 1
-      : params.desempenho === "media"
-        ? 3
-        : INTERVALOS_REVISAO_DIAS[proximaEtapa];
+  const diasIdeais = intervaloProximaRevisao({ ...params.revisao, desempenho: params.desempenho });
 
   const dataIdeal = adicionarDias(agora, diasIdeais);
   dataIdeal.setHours(12, 0, 0, 0);
@@ -565,7 +569,9 @@ export function redistribuirRevisoesPendentes(
   const preservadas = revisoes.filter(
     (revisao) => !revisao.concluida && !idsAtivos.has(revisao.id)
   );
-  const pendentes = [...ativas]
+  const fixas = ativas.filter((revisao) => revisao.manutencao || revisao.retomada?.prioridadeHoje);
+  const idsFixos = new Set(fixas.map((revisao) => revisao.id));
+  const pendentes = ativas.filter((revisao) => !idsFixos.has(revisao.id))
     .sort(
       (a, b) =>
         new Date(a.dataPrevista).getTime() - new Date(b.dataPrevista).getTime() ||
@@ -575,6 +581,11 @@ export function redistribuirRevisoesPendentes(
 
   const hoje = inicioDoDia(new Date());
   const ocupacao = new Map<string, number>();
+  for (const revisao of fixas) {
+    const data = new Date(revisao.dataPrevista);
+    const chave = chaveData(data < hoje ? hoje : data);
+    ocupacao.set(chave, (ocupacao.get(chave) ?? 0) + 1);
+  }
 
   /*
    * A reorganização só empurra pendências para a frente quando o dia atingiu
@@ -606,7 +617,7 @@ export function redistribuirRevisoesPendentes(
     };
   });
 
-  return [...reorganizadas, ...preservadas, ...concluidas];
+  return [...fixas, ...reorganizadas, ...preservadas, ...concluidas];
 }
 
 export function inicioDoDia(data: Date) {
