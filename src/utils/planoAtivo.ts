@@ -55,3 +55,18 @@ export function indexarPlanoPorData(plano: SemanaPlano[], dataInicio?: string) {
   }
   return resultado;
 }
+
+/** Aviso de horizonte; nunca corta missões nem recalcula conclusões. */
+export function horizonteDepoisDaProva(plano: SemanaPlano[], dataInicio?: string, dataProva?: string, concluidas: readonly string[] = []) {
+  if (!dataProva || !/^\d{4}-\d{2}-\d{2}$/.test(dataProva)) return null;
+  const dataValida = new Date(dataProva + "T12:00:00Z");
+  if (!Number.isFinite(dataValida.getTime()) || dataValida.toISOString().slice(0,10) !== dataProva) return null;
+  const feitas = new Set(concluidas);
+  const programacao = indexarPlanoPorData(plano,dataInicio);
+  const posteriores = [...programacao.entries()].filter(([data,dia]) => data > dataProva && dia.missoes.some(m => !feitas.has(m.id)));
+  if (!posteriores.length) return null;
+  return {
+    fim: posteriores.map(([data])=>data).sort().at(-1)!,
+    pendentes: posteriores.reduce((s,[,dia])=>s+dia.missoes.filter(m=>!feitas.has(m.id)).length,0),
+  };
+}

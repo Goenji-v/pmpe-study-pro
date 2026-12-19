@@ -8,17 +8,13 @@ import {
   useApp,
 } from "../../context/AppContext";
 import { useAuth } from "../../context/AuthContext";
+import { AlertTriangle, CloudAlert, CloudCheck, CloudOff, CloudUpload, RefreshCw } from "lucide-react";
 import { listarBackupsAutomaticosLocais } from "../../services/seguranca/backupAutomaticoService";
 
+import { consultarUltimoBackupNuvem } from "../../services/seguranca/backupHistoricoService";
 import "./CloudStatus.css";
 
 const CHAVE_ULTIMO_BACKUP_MANUAL = "pmpe_ultimo_backup_schema18";
-
-function dataMaisRecente(datas: Array<string | null | undefined>) {
-  return datas
-    .filter((data): data is string => typeof data === "string" && data.length > 0)
-    .sort((a, b) => b.localeCompare(a))[0] ?? null;
-}
 
 function formatarDataHora(data: string | null) {
   if (!data) return "Ainda não registrado";
@@ -56,13 +52,28 @@ export default function CloudStatus() {
     return () => window.removeEventListener("pmpe-backup-atualizado", atualizar);
   }, []);
 
-  const ultimoBackup = useMemo(() => {
+  const [backupNuvem, setBackupNuvem] = useState<{ usuarioId: string; data: string | null; status: "carregando" | "ok" | "erro" } | null>(null);
+  useEffect(() => {
+    if (!painelAberto || !usuarioId) return;
+    let ativo = true;
+    setBackupNuvem({ usuarioId, data: null, status: "carregando" });
+    void consultarUltimoBackupNuvem(usuarioId).then(data => {
+      if (ativo) setBackupNuvem({ usuarioId, data, status: "ok" });
+    }).catch(() => {
+      if (ativo) setBackupNuvem({ usuarioId, data: null, status: "erro" });
+    });
+    return () => { ativo = false; };
+    // A abertura do painel, a sincronização e o evento de backup atualizam a consulta.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [painelAberto, usuarioId, ultimaSincronizacao, versaoBackup]);
+
+  const backupLocal = useMemo(() => {
     const manual = localStorage.getItem(CHAVE_ULTIMO_BACKUP_MANUAL);
     const automatico = usuarioId
       ? listarBackupsAutomaticosLocais(usuarioId)[0]?.criadoEm ?? null
       : null;
 
-    return dataMaisRecente([manual, automatico]);
+    return { manual, automatico };
     // versaoBackup e statusNuvem são gatilhos explícitos para reler o localStorage.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [usuarioId, versaoBackup, statusNuvem]);
@@ -102,7 +113,9 @@ export default function CloudStatus() {
   const texto =
     statusNuvem === "carregando"
       ? "Carregando nuvem"
-      : statusNuvem === "salvando"
+      : statusNuvem === "verificando"
+        ? "Verificando nuvem"
+        : statusNuvem === "salvando"
         ? "Salvando"
         : statusNuvem === "offline"
           ? alteracoesPendentes > 0
@@ -114,11 +127,23 @@ export default function CloudStatus() {
               ? "Erro na nuvem"
               : "Sincronizado";
 
+  const IconeStatus = {
+    sincronizado: CloudCheck,
+    salvando: CloudUpload,
+    carregando: RefreshCw,
+    verificando: RefreshCw,
+    erro: CloudAlert,
+    offline: CloudOff,
+    conflito: AlertTriangle,
+  }[statusNuvem];
+
   const detalheStatus =
     erroNuvem ||
     (statusNuvem === "sincronizado"
-      ? "Dados confirmados no Supabase."
-      : "A sincronização está sendo acompanhada pelo Study Pro.");
+      ? `Dados confirmados no Supabase. Última sincronização: ${formatarDataHora(ultimaSincronizacao)}.`
+      : statusNuvem === "verificando"
+        ? "Consultando a nuvem. Aguarde a confirmação dos dados."
+        : "A sincronização está sendo acompanhada pelo Study Pro.");
 
   return (
     <div className="cloud-status-wrap">
@@ -127,9 +152,10 @@ export default function CloudStatus() {
         className={`cloud-status cloud-status-${statusNuvem}`}
         onClick={() => setPainelAberto((aberto) => !aberto)}
         aria-expanded={painelAberto}
-        title={detalheStatus}
+        title={`${texto} — ${detalheStatus}`}
+        aria-label={`Segurança dos dados: ${texto}`}
       >
-        <span className="cloud-status-dot" />
+        <IconeStatus className="cloud-status-icon" size={20} strokeWidth={2} aria-hidden="true" />
         <strong>{texto}</strong>
         <span className="cloud-status-chevron" aria-hidden="true">⌄</span>
       </button>
@@ -152,8 +178,16 @@ export default function CloudStatus() {
               <strong>{formatarDataHora(ultimaSincronizacao)}</strong>
             </div>
             <div>
-              <span>Último backup</span>
-              <strong>{formatarDataHora(ultimoBackup)}</strong>
+              <span>Último backup na nuvem</span>
+              <strong>{backupNuvem?.usuarioId !== usuarioId || backupNuvem?.status === "carregando" ? "Consultando..." : backupNuvem?.status === "erro" ? "Consulta indisponível" : formatarDataHora(backupNuvem?.data ?? null)}</strong>
+            </div>
+            <div>
+              <span>Última cópia automática local</span>
+              <strong>{formatarDataHora(backupLocal.automatico)}</strong>
+            </div>
+            <div>
+              <span>Última solicitação de download</span>
+              <strong>{formatarDataHora(backupLocal.manual)}</strong>
             </div>
             <div>
               <span>Alterações pendentes</span>

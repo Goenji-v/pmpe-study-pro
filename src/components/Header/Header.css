@@ -205,7 +205,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    padding-right: 100px;
+    padding-right: 0;
     box-sizing: border-box;
   }
 
@@ -215,20 +215,20 @@
   }
 
   .header-acoes .cloud-status {
-    max-width: min(145px, calc(100vw - 184px));
+    max-width: 145px;
+  }
+
+  .header-acoes > .header-notification-button {
+    flex: 0 0 42px;
   }
 
   .header-acoes .user-profile-menu {
-    position: absolute;
-    top: 7px;
-    right: 8px;
+    position: relative;
     z-index: 2;
   }
 
   .header .header-acoes > .header-notification-button[aria-label="Notificações"] {
-    position: absolute !important;
-    top: 7px;
-    right: 61px;
+    position: relative;
     z-index: 2;
     width: 42px;
     height: 42px;
@@ -297,3 +297,27 @@
   .header-prova>span{display:none}
 }
 @media (max-width:980px){.header-prova{display:none}}
+
+/* Em telas estreitas, os cinco controles ocupam espaços próprios; nenhum
+   botão absoluto sobrepõe os vizinhos. O status mantém nome acessível. */
+@media (max-width: 430px) {
+  .header .header-acoes {
+    gap: 5px !important;
+    padding-right: 0 !important;
+  }
+  .header .header-acoes .cloud-status {
+    width: 40px;
+    max-width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .header .header-acoes .cloud-status strong,
+  .header .header-acoes .cloud-status-chevron {
+    display: none;
+  }
+  .header .header-acoes > .header-notification-button {
+    width: 40px;
+    flex-basis: 40px;
+    height: 40px;
+  }
+}

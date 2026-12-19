@@ -30,6 +30,7 @@ import {
 } from "../../services/conteudos/navegarConteudos";
 import { localizarProximaAula } from "../../services/conteudos/localizarConteudo";
 import { criarDadosSessaoDaMissao } from "../../services/conteudos/sincronizacaoCanonica";
+import { localizarDestinoVisivel, materiasVisiveisNosEstudos } from "../../utils/destinoMissaoVisivel";
 
 import {
   calcularGamificacao,
@@ -479,15 +480,17 @@ function iniciarProximaAulaPortugues() {
       dia
     );
 
+    const destino = localizarDestinoVisivel(materiasVisiveisNosEstudos(materias, configuracoes), missao);
+    const prefill = destino ? { ...dadosSessao, materia: destino.materia.nome, materiaId: destino.materia.id, modulo: destino.modulo.nome, moduloId: destino.modulo.id, assunto: destino.assunto.nome, assuntoId: destino.assunto.id, aulaId: destino.aula?.id, urlAula: destino.aula?.url ?? destino.assunto.aula ?? dadosSessao.urlAula } : dadosSessao;
     sessionStorage.setItem(
       "pmpe:central-estudos:prefill",
-      JSON.stringify(dadosSessao)
+      JSON.stringify(prefill)
     );
 
     navigate("/central-estudos", {
       state: {
         origem: "dashboard",
-        prefillSessao: dadosSessao,
+        prefillSessao: prefill,
       },
     });
   }
@@ -516,11 +519,11 @@ function iniciarProximaAulaPortugues() {
 
       <section className="dashboard-pro-hero">
         <article className="dashboard-pro-mission">
-          <span className="dashboard-pro-kicker">◎ MISSÃO DE HOJE</span>
+          <span className="dashboard-pro-kicker">◎ {dadosPlano.missaoHoje && (dadosPlano.missaoHoje.semana !== dadosPlano.semanaAtual || dadosPlano.missaoHoje.dia !== dadosPlano.diaAtual) ? "PRÓXIMA PENDÊNCIA" : "MISSÃO DE HOJE"}</span>
           {dadosPlano.missaoHoje ? (
             <>
               <h2>{dadosPlano.missaoHoje.missao.materia} — {dadosPlano.missaoHoje.missao.assunto}</h2>
-              <span className="dashboard-pro-badge">{configuracoes.concurso || "PMPE"}</span>
+              <span className="dashboard-pro-badge">{configuracoes.concurso || "PMPE"} · Semana {dadosPlano.missaoHoje.semana} · Dia {dadosPlano.missaoHoje.dia}</span>
               <div className="dashboard-pro-progress-row"><div className="dashboard-pro-progress"><div style={{width:`${dadosPlano.progressoSemana}%`}} /></div><strong>{dadosPlano.progressoSemana}%</strong></div>
               <div className="dashboard-pro-mission-meta"><span>▣ {dadosPlano.missaoHoje.missao.tipo || "Aula"}</span><b>•</b><span>◉ {questoesHoje} questões hoje</span><b>•</b><span>↻ {revisoesConcluidasHoje} {revisoesConcluidasHoje === 1 ? "revisão" : "revisões"}</span></div>
               <div className="dashboard-pro-actions">
@@ -539,7 +542,7 @@ function iniciarProximaAulaPortugues() {
                       navigate("/plano", { state: { semana, dia } });
                       return;
                     }
-                    navigate("/estudos");
+                    navigate("/estudos", { state: { abrirMissao: missao, semana, dia } });
                   }}
                 >
                   {dadosPlano.missaoHoje.dia === 7 || dadosPlano.missaoHoje.missao.tipo === "redacao" || dadosPlano.missaoHoje.missao.tipo === "simulado"

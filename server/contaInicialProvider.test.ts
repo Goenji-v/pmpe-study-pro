@@ -13,20 +13,36 @@ test("Provider real cria vazio, troca conta sem herdar estado e descarta fila an
   // hooks React e fila offline são exatamente os usados pelo aplicativo.
   const nuvem = new Map<string, any>();
   const ambiente: any = { usuario: { id: "conta-a", user_metadata: { nome: "Ana" } } };
+  let perderRespostaAposCommit = false;
+  let chamadasCas = 0;
   const supabase = {
+    async rpc(nome: string, args: { p_expected_revision: number; p_estado: any }) {
+      assert.equal(nome, "salvar_estado_app_cas");
+      chamadasCas++;
+      const uid = ambiente.usuario.id;
+      const revisaoAtual = nuvem.get(uid)?.syncRevision ?? 0;
+      if (revisaoAtual !== args.p_expected_revision) return { data: { ok: false, revisao_atual: revisaoAtual }, error: null };
+      const revisaoNova = revisaoAtual + 1;
+      nuvem.set(uid, structuredClone({ ...args.p_estado, syncRevision: revisaoNova }));
+      if (perderRespostaAposCommit) {
+        perderRespostaAposCommit = false;
+        return { data: null, error: { message: "resposta perdida após commit" } };
+      }
+      return { data: { ok: true, revisao_atual: revisaoNova }, error: null };
+    },
     from(tabela: string) {
       let uid = "";
       const query: any = {
         select() { return query; }, eq(_campo: string, valor: string) { uid = valor; return query; },
-        order() { return query; }, limit() { return Promise.resolve({ data: [], error: null }); },
+        in() { return query; }, order() { return query; }, limit() { return Promise.resolve({ data: [], error: null }); },
         maybeSingle() { return Promise.resolve({ data: nuvem.has(uid) ? { user_id: uid, dados: { appState: structuredClone(nuvem.get(uid)) } } : null, error: null }); },
-        upsert(linha: any) { assert.equal(tabela, "configuracoes"); nuvem.set(linha.user_id, structuredClone(linha.dados.appState)); return Promise.resolve({ error: null }); },
+        upsert() { assert.equal(tabela, "backups", "O cliente não deve fazer upsert de configuracoes"); return Promise.resolve({ error: null }); },
       };
       return query;
     },
   };
   const resultado = await build({
-    stdin: { contents: 'export * from "./src/context/AppContext"; export * from "./src/services/seguranca/protecaoSincronizacaoService";', resolveDir: process.cwd(), loader: "ts" },
+    stdin: { contents: 'export * from "./src/context/AppContext"; export * from "./src/services/seguranca/protecaoSincronizacaoService"; export * from "./src/services/sincronizacaoService";', resolveDir: process.cwd(), loader: "ts" },
     bundle: true, write: false, platform: "node", format: "cjs", packages: "external", jsx: "automatic",
     define: { "import.meta.env": "{}" },
     plugins: [{ name: "fronteira-teste", setup(builder) {
@@ -59,6 +75,24 @@ test("Provider real cria vazio, troca conta sem herdar estado e descarta fila an
     assert.equal(document.querySelector("output")?.textContent, "Ana:0");
     assert.equal(nuvem.get("conta-a").materias.length, 0);
     assert.equal(nuvem.get("conta-a").configuracoes.planoPadraoAtivo, false);
+    // A fronteira de rede simula um commit que ocorreu antes da resposta perdida.
+    // Exercita o serviço real, não apenas a implementação da RPC simulada.
+    const antes = structuredClone(nuvem.get("conta-a"));
+    const chamadasAntes = chamadasCas;
+    const candidato = { ...antes, missoesConcluidas: ["confirmado-sem-resposta"] };
+    perderRespostaAposCommit = true;
+    await assert.rejects(
+      app.salvarEstadoEstruturalComSeguranca("conta-a", antes, candidato),
+      /A nuvem não foi revertida automaticamente/
+    );
+    assert.equal(chamadasCas, chamadasAntes + 1);
+    assert.equal(nuvem.get("conta-a").syncRevision, antes.syncRevision + 1);
+    assert.deepEqual(nuvem.get("conta-a").missoesConcluidas, ["confirmado-sem-resposta"]);
+    await assert.rejects(
+      app.salvarEstadoEstruturalComSeguranca("conta-a", antes, antes),
+      /Conflito de sincronização/
+    );
+    assert.deepEqual(nuvem.get("conta-a").missoesConcluidas, ["confirmado-sem-resposta"]);
     const anterior = structuredClone(nuvem.get("conta-a"));
     anterior.materias = [{ id: "minha", nome: "Minha matéria", cor: "#123456", modulos: [{ id: "meu", nome: "Meu módulo", assuntos: [] }] }];
     nuvem.set("conta-a", anterior);

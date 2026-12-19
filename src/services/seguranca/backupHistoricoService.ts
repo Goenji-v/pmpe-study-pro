@@ -120,6 +120,17 @@ export async function registrarBackupIncrementalNuvem(
   }
 }
 
+/** Consulta apenas metadados da última cópia da conta; não baixa o estado. */
+export async function consultarUltimoBackupNuvem(usuarioId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("backups")
+    .select("created_at,criadoEm:dados->>criadoEm")
+    .eq("user_id", usuarioId)
+    .in("dados->>tipo", tiposHistorico)
+    .order("created_at", { ascending: false }).limit(1);
+  if (error) throw new Error("Não foi possível consultar a última cópia na nuvem.");
+  return data?.[0]?.criadoEm ?? data?.[0]?.created_at ?? null;
+}
+
 export async function listarBackupsHistoricoNuvem(
   usuarioId: string
 ): Promise<BackupHistoricoNuvem[]> {
