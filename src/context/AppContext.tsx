@@ -72,7 +72,6 @@ import {
   obterRevisaoSincronizacao,
   salvarEstadoComControleDeRevisao,
   salvarEstadoEstruturalComSeguranca,
-  salvarEstadoNaNuvem,
   validarIntegridadeEstado,
   ConflitoSincronizacaoError,
   type EstadoAppNuvem,
@@ -1580,7 +1579,7 @@ function EstadoDaConta({
               salvoEm: agora,
             };
 
-            await salvarEstadoEstruturalComSeguranca(
+            estadoFinal = await salvarEstadoEstruturalComSeguranca(
               idDaConta,
               estadoNuvem,
               estadoFinal
@@ -1600,17 +1599,18 @@ function EstadoDaConta({
             salvoEm: agora,
           };
 
-          await salvarEstadoNaNuvem(
+          // Se outra sessão criou a conta depois da consulta, o CAS de
+          // revisão zero recusa sobrescrever o estado dela.
+          const inicialConfirmado = await salvarEstadoComControleDeRevisao(
             idDaConta,
-            estadoInicial
+            estadoInicial,
+            0
           );
 
           if (!ativo) return;
 
-          aplicarEstadoDaNuvem(
-            estadoInicial
-          );
-          confirmarSincronizacaoLocal(idDaConta, estadoInicial);
+          aplicarEstadoDaNuvem(inicialConfirmado);
+          confirmarSincronizacaoLocal(idDaConta, inicialConfirmado);
         }
 
         nuvemInicializadaRef.current = true;
@@ -2180,17 +2180,17 @@ function EstadoDaConta({
 
       validarIntegridadeEstado(proximo);
 
-      await salvarEstadoEstruturalComSeguranca(
+      const confirmado = await salvarEstadoEstruturalComSeguranca(
         usuario.id,
         anterior,
         proximo,
         motivo
       );
 
-      aplicarEstadoDaNuvem(proximo);
+      aplicarEstadoDaNuvem(confirmado);
       confirmarSincronizacaoLocal(
         usuario.id,
-        proximo
+        confirmado
       );
     });
   }
@@ -2258,19 +2258,17 @@ function EstadoDaConta({
 
     validarIntegridadeEstado(restaurado);
 
-    if (estadoNuvem) {
-      await salvarEstadoEstruturalComSeguranca(
-        usuario.id,
-        estadoNuvem,
-        restaurado,
-        "antes_restauracao_manual"
-      );
-    } else {
-      await salvarEstadoNaNuvem(usuario.id, restaurado);
-    }
+    const confirmado = estadoNuvem
+      ? await salvarEstadoEstruturalComSeguranca(
+          usuario.id,
+          estadoNuvem,
+          restaurado,
+          "antes_restauracao_manual"
+        )
+      : await salvarEstadoComControleDeRevisao(usuario.id, restaurado, 0);
 
-    aplicarEstadoDaNuvem(restaurado);
-    confirmarSincronizacaoLocal(usuario.id, restaurado);
+    aplicarEstadoDaNuvem(confirmado);
+    confirmarSincronizacaoLocal(usuario.id, confirmado);
   }
 
   useEffect(() => {
