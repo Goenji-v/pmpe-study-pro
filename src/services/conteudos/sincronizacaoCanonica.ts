@@ -40,6 +40,27 @@ const missoesPorId = new Map(
   missoes.map((missao) => [missao.id, missao])
 );
 
+// Matérias são atualizadas de forma imutável. A mesma árvore pode resolver
+// centenas de registros sem reconstruir suas pastas para cada registro.
+// O WeakMap libera a projeção quando a árvore antiga deixa de ser usada.
+const pastasPorMateria = new WeakMap<Materia, {
+  modulos: Materia["modulos"];
+  assuntos: Materia["assuntos"];
+  associacoes: Materia["associacoesConteudo"];
+  nome: string;
+  lista: ReturnType<typeof listarAssuntosUnificadosComModulo>;
+}>();
+
+function pastasDaMateria(materia: Materia) {
+  const anterior = pastasPorMateria.get(materia);
+  if (anterior && anterior.modulos === materia.modulos && anterior.assuntos === materia.assuntos &&
+      anterior.associacoes === materia.associacoesConteudo && anterior.nome === materia.nome) return anterior.lista;
+  const lista = listarAssuntosUnificadosComModulo(materia);
+  pastasPorMateria.set(materia, {modulos: materia.modulos, assuntos: materia.assuntos,
+    associacoes: materia.associacoesConteudo, nome: materia.nome, lista});
+  return lista;
+}
+
 /**
  * Etapa 15 — fonte única para resolver qualquer referência de conteúdo.
  * IDs canônicos têm prioridade; nomes antigos e missões do plano são apenas
@@ -53,7 +74,7 @@ export function localizarReferenciaCanonica(
     (entrada.materiaId && m.idsLegados?.includes(entrada.materiaId)) ||
     (entrada.materia && materiasEquivalentes(m.nome,entrada.materia)));
   if (materiaUnificada) {
-    const lista = listarAssuntosUnificadosComModulo(materiaUnificada);
+    const lista = pastasDaMateria(materiaUnificada);
     const exata = entrada.assuntoId && lista.find(({assunto}) => assunto.id === entrada.assuntoId || assunto.idsLegados?.includes(entrada.assuntoId!));
     if (exata) return {materia:materiaUnificada,...exata};
     if (entrada.assunto) {
