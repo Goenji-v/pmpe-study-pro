@@ -60,6 +60,19 @@ function refConteudo(materia: Materia, modulo: { id: string; nome: string }, ass
 export function auditarContinuidadeRevisoes(entrada: Entrada): {
   lacunas: LacunaRevisao[]; semIdentificacao: Referencia[];
 } {
+  // As mesmas referências participam da união, do agrupamento e da cobertura.
+  // Seus aliases são calculados uma vez por auditoria, sem cache persistente.
+  const chavesPorReferencia = new Map<Referencia, string[]>();
+  const chavesDaReferencia = (ref: Referencia) => {
+    let resultado = chavesPorReferencia.get(ref);
+    if (!resultado) { resultado = chaves(ref); chavesPorReferencia.set(ref, resultado); }
+    return resultado;
+  };
+  const materiasPorChave = new Map<string, Materia>();
+  for (const materia of entrada.materias) {
+    const chave = chaveDaMateria(materia.nome);
+    if (!materiasPorChave.has(chave)) materiasPorChave.set(chave, materia);
+  }
   const evidencias: Evidencia[] = [];
   const referenciasConteudo: Referencia[] = [];
   for (const materia of entrada.materias) {
@@ -107,7 +120,7 @@ export function auditarContinuidadeRevisoes(entrada: Entrada): {
     return atual;
   };
   const unir = (ref: Referencia) => {
-    const lista = chaves(ref);
+    const lista = chavesDaReferencia(ref);
     for (const chave of lista) if (!pais.has(chave)) pais.set(chave, chave);
     const principal = raiz(lista[0]);
     for (const chave of lista) pais.set(raiz(chave), principal);
@@ -121,16 +134,16 @@ export function auditarContinuidadeRevisoes(entrada: Entrada): {
   const semIdentificacao: Referencia[] = [];
   for (const e of evidencias) {
     if (materiaComRevisaoManual(e.ref.materia)) continue;
-    const materia = entrada.materias.find((m) => chaveDaMateria(m.nome) === chaveDaMateria(e.ref.materia));
+    const materia = materiasPorChave.get(chaveDaMateria(e.ref.materia));
     if (!materia || !nome(e.ref.assunto) ||
         /^(geral|revisao geral|conteudo|assunto)$|^reforco direcionado\b|^revisao das leis ja estudadas\b/.test(nome(e.ref.assunto)) ||
         chaveDaMateria(e.ref.materia) === "revisao dos erros dos simulados") {
       semIdentificacao.push(e.ref); continue;
     }
-    const chave = raiz(chaves(e.ref)[0]);
+    const chave = raiz(chavesDaReferencia(e.ref)[0]);
     const grupo = grupos.get(chave) ?? []; grupo.push(e); grupos.set(chave, grupo);
   }
-  const cobertas = new Set(ativas.map((r) => raiz(chaves(r)[0])));
+  const cobertas = new Set(ativas.map((r) => raiz(chavesDaReferencia(r)[0])));
   const lacunas: LacunaRevisao[] = [];
   for (const [chave, grupo] of grupos) {
     if (cobertas.has(chave)) continue;
@@ -141,8 +154,8 @@ export function auditarContinuidadeRevisoes(entrada: Entrada): {
     // Um representante que pertence ao catálogo/curso tem prioridade sobre
     // nomes antigos, mas só quando a identidade já foi comprovada acima.
     const ref = grupo.every((e) => e.parcial) ? ultima.ref
-      : referenciasConteudo.find((r) => raiz(chaves(r)[0]) === chave) ?? ultima.ref;
-    const materia = entrada.materias.find((m) => chaveDaMateria(m.nome) === chaveDaMateria(ref.materia))!;
+      : referenciasConteudo.find((r) => raiz(chavesDaReferencia(r)[0]) === chave) ?? ultima.ref;
+    const materia = materiasPorChave.get(chaveDaMateria(ref.materia))!;
     lacunas.push({ chave, referencia: { ...ref, materiaId: materia.id, materia: materia.nome },
       ultimaAtividadeEm: ordenadas.find((e) => e.data && Number.isFinite(Date.parse(e.data)))?.data,
       revisaoAnterior, sessaoAnterior });

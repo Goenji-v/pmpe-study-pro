@@ -20,7 +20,7 @@ import type { Revisao, SessaoEstudo } from "../../types";
 import { localizarReferenciaCanonica } from "../../services/conteudos/sincronizacaoCanonica";
 import { materiasEquivalentes } from "../../utils/uniaoGradeEstudos";
 import { planejarRevisaoPendente } from "../../utils/revisaoAdaptativa";
-import { montarHistoricoRevisaoIntegrado, type ItemHistoricoRevisao } from "../../utils/historicoRevisoesIntegrado";
+import { montarHistoricoRevisaoIntegrado } from "../../utils/historicoRevisoesIntegrado";
 import {
   pendentesUnicasPorAssunto,
   revisoesDoMesmoAssunto,
@@ -502,6 +502,33 @@ function GrupoRevisoes({
   const [opcoesId, setOpcoesId] = useState<string | null>(null);
   const [historicoId, setHistoricoId] = useState<string | null>(null);
 
+  // Abrir opções ou um histórico não precisa simular os três desempenhos
+  // novamente para todos os cartões. A troca do dia renova as datas exibidas.
+  const diaAtual = new Date().toDateString();
+  const previsoesPorRevisao = useMemo(() => {
+    const hoje = new Date().toDateString();
+    // Conclusões antigas não ocupam a agenda. Mantemos todas as pendências
+    // e as conclusões de hoje, exatamente as entradas usadas pelo agendador.
+    const revisoesDaAgenda = revisoesBase.filter(item => !item.concluida ||
+      (item.dataConclusao && new Date(item.dataConclusao).toDateString() === hoje));
+    return new Map(revisoes.map((revisao) => {
+      const relacionadas = revisoesDoMesmoAssunto(revisoesBase, revisao);
+      const etapaEfetiva = Math.min(revisao.etapa, ...relacionadas.map((item) => item.etapa));
+      const idsRelacionados = new Set(relacionadas.map((item) => item.id));
+      const revisoesParaPrevisao = relacionadas.length > 1
+        ? revisoesDaAgenda.filter((item) => !idsRelacionados.has(item.id) || item.id === revisao.id)
+        : revisoesDaAgenda;
+      const revisaoParaPrevisao = etapaEfetiva !== revisao.etapa
+        ? { ...revisao, etapa: etapaEfetiva as Revisao["etapa"] }
+        : revisao;
+      const prever = (desempenho: DesempenhoRevisao) => preverDetalhesProximaRevisaoPorDesempenho({
+        revisao: revisaoParaPrevisao, desempenho, revisoesExistentes: revisoesParaPrevisao, limiteDiario,
+      });
+      return [revisao.id, {relacionadas, etapaEfetiva, previsaoDificil: prever("dificil"),
+        previsaoMedia: prever("media"), previsaoFacil: prever("facil")}];
+    }));
+  }, [revisoes, revisoesBase, limiteDiario, diaAtual]);
+
 
   function alternarAvaliacao(id: string) {
     setAvaliandoId((atual) => (atual === id ? null : id));
@@ -529,16 +556,8 @@ function GrupoRevisoes({
           const avaliando = avaliandoId === revisao.id;
           const mostrandoOpcoes = opcoesId === revisao.id;
           const plano = planejarRevisaoPendente(revisao);
-          const relacionadas = revisoesDoMesmoAssunto(revisoesBase, revisao);
+          const {relacionadas, etapaEfetiva, previsaoDificil, previsaoMedia, previsaoFacil} = previsoesPorRevisao.get(revisao.id)!;
           const assuntoPrincipal = tituloAssuntoPrincipal(revisao);
-          const etapaEfetiva = Math.min(revisao.etapa, ...relacionadas.map((item) => item.etapa));
-          const idsRelacionados = new Set(relacionadas.map((item) => item.id));
-          const revisoesParaPrevisao = relacionadas.length > 1
-            ? revisoesBase.filter((item) => !idsRelacionados.has(item.id) || item.id === revisao.id)
-            : revisoesBase;
-          const revisaoParaPrevisao = etapaEfetiva !== revisao.etapa
-            ? { ...revisao, etapa: etapaEfetiva as Revisao["etapa"] }
-            : revisao;
           const quando =
             diferenca < 0
               ? `Atrasada há ${Math.abs(diferenca)} dia(s)`
@@ -547,31 +566,7 @@ function GrupoRevisoes({
                 : diferenca === 1
                   ? "Amanhã"
                   : `Daqui a ${diferenca} dias`;
-          const previsaoDificil = preverDetalhesProximaRevisaoPorDesempenho({
-            revisao: revisaoParaPrevisao,
-            desempenho: "dificil",
-            revisoesExistentes: revisoesParaPrevisao,
-            limiteDiario,
-          });
-          const previsaoMedia = preverDetalhesProximaRevisaoPorDesempenho({
-            revisao: revisaoParaPrevisao,
-            desempenho: "media",
-            revisoesExistentes: revisoesParaPrevisao,
-            limiteDiario,
-          });
-          const previsaoFacil = preverDetalhesProximaRevisaoPorDesempenho({
-            revisao: revisaoParaPrevisao,
-            desempenho: "facil",
-            revisoesExistentes: revisoesParaPrevisao,
-            limiteDiario,
-          });
-
           const mostrandoHistorico = historicoId === revisao.id;
-          const historico = montarHistoricoRevisaoIntegrado(
-            revisao,
-            revisoesBase,
-            sessoes
-          );
 
           return (
             <article key={revisao.id} className="revisao-card">
@@ -739,7 +734,8 @@ function GrupoRevisoes({
               {mostrandoHistorico && (
                 <HistoricoRevisao
                   revisaoAtual={revisao}
-                  itens={historico}
+                  revisoes={revisoesBase}
+                  sessoes={sessoes}
                 />
               )}
             </article>
@@ -811,11 +807,15 @@ function PrevisaoRetorno({
 
 function HistoricoRevisao({
   revisaoAtual,
-  itens,
+  revisoes,
+  sessoes,
 }: {
   revisaoAtual: Revisao;
-  itens: ItemHistoricoRevisao[];
+  revisoes: Revisao[];
+  sessoes: SessaoEstudo[];
 }) {
+  const itens = useMemo(() => montarHistoricoRevisaoIntegrado(revisaoAtual, revisoes, sessoes),
+    [revisaoAtual, revisoes, sessoes]);
   return (
     <div className="revisao-historico-assunto">
       <div className="revisao-historico-cabecalho">
