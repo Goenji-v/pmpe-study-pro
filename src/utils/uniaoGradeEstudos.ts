@@ -21,6 +21,7 @@ import {
   identificarDisciplina,
   textoIdentidadeCurso,
 } from "./classificacaoCurso";
+import { identificarPastaConteudo, indexarIdentidadesConteudo } from "./identidadeConteudo";
 
 const STOPWORDS = new Set([
   "a", "ao", "aos", "as", "com", "como", "da", "das", "de", "do", "dos",
@@ -49,6 +50,7 @@ type ResultadoAssociacao = {
   status: "automatico" | "ambiguo" | "complementar";
   assunto?: Assunto;
   candidatos: CandidatoVinculoCurso[];
+  bloquearModulo?: boolean;
 };
 
 export type OpcoesUniaoGrade = {
@@ -91,7 +93,7 @@ export function unificarGradeEditalCursos({
     );
   });
 
-  return normalizarGrade(materias)
+  return indexarIdentidadesConteudo(normalizarGrade(materias))
     .filter((materia) => materia.assuntos.length > 0)
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
@@ -697,7 +699,7 @@ function aplicarCursoNaGrade(
       const associacaoModulo = resolverAssociacao(
         moduloCurso.nome,
         moduloCurso.nome,
-        assuntosAtuais()
+        assuntosAtuais(), materia.nome
       );
 
       for (const aulaCurso of moduloCurso.aulas
@@ -721,10 +723,11 @@ function aplicarCursoNaGrade(
           const associacaoAula = resolverAssociacao(
             aulaCurso.nome,
             moduloCurso.nome,
-            assuntosAtuais().filter((assunto) => !assunto.complementarAoEdital)
+            assuntosAtuais().filter((assunto) => !assunto.complementarAoEdital), materia.nome
           );
 
           const usarModulo =
+            !associacaoAula.bloquearModulo &&
             associacaoAula.status !== "automatico" &&
             associacaoModulo.status === "automatico";
 
@@ -793,10 +796,23 @@ function aplicarCursoNaGrade(
 function resolverAssociacao(
   nomeAula: string,
   nomeModulo: string,
-  assuntos: Assunto[]
+  assuntos: Assunto[], materia?: string
 ): ResultadoAssociacao {
   if (assuntos.length === 0) {
     return { status: "complementar", candidatos: [] };
+  }
+
+  if (materia) {
+    const identidade = identificarPastaConteudo(materia,nomeAula);
+    if (identidade.status === "revisar" && identidade.candidatos.length > 0) {
+      return {status:"ambiguo",bloquearModulo:true,candidatos:assuntos.filter(a =>
+        identidade.candidatos.some(c => c.id === identificarPastaConteudo(materia,a.nome).id))
+        .map(a => ({assuntoId:a.id,nome:a.nome,score:1}))};
+    }
+    const exata = assuntos.find(a => identificarPastaConteudo(materia,a.nome).id === identidade.id);
+    if (exata && identidade.status !== "revisar") return {status:"automatico",assunto:exata,
+      candidatos:[{assuntoId:exata.id,nome:exata.nome,score:1}]};
+    if (identidade.status === "identificado") return {status:"complementar",candidatos:[],bloquearModulo:true};
   }
 
   const candidatos = assuntos
@@ -864,7 +880,7 @@ function obterOuCriarComplemento({
   status: "ambiguo" | "complementar" | "automatico" | "manual";
   candidatos: CandidatoVinculoCurso[];
 }) {
-  const nome = nomeComplemento(materiaCurso, moduloCurso, aulaCurso);
+  const nome = status === "ambiguo" ? aulaCurso.nome : nomeComplemento(materiaCurso, moduloCurso, aulaCurso);
   const existentes = modulos.flatMap((modulo) => modulo.assuntos);
   const equivalente = melhorAssunto(
     existentes.filter((assunto) => assunto.complementarAoEdital),

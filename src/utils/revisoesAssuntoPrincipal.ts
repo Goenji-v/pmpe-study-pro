@@ -2,6 +2,7 @@ import type { Revisao } from "../types";
 import { identificarGrupoIntegrado, normalizarTopicoIntegrado } from "./catalogoRevisoesIntegradas";
 import { chaveDaMateria } from "./desempenhoMaterias";
 import { materiaComRevisaoManual } from "./revisoesRegulares";
+import { identificarPastaConteudo, identidadeDaDisciplina } from "./identidadeConteudo";
 
 type Referencia = Pick<Revisao, "materia" | "assunto"> &
   Partial<Pick<Revisao, "escopoGrupo" | "revisaoIndividualDoAssunto" | "origemSimulado" | "id" | "integradaEmId">>;
@@ -13,6 +14,11 @@ type Referencia = Pick<Revisao, "materia" | "assunto"> &
  * independentes quando não fizerem parte destas famílias.
  */
 export function chaveAssuntoPrincipal(revisao: Referencia): string | null {
+  if (!revisao.escopoGrupo && !revisao.origemSimulado && !revisao.integradaEmId && !revisao.id?.startsWith("ia-") &&
+      identidadeDaDisciplina(revisao.materia) === "legislacao") {
+    const identidade = identificarPastaConteudo(revisao.materia,revisao.assunto);
+    if (identidade.status === "identificado") return identidade.id;
+  }
   if (revisao.escopoGrupo || revisao.revisaoIndividualDoAssunto || revisao.origemSimulado ||
       revisao.integradaEmId || revisao.id?.startsWith("ia-")) return null;
   const grupo = identificarGrupoIntegrado(revisao);

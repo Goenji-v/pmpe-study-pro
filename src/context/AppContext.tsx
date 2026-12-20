@@ -27,6 +27,7 @@ import {
 import { obterReferenciasDaMissao, planoPMPE, planoPMPELegado } from "../data/planoPMPE";
 import { criarPrimeiraRevisao, recuperarConclusoesRevisaoPorSessoesOrfas } from "../utils/revisoes";
 import { reconciliarArgumentativaLegada } from "../utils/revisoesAssuntoPrincipal";
+import { indexarIdentidadesConteudo } from "../utils/identidadeConteudo";
 import { atualizarConclusaoDaFonte, fonteEstudoAtiva, materiasDaFonte } from "../utils/fonteEstudo";
 import { existeHistoricoDoAssunto } from "../utils/historicoAssuntoEquivalente";
 import { recuperarContinuidadeRevisoes } from "../utils/continuidadeRevisoes";
@@ -842,12 +843,13 @@ function reconciliarEstadoComConteudos(
     }).materias,
     estadoCursos.configuracoes
   );
-  const materias = usaPlanoPadrao(estadoCursos.configuracoes) ? recuperarHistoricoPortugues(
+  const materiasComProgresso = usaPlanoPadrao(estadoCursos.configuracoes) ? recuperarHistoricoPortugues(
     materiasBase,
     estado.missoesConcluidas,
     estado.sessoes,
     estado.revisoes
   ) : materiasBase;
+  const materias = indexarIdentidadesConteudo(materiasComProgresso, estado.configuracoes.associacoesConteudo);
   const sessoes = reconciliarSessoesComConteudos(materias, estado.sessoes);
   const questoes = reconciliarQuestoesComConteudos(materias, estado.questoes);
   const revisoes = reconciliarRevisoesComConteudos(materias, estado.revisoes);
@@ -986,6 +988,10 @@ function EstadoDaConta({
   // Etapa 15: sessões, questões e revisões antigas passam a apontar para os
   // mesmos IDs canônicos de Conteúdos. Isso também corrige nomes legados de
   // Português sem apagar histórico concluído.
+  useEffect(() => {
+    setMaterias(anteriores => indexarIdentidadesConteudo(anteriores,configuracoes.associacoesConteudo));
+  }, [materias,configuracoes.associacoesConteudo,setMaterias]);
+
   useEffect(() => {
     const sessoesCanonicas = reconciliarSessoesComConteudos(materias, sessoes);
     const questoesCanonicas = reconciliarQuestoesComConteudos(materias, questoes);

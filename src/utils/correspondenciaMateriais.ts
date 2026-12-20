@@ -1,4 +1,5 @@
 import { chaveDaMateria } from "./desempenhoMaterias";
+import { identificarPastaConteudo } from "./identidadeConteudo";
 
 type MaterialReferenciavel = {
   materia: string;
@@ -17,6 +18,9 @@ export type ReferenciaAssuntoMaterial = {
   assunto: string;
   assuntoId?: string;
   assuntoIdsLegados?: readonly string[];
+  assuntoNomesAlternativos?: readonly string[];
+  identidadeConteudoId?: string;
+  materiaIdsLegados?: readonly string[];
 };
 
 function nomeExatoNormalizado(valor: string | undefined): string {
@@ -38,6 +42,14 @@ export function materialCorrespondeAoAssunto(
   referencia: ReferenciaAssuntoMaterial
 ): boolean {
   if (!materialPertenceAMateria(material, referencia)) return false;
+
+  if (referencia.identidadeConteudoId) {
+    if (material.assuntoId && [referencia.assuntoId,...(referencia.assuntoIdsLegados ?? [])].includes(material.assuntoId)) return true;
+    const identidade = identificarPastaConteudo(referencia.materia,material.assunto);
+    if (identidade.status === "identificado" && identidade.id === referencia.identidadeConteudoId) return true;
+    return [referencia.assunto,...(referencia.assuntoNomesAlternativos ?? [])]
+      .some(nome => nomeExatoNormalizado(nome) === nomeExatoNormalizado(material.assunto));
+  }
 
   if (referencia.modulo?.trim()) {
     if (material.moduloId && referencia.moduloId) {
@@ -62,10 +74,10 @@ export function materialCorrespondeAoAssunto(
 /** Os materiais de outra matéria nunca aparecem como "não vinculados". */
 export function materialPertenceAMateria(
   material: Pick<MaterialReferenciavel, "materia" | "materiaId">,
-  referencia: Pick<ReferenciaAssuntoMaterial, "materia" | "materiaId">
+  referencia: Pick<ReferenciaAssuntoMaterial, "materia" | "materiaId" | "materiaIdsLegados">
 ): boolean {
   if (material.materiaId && referencia.materiaId) {
-    return material.materiaId === referencia.materiaId;
+    return [referencia.materiaId,...(referencia.materiaIdsLegados ?? [])].includes(material.materiaId);
   }
   return chaveDaMateria(material.materia) === chaveDaMateria(referencia.materia);
 }

@@ -4,6 +4,7 @@ import type {
   Materia,
   Modulo,
 } from "../../types";
+import { identificarPastaConteudo } from "../../utils/identidadeConteudo";
 
 export function conteudoConcluido(assunto: Assunto): boolean {
   return assunto.concluido || Boolean(assunto.aulas?.length &&
@@ -59,12 +60,30 @@ export function listarAssuntosUnificadosComModulo(
 ): AssuntoComModulo[] {
   const modulos = listarModulosDaMateria(materia);
   const resultado: AssuntoComModulo[] = [];
+  const conhecidos = new Set(modulos.flatMap(modulo => modulo.assuntos)
+    .filter(a => a.origemEditalId || !/^(curso:|curso-visao|curso-complementar)/.test(a.id) || a.identidadeConteudo?.confirmada)
+    .map(a => identificarPastaConteudo(materia.nome,a.nome,materia.associacoesConteudo).id));
 
   for (const modulo of modulos) {
-    for (const assunto of modulo.assuntos) {
+    for (const original of modulo.assuntos) {
+      let identidadeConteudo = identificarPastaConteudo(materia.nome, original.nome,materia.associacoesConteudo);
+      if (identidadeConteudo.status === "proprio" && original.identidadeConteudo?.status === "proprio") {
+        identidadeConteudo = {...identidadeConteudo,id:original.identidadeConteudo.id};
+      }
+      if (identidadeConteudo.status === "proprio" && !identidadeConteudo.confirmada &&
+          /^(curso:|curso-visao|curso-complementar)/.test(original.id) && !conhecidos.has(identidadeConteudo.id)) {
+        identidadeConteudo = {...identidadeConteudo,status:"revisar"};
+      }
+      const assunto: Assunto = {...original, identidadeConteudo,
+        nomesAlternativos: [...new Set([original.nome,...(original.nomesAlternativos ?? [])])],
+        nome: identidadeConteudo.status === "identificado" ? identidadeConteudo.nome : original.nome,
+        origensUnificadas: [{moduloId:modulo.id,assuntoId:original.id}],
+      };
       const indice = resultado.findIndex(({ assunto: existente }) =>
         existente.id === assunto.id ||
-        assuntosEquivalentesParaNavegacao(existente.nome, assunto.nome)
+        (identidadeConteudo.status !== "revisar" && existente.identidadeConteudo?.status !== "revisar" &&
+          (existente.identidadeConteudo?.id === identidadeConteudo.id ||
+            assuntosEquivalentesParaNavegacao(existente.nome, assunto.nome)))
       );
 
       if (indice < 0) {
@@ -73,9 +92,13 @@ export function listarAssuntosUnificadosComModulo(
       }
 
       const atual = resultado[indice];
+      // O assunto do edital/base conserva a chave; a ordem dos cursos não
+      // pode trocar o ID de destino. As demais chaves continuam como aliases.
+      const trocar = prioridadeOrigem(assunto) < prioridadeOrigem(atual.assunto);
       resultado[indice] = {
-        modulo: atual.modulo,
-        assunto: mesclarAssuntosParaNavegacao(atual.assunto, assunto),
+        modulo: trocar ? modulo : atual.modulo,
+        assunto: trocar ? mesclarAssuntosParaNavegacao(assunto,atual.assunto)
+          : mesclarAssuntosParaNavegacao(atual.assunto, assunto),
       };
     }
   }
@@ -123,6 +146,9 @@ export function encontrarAssunto(
   assuntoId: string,
   moduloId?: string
 ) {
+  const unificado = listarAssuntosUnificadosComModulo(materia).find(({assunto}) =>
+    assunto.id === assuntoId || assunto.idsLegados?.includes(assuntoId));
+  if (unificado) return unificado;
   const modulos = listarModulosDaMateria(materia);
 
   if (moduloId) {
@@ -308,6 +334,7 @@ function criarAssuntoDeEntradaImportada(
   return {
     ...assunto,
     id: `${PREFIXO_ASSUNTO_CURSO_VISAO}${codificar(modulo.id)}::${codificar(assunto.id)}`,
+    idsLegados: [...new Set([assunto.id,...(assunto.idsLegados ?? [])])],
     nome: assunto.nome,
     aulas,
     aula: aulas.find((aula) => aula.url)?.url ?? assunto.aula,
@@ -495,6 +522,8 @@ function mesclarAssuntosParaNavegacao(
   const materiais = deduplicarMateriaisParaNavegacao([
     ...(base.materiais ?? []),
     ...(extra.materiais ?? []),
+    ...materiaisDosLinksLegados(base),
+    ...materiaisDosLinksLegados(extra),
   ]);
   const tarefas = [
     ...(base.tarefas ?? []),
@@ -517,6 +546,8 @@ function mesclarAssuntosParaNavegacao(
 
   return {
     ...base,
+    origensUnificadas: [...(base.origensUnificadas ?? []), ...(extra.origensUnificadas ?? [])],
+    nomesAlternativos: [...new Set([base.nome,extra.nome,...(base.nomesAlternativos ?? []),...(extra.nomesAlternativos ?? [])])],
     idsLegados: Array.from(
       new Set([
         ...(base.idsLegados ?? []),
@@ -556,16 +587,6 @@ function assuntosEquivalentesParaNavegacao(a: string, b: string) {
   if (!na || !nb) return false;
   if (na === nb) return true;
 
-  const menor = na.length <= nb.length ? na : nb;
-  const maior = na.length > nb.length ? na : nb;
-  if (
-    menor.length >= 12 &&
-    maior.includes(menor) &&
-    menor.length / maior.length >= 0.72
-  ) {
-    return true;
-  }
-
   return temaIncorporacaoDireitosHumanos(na) &&
     temaIncorporacaoDireitosHumanos(nb);
 }
@@ -596,18 +617,29 @@ function temaIncorporacaoDireitosHumanos(texto: string) {
 }
 
 function deduplicarAulasParaNavegacao(aulas: AulaAssunto[]) {
-  const ids = new Set<string>();
-  const urls = new Set<string>();
-
-  return aulas.filter((aula) => {
+  const resultado: AulaAssunto[] = [];
+  for (const aula of aulas) {
     const url = normalizarUrlNavegacao(aula.url);
-    if (ids.has(aula.id)) return false;
-    if (url && urls.has(url)) return false;
+    const indice = resultado.findIndex(a => a.id === aula.id || (url && normalizarUrlNavegacao(a.url) === url));
+    if (indice < 0) resultado.push(aula);
+    else {
+      const atual = resultado[indice];
+      resultado[indice] = {...atual,concluida:atual.concluida || aula.concluida,
+        concluidaEm:atual.concluidaEm ?? aula.concluidaEm,
+        progresso:(aula.progresso?.atualizadoEm ?? "") > (atual.progresso?.atualizadoEm ?? "") ? aula.progresso : atual.progresso};
+    }
+  }
+  return resultado;
+}
 
-    ids.add(aula.id);
-    if (url) urls.add(url);
-    return true;
-  });
+function prioridadeOrigem(assunto: Assunto) {
+  return assunto.origemEditalId ? 0 : /^(curso:|curso-visao|curso-complementar)/.test(assunto.id) ? 2 : 1;
+}
+
+function materiaisDosLinksLegados(assunto: Assunto): NonNullable<Assunto["materiais"]> {
+  return ([['aula',assunto.aula],['questoes',assunto.questoes],['pdf',assunto.pdf]] as const)
+    .flatMap(([tipo,url]) => url ? [{id:assunto.id+":link:"+tipo,nome:tipo === "aula" ? "Aula" : tipo === "pdf" ? "PDF" : "Questões",
+      tipo:tipo === "pdf" ? "pdf" as const : "link" as const,url,criadoEm:assunto.atualizadoEm ?? ""}] : []);
 }
 
 function deduplicarMateriaisParaNavegacao(
