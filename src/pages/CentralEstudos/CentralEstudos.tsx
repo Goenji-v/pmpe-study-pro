@@ -1229,6 +1229,12 @@ const [
                         </option>
                       )
                     )}
+                    {assuntosComModulo.some(({assunto}) => assunto.identidadeConteudo?.status === "revisar") && (
+                      <optgroup label="A associar — conteúdo preservado">
+                        {assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status === "revisar")
+                          .map(({assunto}) => <option key={assunto.id} value={assunto.id}>{assunto.nome}</option>)}
+                      </optgroup>
+                    )}
                   </select>
 
                   <input

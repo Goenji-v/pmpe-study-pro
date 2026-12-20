@@ -57,6 +57,9 @@ export function localizarReferenciaCanonica(
     const exata = entrada.assuntoId && lista.find(({assunto}) => assunto.id === entrada.assuntoId || assunto.idsLegados?.includes(entrada.assuntoId!));
     if (exata) return {materia:materiaUnificada,...exata};
     if (entrada.assunto) {
+      const nomes = lista.filter(({assunto}) => [assunto.nome,...(assunto.nomesAlternativos ?? [])]
+        .some(nome => normalizar(nome) === normalizar(entrada.assunto!)));
+      if (nomes.length === 1) return {materia:materiaUnificada,...nomes[0]};
       const identidade = identificarPastaConteudo(materiaUnificada.nome,entrada.assunto);
       if (identidade.status === "revisar") return null;
       const porIdentidade = lista.filter(({assunto}) => assunto.identidadeConteudo?.id === identidade.id);

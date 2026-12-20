@@ -66,7 +66,7 @@ export function listarAssuntosUnificadosComModulo(
 
   for (const modulo of modulos) {
     for (const original of modulo.assuntos) {
-      let identidadeConteudo = identificarPastaConteudo(materia.nome, original.nome,materia.associacoesConteudo);
+      let identidadeConteudo = identificarPastaConteudo(materia.nome, original.nome,materia.associacoesConteudo,original);
       if (identidadeConteudo.status === "proprio" && original.identidadeConteudo?.status === "proprio") {
         identidadeConteudo = {...identidadeConteudo,id:original.identidadeConteudo.id};
       }

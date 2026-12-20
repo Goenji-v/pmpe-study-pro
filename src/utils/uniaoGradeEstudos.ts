@@ -21,7 +21,7 @@ import {
   identificarDisciplina,
   textoIdentidadeCurso,
 } from "./classificacaoCurso";
-import { identificarPastaConteudo, indexarIdentidadesConteudo } from "./identidadeConteudo";
+import { conteudoPertenceAoGrupo, identificarPastaConteudo, indexarIdentidadesConteudo } from "./identidadeConteudo";
 
 const STOPWORDS = new Set([
   "a", "ao", "aos", "as", "com", "como", "da", "das", "de", "do", "dos",
@@ -812,6 +812,10 @@ function resolverAssociacao(
     const exata = assuntos.find(a => identificarPastaConteudo(materia,a.nome).id === identidade.id);
     if (exata && identidade.status !== "revisar") return {status:"automatico",assunto:exata,
       candidatos:[{assuntoId:exata.id,nome:exata.nome,score:1}]};
+    const identidadeModulo = identificarPastaConteudo(materia,nomeModulo);
+    const grupo = assuntos.find(a => identificarPastaConteudo(materia,a.nome).id === identidadeModulo.id);
+    if (grupo && conteudoPertenceAoGrupo(materia,nomeAula,grupo.nome)) return {status:"automatico",assunto:grupo,
+      candidatos:[{assuntoId:grupo.id,nome:grupo.nome,score:1}]};
     if (identidade.status === "identificado") return {status:"complementar",candidatos:[],bloquearModulo:true};
   }
 

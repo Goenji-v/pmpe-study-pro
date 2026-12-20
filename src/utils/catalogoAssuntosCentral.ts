@@ -119,6 +119,12 @@ export const FAMILIAS_CATALOGO: readonly FamiliaCatalogo[] = [
      {id:"dc.sociais",nome:"Direitos sociais",nomesAlternativos:["Direitos sociais - artigo 6º"]},
      {id:"dc.remedios",nome:"Remédios constitucionais",nomesAlternativos:["Remédios Constitucionais"]},
    ]},
+  {id:"constitucional.poderes",nome:"Organização dos Poderes",disciplinaId:"constitucional",
+   nomesAlternativos:["Organização dos Poderes e Funções Essenciais à Justiça"],subassuntos:[
+     {id:"dc.executivo",nome:"Poder Executivo",nomesAlternativos:[]},
+     {id:"dc.legislativo",nome:"Poder Legislativo",nomesAlternativos:[]},
+     {id:"dc.judiciario",nome:"Poder Judiciário",nomesAlternativos:[]},
+   ]},
   {id:"constitucional.principios",nome:"Princípios fundamentais",disciplinaId:"constitucional",nomesAlternativos:[],
    subassuntos:[{id:"dc.principios",nome:"Princípios fundamentais",nomesAlternativos:["Dos princípios fundamentais."]}]},
   {id:"constitucional.nacionalidade",nome:"Nacionalidade",disciplinaId:"constitucional",nomesAlternativos:[],

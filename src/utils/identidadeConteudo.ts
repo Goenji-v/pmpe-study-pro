@@ -5,12 +5,58 @@ import { CONTEUDOS_SOLDADO_PMPE } from "../data/conteudosSoldadoPMPE";
 type Identidade = NonNullable<Assunto["identidadeConteudo"]>;
 type Associacoes = ConfiguracoesApp["associacoesConteudo"];
 
+function limparTitulo(titulo: string) {
+  return normalizarNomeCatalogo(titulo).replace(/^em producao\s+/, "").replace(/^\d{1,2}\s+(?=[a-z])/, "");
+}
+
+function semParteDoTitulo(normal: string) {
+  return normal.replace(/^(?:aulas?|exercicios?)(?: de)?\s+/, "")
+    .replace(/^(fundamentos da computacao)\s+(?:[ivx]+|[123])$/, "$1")
+    .replace(/\s+(?:parte|aula)\s+(?:\d+|[ivx]+)(?:\s.*)?$/, "");
+}
+
+// A grade já existente também é uma tabela de nomes conhecidos. O código
+// pedagógico usa o nome normalizado, sem o ID do curso ou do concurso.
+const unidadesConhecidas = new Map<string,{id:string;nome:string}>();
+const titulosPorAula = new Map<string,string>();
+for (const disciplina of CONTEUDOS_SOLDADO_PMPE) {
+  const disciplinaId = identidadeDaDisciplina(disciplina.nome);
+  for (const [,titulo,aulas,aliases] of disciplina.assuntos) {
+    for (const aula of aulas) titulosPorAula.set(`${disciplinaId}:${aula[2] ?? disciplina.moduloRdc}:${aula[0]}`,aula[1]);
+    const entradas = [[titulo,...(aliases ?? [])],...aulas.map(aula => [aula[1],...(aula[3] ?? [])])];
+    for (const [principal,...alternativos] of entradas) {
+      const normal = semParteDoTitulo(limparTitulo(principal));
+      const unidade = {id:`${disciplinaId}/nome/${normal}`,nome:principal
+        .replace(/^em\s+produ[cç][aã]o\s*[-–—:]?\s*/i, "").replace(/^\d+[.\s]+/, "")
+        .replace(/\s*[-–—:]?\s*(?:parte|aula)\s+(?:\d+|[ivx]+)(?:\s.*)?$/i, "")};
+      for (const alias of [principal,...alternativos]) {
+        const chave = disciplinaId+":"+semParteDoTitulo(limparTitulo(alias));
+        if (!unidadesConhecidas.has(chave)) unidadesConhecidas.set(chave,unidade);
+      }
+    }
+  }
+}
+
 export function identidadeDaDisciplina(nome: string) {
   return identificarDisciplinaCatalogo(nome)?.id ?? normalizarNomeCatalogo(nome).replace(/ /g, "-");
 }
 
 export function chaveAssociacaoConteudo(materia: string, assunto: string) {
   return identidadeDaDisciplina(materia) + ":" + normalizarNomeCatalogo(assunto);
+}
+
+/** Aula de uma família explícita, sem fundir a identidade do filho com a do pai. */
+export function conteudoPertenceAoGrupo(materia: string, titulo: string, grupo: string) {
+  const disciplinaId = identidadeDaDisciplina(materia);
+  const filha = identificarPastaConteudo(materia,titulo);
+  const pai = identificarPastaConteudo(materia,grupo);
+  const familia = FAMILIAS_CATALOGO.find(f => pai.id === `${disciplinaId}/${f.id}`);
+  if (familia?.subassuntos.some(s => filha.id === `${disciplinaId}/${s.id}`)) return true;
+  const disciplina = CONTEUDOS_SOLDADO_PMPE.find(d => identidadeDaDisciplina(d.nome) === disciplinaId);
+  return disciplina?.assuntos.some(([,nome,aulas,aliases]) =>
+    [nome,...(aliases ?? [])].some(alias => identificarPastaConteudo(materia,alias).id === pai.id) &&
+    aulas.some(aula => [aula[1],...(aula[3] ?? [])].some(alias =>
+      semParteDoTitulo(limparTitulo(alias)) === semParteDoTitulo(limparTitulo(titulo))))) ?? false;
 }
 
 const leis: Array<{ id: string; nome: string; termos: RegExp; numero: RegExp }> = [
@@ -31,9 +77,9 @@ function identidadeUnica(disciplinaId: string, id: string, nome: string): Identi
 }
 
 /** Não usa distância textual: uma palavra a mais pode ser outro conteúdo. */
-export function identificarPastaConteudo(materia: string, titulo: string, associacoes?: Associacoes): Identidade {
+export function identificarPastaConteudo(materia: string, titulo: string, associacoes?: Associacoes, origem?: Pick<Assunto,"aula"|"aulas">): Identidade {
   const disciplinaId = identidadeDaDisciplina(materia);
-  const normal = normalizarNomeCatalogo(titulo).replace(/^em producao\s+/, "").replace(/^\d{1,2}\s+(?=[a-z])/, "");
+  const normal = limparTitulo(titulo);
   const proprio: Identidade = {id:`${disciplinaId}/nome/${normal}`,nome:titulo,status:"proprio",candidatos:[]};
   const manual = associacoes?.[chaveAssociacaoConteudo(materia,titulo)];
   if (manual?.destinoId === "proprio") return {...proprio,confirmada:true};
@@ -56,12 +102,8 @@ export function identificarPastaConteudo(materia: string, titulo: string, associ
   const familias = FAMILIAS_CATALOGO.filter(f => f.disciplinaId === disciplinaId);
   // Parte, aula e exercícios são unidades internas da mesma pasta quando o
   // título-base é inequívoco. Qualificadores como "liberdade religiosa" ficam separados.
-  const semParte = normal.replace(/^(?:aulas?|exercicios?)(?: de)?\s+/, "")
-    .replace(/\s+(?:parte|aula)\s+(?:\d+|[ivx]+)(?:\s.*)?$/, "");
+  const semParte = semParteDoTitulo(normal);
   const identificada = identificarConteudoCatalogo(materia,semParte);
-  if (identificada.tipo === "composto") return {...proprio,status:"revisar",candidatos:
-    familias.flatMap(f => f.subassuntos).filter(s => identificada.idsSubassuntos.includes(s.id))
-      .map(s => ({id:`${disciplinaId}/${s.id}`,nome:s.nome}))};
   if (identificada.tipo === "subassunto") {
     const sub = familias.flatMap(f => f.subassuntos).find(s => s.id === identificada.idsSubassuntos[0]);
     if (sub) return identidadeUnica(disciplinaId,sub.id,sub.nome);
@@ -70,6 +112,25 @@ export function identificarPastaConteudo(materia: string, titulo: string, associ
     const familia = familias.find(f => f.id === identificada.familiaId)!;
     if (familia.subassuntos.length === 1) return identidadeUnica(disciplinaId,familia.subassuntos[0].id,familia.subassuntos[0].nome);
     return identidadeUnica(disciplinaId,familia.id,familia.nome);
+  }
+  const conhecida = unidadesConhecidas.get(disciplinaId+":"+semParte);
+  if (conhecida) return {...conhecida,status:"identificado",candidatos:[]};
+  if (identificada.tipo === "composto") return {...proprio,status:"revisar",candidatos:
+    familias.flatMap(f => f.subassuntos).filter(s => identificada.idsSubassuntos.includes(s.id))
+      .map(s => ({id:`${disciplinaId}/${s.id}`,nome:s.nome}))};
+  const urls = [...new Set([origem?.aula,...(origem?.aulas ?? []).map(a => a.url)].filter((url):url is string => Boolean(url)))];
+  if (urls.length) {
+    const correspondencias = urls.map(url => {
+      try {
+        const u = new URL(url); const modulo = u.pathname.match(/^\/m\/g4uvgyi\/modulo\/(\d+)\/?$/)?.[1];
+        if (u.origin !== "https://app.resumodoconcurseiro.com.br" || !modulo) return undefined;
+        return titulosPorAula.get(`${disciplinaId}:${modulo}:${u.searchParams.get("aula")}`);
+      } catch { return undefined; }
+    });
+    if (correspondencias.every((nome): nome is string => Boolean(nome))) {
+      const identidades = correspondencias.map(nome => identificarPastaConteudo(materia,nome,associacoes));
+      if (new Set(identidades.map(i => i.id)).size === 1) return identidades[0];
+    }
   }
   return proprio;
 }
@@ -80,7 +141,7 @@ export function indexarIdentidadesConteudo(materias: Materia[], associacoes?: As
   const resultado = materias.map(materia => {
     let mudouMateria = false;
     const indexar = (assunto: Assunto) => {
-      let identidadeConteudo = identificarPastaConteudo(materia.nome,assunto.nome,associacoes);
+      let identidadeConteudo = identificarPastaConteudo(materia.nome,assunto.nome,associacoes,assunto);
       if (identidadeConteudo.status === "proprio" && assunto.identidadeConteudo?.status === "proprio") {
         identidadeConteudo = {...identidadeConteudo,id:assunto.identidadeConteudo.id};
       }

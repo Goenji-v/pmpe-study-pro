@@ -38,6 +38,8 @@ test("leis: caixa, acentos, número e ano não criam outra identidade",()=>{
     assert.equal(identificarPastaConteudo(materiaNome,a).id,identificarPastaConteudo(materiaNome,b).id);
   }
   assert.notEqual(identificarPastaConteudo("Direito Penal","Lei de Drogas").id,identificarPastaConteudo(materiaNome,"Lei de Drogas").id);
+  assert.equal(identificarPastaConteudo("Informática","Fundamentos da computação - I").id,
+    identificarPastaConteudo("Informática","Fundamentos da computação - II").id);
 });
 
 test("uma pasta reúne aulas, IDs antigos e todos os links sem mudar a fonte",()=>{
@@ -116,6 +118,20 @@ test("curso sem correspondência fica separado para decidir, inclusive nomes de 
   assert.equal(confirmada.identidadeConteudo!.status,"proprio");assert.equal(confirmada.identidadeConteudo!.confirmada,true);
   assert.equal(confirmada.id,entrada.id);assert.equal(confirmada.aulas!.length,entrada.aulas!.length);
   assert.equal(identificarPastaConteudo(materiaNome,"Lei de Abuso de Autoridade e Lei de Licitações").status,"revisar");
+});
+
+test("aula já catalogada é reconhecida pelo endereço exato, sem adivinhar por texto ou outro domínio",()=>{
+  const titulo="Conceito e princípios da Segurança da Informação";
+  const url="https://app.resumodoconcurseiro.com.br/m/g4uvgyi/modulo/5?aula=40";
+  const conhecida=identificarPastaConteudo("Informática",titulo,undefined,{aula:url});
+  assert.equal(conhecida.status,"identificado");
+  const outroDominio=identificarPastaConteudo("Informática",titulo,undefined,{aula:url.replace("app.resumodoconcurseiro.com.br","outro.test")});
+  assert.notEqual(outroDominio.id,conhecida.id);
+  const misturada=identificarPastaConteudo("Informática","Bloco novo",undefined,{aulas:[
+    {id:"a",nome:"A",url,ordem:1,concluida:false},
+    {id:"b",nome:"B",url:url.replace("aula=40","aula=41"),ordem:2,concluida:false},
+  ]});
+  assert.equal(misturada.status,"proprio");
 });
 
 test("materiais de Geral e RDC são reunidos só no assunto comprovado",()=>{
