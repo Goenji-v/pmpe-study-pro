@@ -185,10 +185,7 @@ export function normalizarNomeCatalogo(valor: string): string {
 }
 
 export function identificarDisciplinaCatalogo(nome: string): DisciplinaCatalogo | null {
-  const normal = normalizarNomeCatalogo(nome);
-  return DISCIPLINAS_CATALOGO.find((item) =>
-    [item.nome, ...item.nomesAlternativos].some((alias) => normalizarNomeCatalogo(alias) === normal)
-  ) ?? null;
+  return disciplinasPorNome.get(normalizarNomeCatalogo(nome)) ?? null;
 }
 export type IdentificacaoCatalogo = {
   tipo: "subassunto" | "familia" | "composto" | "nao_identificado";
@@ -200,6 +197,34 @@ export type IdentificacaoCatalogo = {
   /** Títulos compostos podem cobrir subassuntos de várias famílias distintas. */
   familiasIds?: string[];
 };
+
+// O catálogo é estático. Normalizar todos os aliases a cada consulta torna
+// o custo proporcional ao histórico inteiro em cada atualização da tela.
+const disciplinasPorNome = new Map<string, DisciplinaCatalogo>();
+for (const disciplina of DISCIPLINAS_CATALOGO) {
+  for (const nome of [disciplina.nome, ...disciplina.nomesAlternativos]) {
+    const chave = normalizarNomeCatalogo(nome);
+    if (!disciplinasPorNome.has(chave)) disciplinasPorNome.set(chave, disciplina);
+  }
+}
+const conteudosPorNome = new Map<string, IdentificacaoCatalogo>();
+for (const familia of FAMILIAS_CATALOGO) {
+  const registrar = (nome: string, identificacao: IdentificacaoCatalogo) => {
+    const chave = familia.disciplinaId + ":" + normalizarNomeCatalogo(nome);
+    // Preserva a precedência original: subassuntos, família, próxima família.
+    if (!conteudosPorNome.has(chave)) conteudosPorNome.set(chave, identificacao);
+  };
+  for (const sub of familia.subassuntos) {
+    for (const nome of [sub.nome, ...sub.nomesAlternativos]) registrar(nome, {
+      tipo: "subassunto", disciplinaId: familia.disciplinaId, familiaId: familia.id,
+      idsSubassuntos: [sub.id], nomeFamilia: familia.nome, confianca: "alta",
+    });
+  }
+  for (const nome of [familia.nome, ...familia.nomesAlternativos]) registrar(nome, {
+    tipo: "familia", disciplinaId: familia.disciplinaId, familiaId: familia.id,
+    idsSubassuntos: [], nomeFamilia: familia.nome, confianca: "revisar",
+  });
+}
 /**
  * Apenas igualdade normalizada, aliases CURADOS e títulos compostos conhecidos.
  * Nunca inferir que "tabela verdade" == "equivalência lógica".
@@ -213,17 +238,8 @@ export function identificarConteudoCatalogo(disciplina: string, nome: string): I
     tipo:"nao_identificado",disciplinaId,familiaId:null,idsSubassuntos:[],nomeFamilia:null,confianca:"nenhuma"
   };
   if (!alvo || !disciplinaId) return vazio;
-  for (const familia of FAMILIAS_CATALOGO.filter((f) => f.disciplinaId === disciplinaId)) {
-    for (const sub of familia.subassuntos) {
-      if ([sub.nome,...sub.nomesAlternativos].some((x)=>normalizarNomeCatalogo(x)===alvo)) {
-        return {tipo:"subassunto",disciplinaId,familiaId:familia.id,idsSubassuntos:[sub.id],nomeFamilia:familia.nome,confianca:"alta"};
-      }
-    }
-    // Um nome principal representa uma família, não uma aula equivalente a todas.
-    if ([familia.nome,...familia.nomesAlternativos].some((x)=>normalizarNomeCatalogo(x)===alvo)) {
-      return {tipo:"familia",disciplinaId,familiaId:familia.id,idsSubassuntos:[],nomeFamilia:familia.nome,confianca:"revisar"};
-    }
-  }
+  const exata = conteudosPorNome.get(disciplinaId + ":" + alvo);
+  if (exata) return {...exata, idsSubassuntos: [...exata.idsSubassuntos]};
   // Títulos extensos de edital podem citar famílias distintas numa só linha.
   // A identificação é por termos específicos; nunca por semelhança vaga,
   // nem por simples presença do título da família.
