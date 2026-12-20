@@ -10,6 +10,7 @@ import {materialCorrespondeAoAssunto} from "../src/utils/correspondenciaMateriai
 import {aplicarCursosAtivosNasMaterias,sincronizarProgressoCursos} from "../src/utils/importacaoCurso";
 import {unificarGradeEditalCursos} from "../src/utils/uniaoGradeEstudos";
 import {pendentesUnicasPorAssunto} from "../src/utils/revisoesAssuntoPrincipal";
+import {calcularMetricasDoAssunto} from "../src/utils/metricasAssunto";
 
 const materiaNome = "Legislação Extravagante";
 function assunto(id:string,nome:string,url?:string):Assunto {
@@ -169,4 +170,9 @@ test("unificação de leitura preserva as referências originais das atividades 
   const nova={...r,id:"outra-origem",assunto:"Lei de Abuso de Autoridade",assuntoId:"abuso"};
   assert.equal(pendentesUnicasPorAssunto([r,nova]).length,1);
   assert.equal(r.assuntoId,"abuso-curso");
+  const indexada=indexarIdentidadesConteudo([m])[0];
+  const unificado=listarAssuntosUnificadosComModulo(indexada)[0];
+  const metricas=calcularMetricasDoAssunto({materia:indexada,...unificado,sessoes:[s],questoes:[q],revisoes:[r]});
+  assert.equal(metricas.minutos,30);assert.equal(metricas.questoes,10);
+  assert.equal(metricas.sessoesDoAssunto.length,1);
 });
