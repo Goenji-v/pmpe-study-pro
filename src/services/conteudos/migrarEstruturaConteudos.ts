@@ -9,6 +9,7 @@ import {
   ehAssuntoVisaoCurso,
   ehModuloVisaoCurso,
   listarModulosDaMateria,
+  listarAssuntosUnificadosComModulo,
   NOME_MODULO_GERAL,
   obterModuloOriginalDoAssuntoVisaoCurso,
   obterOrigemDaAulaVisaoCurso,
@@ -83,6 +84,8 @@ export function migrarMateriaParaModulos(
   return {
     id: materia.id,
     nome: materia.nome,
+    identidadeConteudoId: materia.identidadeConteudoId,
+    associacoesConteudo: materia.associacoesConteudo,
     idsLegados: Array.isArray(materia.idsLegados)
       ? materia.idsLegados.filter((id): id is string => typeof id === "string")
       : undefined,
@@ -93,6 +96,40 @@ export function migrarMateriaParaModulos(
 }
 
 export function atualizarAssuntoNaArvore(
+  materia: Materia,
+  assuntoId: string,
+  atualizar: (assunto: Assunto) => Assunto,
+  moduloId?: string
+): Materia {
+  const selecao = listarAssuntosUnificadosComModulo(materia).find(({assunto}) =>
+    assunto.id === assuntoId || assunto.idsLegados?.includes(assuntoId));
+  const origens = selecao?.assunto.origensUnificadas ?? [];
+  if (selecao && origens.length > 1) {
+    const antes = selecao.assunto;
+    const depois = atualizar(antes);
+    let resultado = materia;
+    for (const [indice,origem] of origens.entries()) {
+      resultado = atualizarAssuntoOriginal(resultado,origem.assuntoId,atual => {
+        const novo = {...atual};
+        const campos = ["concluido","concluidoEm","conclusaoOrigem","prioridade","atualizadoEm","pdf","questoes","resumo","anotacoes"] as const;
+        for (const campo of campos) if (JSON.stringify(antes[campo]) !== JSON.stringify(depois[campo])) {
+          (novo as Record<string,unknown>)[campo] = depois[campo];
+        }
+        novo.aulas = atual.aulas?.map(aula => {
+          const alterada = depois.aulas?.find(a => a.id === aula.id ||
+            (a.url && aula.url && a.url.split("#")[0] === aula.url.split("#")[0]));
+          return alterada ? {...aula,concluida:alterada.concluida,concluidaEm:alterada.concluidaEm,progresso:alterada.progresso} : aula;
+        });
+        if (indice === 0 && JSON.stringify(antes.materiais) !== JSON.stringify(depois.materiais)) novo.materiais = depois.materiais;
+        return novo;
+      },origem.moduloId);
+    }
+    return resultado;
+  }
+  return atualizarAssuntoOriginal(materia,origens[0]?.assuntoId ?? assuntoId,atualizar,origens[0]?.moduloId ?? moduloId);
+}
+
+function atualizarAssuntoOriginal(
   materia: Materia,
   assuntoId: string,
   atualizar: (assunto: Assunto) => Assunto,

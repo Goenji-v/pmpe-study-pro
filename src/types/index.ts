@@ -91,6 +91,17 @@ export type TarefaAssunto = {
 export type Assunto = {
   id: string;
   nome: string;
+  /** Identidade pedagógica estável, independente do curso, edital e grafia. */
+  identidadeConteudo?: {
+    id: string;
+    nome: string;
+    status: "identificado" | "proprio" | "revisar";
+    confirmada?: boolean;
+    candidatos: Array<{ id: string; nome: string }>;
+  };
+  /** Referências de origem da pasta unificada; não substituem IDs de aulas. */
+  origensUnificadas?: Array<{ moduloId: string; assuntoId: string }>;
+  nomesAlternativos?: string[];
   concluido: boolean;
   prioridade: Prioridade;
   /** Marca o assunto oficial ativo que referencia este conteúdo canônico. */
@@ -136,6 +147,8 @@ export type Modulo = {
 export type Materia = {
   id: string;
   nome: string;
+  identidadeConteudoId?: string;
+  associacoesConteudo?: ConfiguracoesApp["associacoesConteudo"];
   /** IDs de matérias antigas aceitos para remapear histórico sem apagar dados. */
   idsLegados?: string[];
   /** Estrutura canônica a partir da versão 2. */
@@ -359,6 +372,8 @@ export type SimuladoGerado = {
 };
 
 export type ConfiguracoesApp = {
+  /** Escolhas do aluno para nomes ambíguos; a chave independe do curso/concurso. */
+  associacoesConteudo?: Record<string, { destinoId: string | "proprio"; destinoNome: string; decididoEm: string }>;
   /** Escolha explícita da fonte que alimenta o plano; ausência conserva o modo legado. */
   fonteEstudo?: { tipo: "edital" } | { tipo: "curso"; cursoId: string };
   /** Novas contas não recebem o plano PMPE sem escolha explícita. */

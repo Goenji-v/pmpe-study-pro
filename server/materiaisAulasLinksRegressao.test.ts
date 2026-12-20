@@ -92,7 +92,8 @@ test("Central transmite IDs estáveis e o componente distingue materiais sem ví
   assert.match(tela,/assuntoId=\{assuntoSelecionado\?\.id/);
   assert.match(tela,/urlAulaSelecionada: aulaSelecionada\?\.url/);
   assert.match(materiais,/agruparMateriaisDaDisciplina/);
-  assert.match(materiais,/materialPertenceAMateria\(material, \{ materia, materiaId \}\)/);
+  assert.match(materiais,/materialPertenceAMateria\(material, \{ materia, materiaId,materiaIdsLegados \}\)/);
+  assert.match(tela,/identidadeConteudoId=\{assuntoSelecionado\?\.identidadeConteudo\?\.id\}/);
   assert.match(materiais,/const \{ vinculados: lista \} =/);
   assert.doesNotMatch(materiais,/outrosDaDisciplina\.map|materiais-assunto-outros/);
   assert.match(materiais,/geracao !== geracaoRequisicao.current/);

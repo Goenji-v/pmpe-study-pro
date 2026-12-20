@@ -23,6 +23,7 @@ import "./CentralEstudos.css";
 import "./CentralEstudosModal.css";
 
 import MateriaisDoAssunto from "../../components/MateriaisDoAssunto/MateriaisDoAssunto";
+import AssociacoesConteudo from "../../components/AssociacoesConteudo/AssociacoesConteudo";
 import { formatarDataRevisao } from "../../utils/revisoes";
 import { resumoRevisoesDaCentral } from "../../utils/revisoesCentral";
 import { localizarReferenciaCanonica } from "../../services/conteudos/sincronizacaoCanonica";
@@ -387,11 +388,14 @@ const [
   );
 
   const assuntosDisponiveis = useMemo(
-    () => assuntosComModulo.map(({ assunto }) => assunto),
+    () => assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status !== "revisar").map(({ assunto }) => assunto),
     [assuntosComModulo]
   );
 
   const selecaoAssunto = useMemo(() => {
+    const porAlias = assuntosComModulo.find(({assunto}) => assunto.id === estado.assuntoId ||
+      (estado.assuntoId && assunto.idsLegados?.includes(estado.assuntoId)));
+    if (porAlias) return porAlias;
     const modulo = materiaSelecionada?.modulos?.find(m => m.id === estado.moduloId);
     const exato = modulo?.assuntos.find(a => a.id === estado.assuntoId);
     const unificado = assuntosComModulo.find(({ assunto }) => assunto.id === estado.assuntoId);
@@ -1060,6 +1064,7 @@ const [
 
   return (
     <section className="central-estudos-container">
+      <AssociacoesConteudo materiaId={materiaSelecionada?.id} />
       <div className="central-estudos-cabecalho">
         <div>
           <h1>
@@ -1188,7 +1193,7 @@ const [
                 <>
                   <select
                     value={
-                      estado.assuntoId ?? ""
+                      assuntoSelecionado?.id ?? estado.assuntoId ?? ""
                     }
                     onChange={(
                       evento
@@ -1223,6 +1228,12 @@ const [
                           }
                         </option>
                       )
+                    )}
+                    {assuntosComModulo.some(({assunto}) => assunto.identidadeConteudo?.status === "revisar") && (
+                      <optgroup label="A associar — conteúdo preservado">
+                        {assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status === "revisar")
+                          .map(({assunto}) => <option key={assunto.id} value={assunto.id}>{assunto.nome}</option>)}
+                      </optgroup>
                     )}
                   </select>
 
@@ -1493,9 +1504,6 @@ const [
                 )}
             </strong>
 
-            {estado.modulo && (
-              <small>Módulo: {estado.modulo}</small>
-            )}
 
             <p>
               {estado.assunto ||
@@ -1517,11 +1525,14 @@ const [
           <MateriaisDoAssunto
             materia={materiaSelecionada?.nome ?? estado.materia}
             materiaId={materiaSelecionada?.id ?? estado.materiaId}
-            modulo={selecaoAssunto?.modulo.nome ?? estado.modulo}
+            modulo={assuntoSelecionado ? "Assuntos" : estado.modulo}
             moduloId={selecaoAssunto?.modulo.id ?? estado.moduloId}
             assunto={assuntoSelecionado?.nome ?? estado.assunto}
             assuntoId={assuntoSelecionado?.id ?? estado.assuntoId}
             assuntoIdsLegados={assuntoSelecionado?.idsLegados}
+            assuntoNomesAlternativos={assuntoSelecionado?.nomesAlternativos}
+            identidadeConteudoId={assuntoSelecionado?.identidadeConteudo?.id}
+            materiaIdsLegados={materiaSelecionada?.idsLegados}
             materiaisDoConteudo={assuntoSelecionado?.materiais}
             pdfDoConteudo={assuntoSelecionado?.pdf}
             onAtalhosCarregados={setAtalhosMateriais}

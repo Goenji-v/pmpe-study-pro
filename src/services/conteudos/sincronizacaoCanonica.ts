@@ -8,7 +8,8 @@ import type {
   SessaoEstudo,
   TipoSessao,
 } from "../../types";
-import { listarModulosDaMateria } from "./navegarConteudos";
+import { listarModulosDaMateria, listarAssuntosUnificadosComModulo } from "./navegarConteudos";
+import { identificarPastaConteudo } from "../../utils/identidadeConteudo";
 import {
   materiasEquivalentes,
   scoreAssociacaoAssunto,
@@ -48,6 +49,23 @@ export function localizarReferenciaCanonica(
   materias: Materia[],
   entrada: EntradaReferencia
 ): ReferenciaCanonica | null {
+  const materiaUnificada = materias.find(m => m.id === entrada.materiaId ||
+    (entrada.materiaId && m.idsLegados?.includes(entrada.materiaId)) ||
+    (entrada.materia && materiasEquivalentes(m.nome,entrada.materia)));
+  if (materiaUnificada) {
+    const lista = listarAssuntosUnificadosComModulo(materiaUnificada);
+    const exata = entrada.assuntoId && lista.find(({assunto}) => assunto.id === entrada.assuntoId || assunto.idsLegados?.includes(entrada.assuntoId!));
+    if (exata) return {materia:materiaUnificada,...exata};
+    if (entrada.assunto) {
+      const nomes = lista.filter(({assunto}) => [assunto.nome,...(assunto.nomesAlternativos ?? [])]
+        .some(nome => normalizar(nome) === normalizar(entrada.assunto!)));
+      if (nomes.length === 1) return {materia:materiaUnificada,...nomes[0]};
+      const identidade = identificarPastaConteudo(materiaUnificada.nome,entrada.assunto);
+      if (identidade.status === "revisar") return null;
+      const porIdentidade = lista.filter(({assunto}) => assunto.identidadeConteudo?.id === identidade.id);
+      if (porIdentidade.length === 1) return {materia:materiaUnificada,...porIdentidade[0]};
+    }
+  }
   const porIds = localizarPorIds(materias, entrada);
   if (porIds) return porIds;
 
@@ -144,6 +162,7 @@ export function reconciliarSessoesComConteudos(
   return sessoes.map((sessao) => {
     const referencia = localizarReferenciaCanonica(materias, sessao);
     if (!referencia) return sessao;
+    if ((referencia.assunto.origensUnificadas?.length ?? 0) > 1) return sessao;
 
     return {
       ...sessao,
@@ -164,6 +183,7 @@ export function reconciliarQuestoesComConteudos(
   return questoes.map((registro) => {
     const referencia = localizarReferenciaCanonica(materias, registro);
     if (!referencia) return registro;
+    if ((referencia.assunto.origensUnificadas?.length ?? 0) > 1) return registro;
 
     return {
       ...registro,
@@ -186,6 +206,7 @@ export function reconciliarRevisoesComConteudos(
     if (revisao.escopoGrupo) return revisao;
     const referencia = localizarReferenciaCanonica(materias, revisao);
     if (!referencia) return revisao;
+    if ((referencia.assunto.origensUnificadas?.length ?? 0) > 1) return revisao;
 
     return {
       ...revisao,

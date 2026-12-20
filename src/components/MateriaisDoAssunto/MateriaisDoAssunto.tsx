@@ -30,6 +30,9 @@ type Props = {
   assunto: string;
   assuntoId?: string;
   assuntoIdsLegados?: readonly string[];
+  assuntoNomesAlternativos?: readonly string[];
+  identidadeConteudoId?: string;
+  materiaIdsLegados?: readonly string[];
   materiaisDoConteudo?: readonly MaterialAssunto[];
   pdfDoConteudo?: string;
   onAtalhosCarregados?: (atalhos: AtalhosMateriais) => void;
@@ -43,6 +46,9 @@ export default function MateriaisDoAssunto({
   assunto,
   assuntoId,
   assuntoIdsLegados,
+  assuntoNomesAlternativos,
+  identidadeConteudoId,
+  materiaIdsLegados,
   materiaisDoConteudo,
   pdfDoConteudo,
   onAtalhosCarregados,
@@ -67,7 +73,7 @@ export default function MateriaisDoAssunto({
   useEffect(() => {
     void carregar();
     return () => { geracaoRequisicao.current += 1; };
-  }, [materia, materiaId, modulo, moduloId, assunto, assuntoId, assuntoIdsLegados]);
+  }, [materia, materiaId, modulo, moduloId, assunto, assuntoId, assuntoIdsLegados,assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados]);
   /* oxlint-enable react-hooks/exhaustive-deps */
 
   async function carregar() {
@@ -90,7 +96,7 @@ export default function MateriaisDoAssunto({
         // Somente a matéria foi selecionada: mostrar todo conteúdo dela,
         // sem atribuir links ou arquivos a um assunto não escolhido.
         setMateriais(todos.filter((material) =>
-          materialPertenceAMateria(material, { materia, materiaId })
+          materialPertenceAMateria(material, { materia, materiaId,materiaIdsLegados })
         ));
         onAtalhosCarregados?.({});
         return;
@@ -102,6 +108,7 @@ export default function MateriaisDoAssunto({
         agruparMateriaisDaDisciplina(todos, {
           materia, materiaId, modulo, moduloId,
           assunto, assuntoId, assuntoIdsLegados,
+          assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados,
         });
 
       setMateriais(lista);

@@ -31,6 +31,8 @@ import type { ConfiguracoesComCursos } from "../../types/cursos";
 import type { ConfiguracoesComEdital } from "../../types/editalInteligente";
 import { aplicarCursosAtivosNasMaterias } from "../../utils/importacaoCurso";
 import FonteEstudoSelector from "../../components/FonteEstudo/FonteEstudoSelector";
+import AssociacoesConteudo from "../../components/AssociacoesConteudo/AssociacoesConteudo";
+import { listarAssuntosUnificadosComModulo } from "../../services/conteudos/navegarConteudos";
 import { fonteEstudoAtiva, materiasDaFonte } from "../../utils/fonteEstudo";
 
 import "./Estudos.css";
@@ -489,6 +491,7 @@ export default function Estudos() {
       </header>
 
       <FonteEstudoSelector />
+      <AssociacoesConteudo />
       <div className="conteudos-cadastros conteudos-cadastros-3">
         <article className="conteudos-painel-form">
           <h2>Nova matéria</h2>
@@ -546,8 +549,10 @@ export default function Estudos() {
         );
         const cursoImportado = materiaTemCursoImportado(materia);
         const modulosOriginais = materia.modulos ?? [];
-        const unificar = trilhaRdcAtiva && modulosOriginais.some(m => m.nome === "Aulas do RDC");
-        const modulosExibidos = unificar ? [{ ...modulosOriginais[0], nome: "Geral", assuntos: modulosOriginais.flatMap(m => m.assuntos) }] : modulosOriginais;
+        const unificar = true;
+        const modulosExibidos = modulosOriginais.length ? [{ ...modulosOriginais[0], nome: "Assuntos",
+          assuntos: listarAssuntosUnificadosComModulo(materias.find(m => m.id === materia.id) ?? materia)
+            .map(({assunto}) => assunto).filter(a => a.identidadeConteudo?.status !== "revisar") }] : [];
         const todos = modulosExibidos.flatMap((m) => m.assuntos);
         const concluidos = todos.filter(conteudoConcluido).length;
         const progresso = calcularProgressoAssuntos(todos).percentual;

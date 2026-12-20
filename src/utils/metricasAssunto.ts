@@ -3,6 +3,7 @@ import { chaveDaMateria } from "./desempenhoMaterias";
 import { calcularMetricasConsolidadas } from "./metricasConsolidadas";
 
 import { correspondeAoHistoricoRdc } from "./historicoAssuntoEquivalente";
+import { materialCorrespondeAoAssunto } from "./correspondenciaMateriais";
 
 type RegistroVinculado = {
   materia: string;
@@ -24,6 +25,12 @@ export function correspondeAoAssunto(
   assunto: Assunto
 ): boolean {
   if (registro.assuntoId && correspondeAoHistoricoRdc(assunto.id, registro.assuntoId)) return true;
+  if (assunto.identidadeConteudo) return materialCorrespondeAoAssunto(registro,{
+    materia:materia.nome,materiaId:materia.id,materiaIdsLegados:materia.idsLegados,
+    modulo:modulo.nome,moduloId:modulo.id,assunto:assunto.nome,assuntoId:assunto.id,
+    assuntoIdsLegados:assunto.idsLegados,assuntoNomesAlternativos:assunto.nomesAlternativos,
+    identidadeConteudoId:assunto.identidadeConteudo.id,
+  });
   if (registro.materiaId && registro.materiaId !== materia.id) return false;
   if (registro.moduloId && registro.moduloId !== modulo.id) return false;
   if (registro.assuntoId) {

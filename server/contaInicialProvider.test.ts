@@ -14,13 +14,21 @@ test("Provider real cria vazio, troca conta sem herdar estado e descarta fila an
   const nuvem = new Map<string, any>();
   const ambiente: any = { usuario: { id: "conta-a", user_metadata: { nome: "Ana" } } };
   const supabase = {
+    rpc(nome: string, parametros: any) {
+      assert.equal(nome,"salvar_estado_app_cas");
+      const uid=ambiente.usuario.id;
+      const revisao=nuvem.get(uid)?.syncRevision ?? 0;
+      if (revisao !== parametros.p_expected_revision) return Promise.resolve({data:[{ok:false,revisao_atual:revisao}],error:null});
+      nuvem.set(uid,structuredClone(parametros.p_estado));
+      return Promise.resolve({data:[{ok:true,revisao_atual:revisao+1}],error:null});
+    },
     from(tabela: string) {
       let uid = "";
       const query: any = {
         select() { return query; }, eq(_campo: string, valor: string) { uid = valor; return query; },
-        order() { return query; }, limit() { return Promise.resolve({ data: [], error: null }); },
+        order() { return query; }, in() { return query; }, limit() { return Promise.resolve({ data: [], error: null }); },
         maybeSingle() { return Promise.resolve({ data: nuvem.has(uid) ? { user_id: uid, dados: { appState: structuredClone(nuvem.get(uid)) } } : null, error: null }); },
-        upsert(linha: any) { assert.equal(tabela, "configuracoes"); nuvem.set(linha.user_id, structuredClone(linha.dados.appState)); return Promise.resolve({ error: null }); },
+        upsert(linha: any) { if(tabela === "configuracoes") nuvem.set(linha.user_id, structuredClone(linha.dados.appState)); else assert.equal(tabela,"backups"); return Promise.resolve({ error: null }); },
       };
       return query;
     },
