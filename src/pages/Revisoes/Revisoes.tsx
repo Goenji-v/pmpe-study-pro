@@ -506,7 +506,7 @@ function GrupoRevisoes({
   // novamente para todos os cartões. A troca do dia renova as datas exibidas.
   const diaAtual = new Date().toDateString();
   const previsoesPorRevisao = useMemo(() => {
-    const hoje = new Date().toDateString();
+    const hoje = diaAtual;
     // Conclusões antigas não ocupam a agenda. Mantemos todas as pendências
     // e as conclusões de hoje, exatamente as entradas usadas pelo agendador.
     const revisoesDaAgenda = revisoesBase.filter(item => !item.concluida ||
