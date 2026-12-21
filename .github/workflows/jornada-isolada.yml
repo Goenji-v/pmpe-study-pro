@@ -1,0 +1,33 @@
+name: Jornada isolada do aluno
+on:
+  push:
+    branches: [main, "preview/**"]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: jornada-isolada-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  navegacao:
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'preview/') || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Preparar o app com serviços simulados
+        env:
+          VITE_SUPABASE_URL: https://estudo-local.invalid
+          VITE_SUPABASE_ANON_KEY: anonima-local-para-testes-sem-credenciais
+        run: npx vite build
+      - name: Testar cadastro, navegação, celular e concorrência
+        run: npx playwright test -c playwright.isolado.config.ts --reporter=list
