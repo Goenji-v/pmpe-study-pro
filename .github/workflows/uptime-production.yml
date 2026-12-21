@@ -12,7 +12,7 @@ jobs:
   uptime:
     name: Verificar site e API
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Verificar frontend
         shell: bash
@@ -70,18 +70,15 @@ jobs:
             exit 1
           fi
 
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - name: Verificar API
-        shell: bash
-        run: |
-          set -euo pipefail
-          resposta="$(curl --fail --silent --show-error \
-            --max-time 45 \
-            --retry 3 \
-            --retry-delay 10 \
-            --retry-all-errors \
-            https://pmpe-study-pro-api.onrender.com/api/saude)"
-          echo "$resposta"
-          echo "$resposta" | jq -e '.ok == true' >/dev/null
+        run: node scripts/verificar-saude-api.mjs
 
       - name: Resumo
         if: always()
