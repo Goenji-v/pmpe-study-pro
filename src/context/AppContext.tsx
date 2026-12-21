@@ -74,7 +74,6 @@ import {
   obterRevisaoSincronizacao,
   salvarEstadoComControleDeRevisao,
   salvarEstadoEstruturalComSeguranca,
-  salvarEstadoNaNuvem,
   validarIntegridadeEstado,
   ConflitoSincronizacaoError,
   type EstadoAppNuvem,
@@ -126,6 +125,7 @@ import type {
 
 export type StatusNuvem =
   | "carregando"
+  | "verificando"
   | "sincronizado"
   | "salvando"
   | "offline"
@@ -1586,7 +1586,7 @@ function EstadoDaConta({
               salvoEm: agora,
             };
 
-            await salvarEstadoEstruturalComSeguranca(
+            estadoFinal = await salvarEstadoEstruturalComSeguranca(
               idDaConta,
               estadoNuvem,
               estadoFinal
@@ -1606,17 +1606,18 @@ function EstadoDaConta({
             salvoEm: agora,
           };
 
-          await salvarEstadoNaNuvem(
+          // Se outra sessão criou a conta depois da consulta, o CAS de
+          // revisão zero recusa sobrescrever o estado dela.
+          const inicialConfirmado = await salvarEstadoComControleDeRevisao(
             idDaConta,
-            estadoInicial
+            estadoInicial,
+            0
           );
 
           if (!ativo) return;
 
-          aplicarEstadoDaNuvem(
-            estadoInicial
-          );
-          confirmarSincronizacaoLocal(idDaConta, estadoInicial);
+          aplicarEstadoDaNuvem(inicialConfirmado);
+          confirmarSincronizacaoLocal(idDaConta, inicialConfirmado);
         }
 
         nuvemInicializadaRef.current = true;
@@ -1808,6 +1809,7 @@ function EstadoDaConta({
             estado,
             revisaoBase
           );
+          setAlteracoesPendentes(1);
           registrarTentativaPendente(idDaConta);
 
           const salvo =
@@ -1888,7 +1890,9 @@ function EstadoDaConta({
       async () => {
   
       try {
-        setStatusNuvem("salvando");
+        // A retomada pode somente consultar a nuvem, sem gravar alterações.
+        setStatusNuvem("verificando");
+        setErroNuvem("");
   
         const estado =
           montarEstadoNuvem(
@@ -1951,7 +1955,7 @@ function EstadoDaConta({
           !pendente &&
           assinaturaAtual === ultimoEstadoSalvoRef.current
         ) {
-          const estadoNuvem = await carregarEstadoDaNuvem(usuario.id);
+          const estadoNuvem = await carregarEstadoDaNuvem(usuario.id, AbortSignal.timeout(30_000));
   
           if (estadoNuvem) {
             aplicarEstadoDaNuvem(estadoNuvem);
@@ -1969,6 +1973,7 @@ function EstadoDaConta({
         }
   
         setAlteracoesPendentes(1);
+        setStatusNuvem("salvando");
         registrarTentativaPendente(usuario.id);
   
         const salvo =
@@ -2182,17 +2187,17 @@ function EstadoDaConta({
 
       validarIntegridadeEstado(proximo);
 
-      await salvarEstadoEstruturalComSeguranca(
+      const confirmado = await salvarEstadoEstruturalComSeguranca(
         usuario.id,
         anterior,
         proximo,
         motivo
       );
 
-      aplicarEstadoDaNuvem(proximo);
+      aplicarEstadoDaNuvem(confirmado);
       confirmarSincronizacaoLocal(
         usuario.id,
-        proximo
+        confirmado
       );
     });
   }
@@ -2260,19 +2265,17 @@ function EstadoDaConta({
 
     validarIntegridadeEstado(restaurado);
 
-    if (estadoNuvem) {
-      await salvarEstadoEstruturalComSeguranca(
-        usuario.id,
-        estadoNuvem,
-        restaurado,
-        "antes_restauracao_manual"
-      );
-    } else {
-      await salvarEstadoNaNuvem(usuario.id, restaurado);
-    }
+    const confirmado = estadoNuvem
+      ? await salvarEstadoEstruturalComSeguranca(
+          usuario.id,
+          estadoNuvem,
+          restaurado,
+          "antes_restauracao_manual"
+        )
+      : await salvarEstadoComControleDeRevisao(usuario.id, restaurado, 0);
 
-    aplicarEstadoDaNuvem(restaurado);
-    confirmarSincronizacaoLocal(usuario.id, restaurado);
+    aplicarEstadoDaNuvem(confirmado);
+    confirmarSincronizacaoLocal(usuario.id, confirmado);
   }
 
   useEffect(() => {

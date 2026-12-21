@@ -10,6 +10,8 @@ import "./CentroMateriais.css";
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
+import { materiasVisiveisNosEstudos } from "../../utils/destinoMissaoVisivel";
+import { selecionarCadastroMaterial } from "../../utils/cadastroMaterialVisivel";
 
 import {
   abrirMaterial,
@@ -25,7 +27,7 @@ import {
 type ModoCadastro = "arquivo" | "link";
 
 export default function CentroMateriais() {
-  const { materias } = useApp();
+  const { materias, configuracoes } = useApp();
 
   const [materiais, setMateriais] =
     useState<MaterialEstudo[]>([]);
@@ -54,6 +56,10 @@ export default function CentroMateriais() {
 
   const [assunto, setAssunto] =
     useState("");
+
+  const [materiaId, setMateriaId] = useState("");
+  const [moduloId, setModuloId] = useState("");
+  const [assuntoId, setAssuntoId] = useState("");
 
   const [observacao, setObservacao] =
     useState("");
@@ -86,7 +92,10 @@ export default function CentroMateriais() {
     const salvo = sessionStorage.getItem("pmpe:materiais:prefill");
     if (!salvo) return;
     try {
-      const prefill = JSON.parse(salvo) as { materia?: string; modulo?: string; assunto?: string };
+      const prefill = JSON.parse(salvo) as { materia?: string; modulo?: string; assunto?: string; materiaId?: string; moduloId?: string; assuntoId?: string };
+      setMateriaId(prefill.materiaId ?? "");
+      setModuloId(prefill.moduloId ?? "");
+      setAssuntoId(prefill.assuntoId ?? "");
       if (prefill.materia) { setMateria(prefill.materia); setFiltroMateria(prefill.materia); }
       if (prefill.modulo) { setModulo(prefill.modulo); setFiltroModulo(prefill.modulo); }
       if (prefill.assunto) { setAssunto(prefill.assunto); setPesquisa(prefill.assunto); }
@@ -95,32 +104,18 @@ export default function CentroMateriais() {
     }
   }, []);
 
-  const materiaAtual = useMemo(
-    () =>
-      materias.find(
-        (item) => chaveDaMateria(item.nome) === chaveDaMateria(materia)
-      ),
-    [materias, materia]
+  // A seleção de novos materiais usa a mesma fonte visível da tela Estudos.
+  // A biblioteca abaixo continua consultando todos os registros históricos.
+  const materiasCadastro = useMemo(
+    () => materiasVisiveisNosEstudos(materias, configuracoes),
+    [materias, configuracoes]
   );
 
-  const modulosDisponiveis = useMemo(
-    () =>
-      materiaAtual
-        ? listarModulosDaMateria(materiaAtual)
-        : [],
-    [materiaAtual]
-  );
-
-  const moduloAtual = useMemo(
-    () =>
-      modulosDisponiveis.find(
-        (item) => item.nome === modulo
-      ),
-    [modulosDisponiveis, modulo]
-  );
-
-  const assuntosDisponiveis =
-    moduloAtual?.assuntos ?? [];
+  const materiaAtual = selecionarCadastroMaterial(materiasCadastro, materiaId, materia, chaveDaMateria);
+  const modulosDisponiveis = materiaAtual?.modulos ?? [];
+  const moduloAtual = selecionarCadastroMaterial(modulosDisponiveis, moduloId, modulo);
+  const assuntosDisponiveis = moduloAtual?.assuntos ?? [];
+  const assuntoAtual = selecionarCadastroMaterial(assuntosDisponiveis, assuntoId, assunto);
 
   const materiaisFiltrados = useMemo(() => {
     const termo = normalizar(pesquisa);
@@ -252,14 +247,19 @@ export default function CentroMateriais() {
   }
 
   function alterarMateria(valor: string) {
-    setMateria(valor);
+    setMateriaId(valor);
+    setMateria(materiasCadastro.find(item => item.id === valor)?.nome ?? "");
     setModulo("");
+    setModuloId("");
     setAssunto("");
+    setAssuntoId("");
   }
 
   function alterarModulo(valor: string) {
-    setModulo(valor);
+    setModuloId(valor);
+    setModulo(modulosDisponiveis.find(item => item.id === valor)?.nome ?? "");
     setAssunto("");
+    setAssuntoId("");
   }
 
   async function adicionarMaterial() {
@@ -276,13 +276,23 @@ export default function CentroMateriais() {
       return;
     }
 
-    if (!modulo.trim()) {
+    if (!materiaAtual) {
+      setErro("Selecione novamente a matéria na fonte de estudo ativa.");
+      return;
+    }
+
+    if (!modulo.trim() || !moduloAtual) {
       setErro("Selecione um módulo.");
       return;
     }
 
     if (!assunto.trim()) {
       setErro("Selecione ou informe um assunto.");
+      return;
+    }
+
+    if ((assuntoId && !assuntoAtual) || (!assuntoAtual && assuntosDisponiveis.filter(item => item.nome === assunto).length > 1)) {
+      setErro("Selecione o assunto correto da lista antes de salvar.");
       return;
     }
 
@@ -303,29 +313,23 @@ export default function CentroMateriais() {
         modo === "arquivo"
           ? await salvarArquivoMaterial({
               nome,
-              materia,
-              materiaId: materiaAtual?.id,
-              modulo,
-              moduloId: moduloAtual?.id,
-              assunto,
-              assuntoId:
-                moduloAtual?.assuntos.find(
-                  (item) => item.nome === assunto
-                )?.id,
+              materia: materiaAtual.nome,
+              materiaId: materiaAtual.id,
+              modulo: moduloAtual.nome,
+              moduloId: moduloAtual.id,
+              assunto: assuntoAtual?.nome ?? assunto,
+              assuntoId: assuntoAtual?.id,
               observacao,
               arquivo: arquivo as File,
             })
           : await salvarLinkMaterial({
               nome,
-              materia,
-              materiaId: materiaAtual?.id,
-              modulo,
-              moduloId: moduloAtual?.id,
-              assunto,
-              assuntoId:
-                moduloAtual?.assuntos.find(
-                  (item) => item.nome === assunto
-                )?.id,
+              materia: materiaAtual.nome,
+              materiaId: materiaAtual.id,
+              modulo: moduloAtual.nome,
+              moduloId: moduloAtual.id,
+              assunto: assuntoAtual?.nome ?? assunto,
+              assuntoId: assuntoAtual?.id,
               observacao,
               url,
               categoriaLink,
@@ -389,8 +393,11 @@ export default function CentroMateriais() {
     setNome("");
     setCategoriaLink("personalizado");
     setMateria("");
+    setMateriaId("");
     setModulo("");
+    setModuloId("");
     setAssunto("");
+    setAssuntoId("");
     setObservacao("");
     setUrl("");
     setArquivo(null);
@@ -569,7 +576,7 @@ export default function CentroMateriais() {
 
             <Campo label="Matéria">
               <select
-                value={materia}
+                value={materiaAtual?.id ?? ""}
                 onChange={(evento) =>
                   alterarMateria(evento.target.value)
                 }
@@ -578,10 +585,10 @@ export default function CentroMateriais() {
                   Selecione a matéria
                 </option>
 
-                {materias.map((item) => (
+                {materiasCadastro.map((item) => (
                   <option
                     key={item.id}
-                    value={item.nome}
+                    value={item.id}
                   >
                     {item.nome}
                   </option>
@@ -591,7 +598,7 @@ export default function CentroMateriais() {
 
             <Campo label="Módulo">
               <select
-                value={modulo}
+                value={moduloAtual?.id ?? ""}
                 onChange={(evento) =>
                   alterarModulo(evento.target.value)
                 }
@@ -606,7 +613,7 @@ export default function CentroMateriais() {
                 {modulosDisponiveis.map((item) => (
                   <option
                     key={item.id}
-                    value={item.nome}
+                    value={item.id}
                   >
                     {item.nome}
                   </option>
@@ -616,16 +623,12 @@ export default function CentroMateriais() {
 
             <Campo label="Assunto">
               <select
-                value={
-                  assuntosDisponiveis.some(
-                    (item) => item.nome === assunto
-                  )
-                    ? assunto
-                    : ""
-                }
-                onChange={(evento) =>
-                  setAssunto(evento.target.value)
-                }
+                value={assuntoAtual?.id ?? ""}
+                onChange={(evento) => {
+                  const id = evento.target.value;
+                  setAssuntoId(id);
+                  setAssunto(assuntosDisponiveis.find(item => item.id === id)?.nome ?? "");
+                }}
                 disabled={!modulo}
               >
                 <option value="">
@@ -637,7 +640,7 @@ export default function CentroMateriais() {
                 {assuntosDisponiveis.map((item) => (
                   <option
                     key={item.id}
-                    value={item.nome}
+                    value={item.id}
                   >
                     {item.nome}
                   </option>
@@ -646,9 +649,10 @@ export default function CentroMateriais() {
 
               <input
                 value={assunto}
-                onChange={(evento) =>
-                  setAssunto(evento.target.value)
-                }
+                onChange={(evento) => {
+                  setAssuntoId("");
+                  setAssunto(evento.target.value);
+                }}
                 placeholder="Ou digite um assunto"
               />
             </Campo>

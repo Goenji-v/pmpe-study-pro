@@ -47,6 +47,12 @@ export function chaveAssuntoPrincipal(revisao: Referencia): string | null {
       /^fundamentos da computacao(?:\b|$)/.test(normalizarTopicoIntegrado(revisao.assunto))) {
     return "informatica:fundamentos-computacao";
   }
+  // Duplicidade legada confirmada no checklist: mesma orientação de História.
+  // Não agrupar outros temas por semelhança de texto.
+  if (["historia", "historia de pernambuco"].includes(chaveDaMateria(revisao.materia)) &&
+      normalizarTopicoIntegrado(revisao.assunto) === "como estudar historia de pernambuco") {
+    return "historia:como-estudar-historia-de-pernambuco";
+  }
   return null;
 }
 

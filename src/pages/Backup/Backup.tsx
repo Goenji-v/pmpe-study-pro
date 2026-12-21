@@ -609,6 +609,7 @@ function textoStatus(status: string) {
   if (status === "sincronizado") return "Sincronizado";
   if (status === "salvando") return "Salvando...";
   if (status === "carregando") return "Carregando nuvem...";
+  if (status === "verificando") return "Verificando nuvem...";
   if (status === "offline") return "Offline — dados locais protegidos";
   if (status === "conflito") return "Conflito protegido — escolha uma versão no topo";
   return "Erro de sincronização";

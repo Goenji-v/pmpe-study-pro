@@ -35,8 +35,6 @@ import RuntimeErrorGuard from "./components/RuntimeErrorGuard/RuntimeErrorGuard"
 import QuestaoIACronometroBridge from "./components/QuestaoIACronometroBridge/QuestaoIACronometroBridge";
 import CentralRedacaoBridge from "./components/CentralRedacaoBridge/CentralRedacaoBridge";
 import PersonalizacaoBridge from "./components/PersonalizacaoBridge/PersonalizacaoBridge";
-import MentoriaProgressoBridge from "./components/MentoriaProgressoBridge/MentoriaProgressoBridge";
-import MentoriaCronometroBridge from "./components/MentoriaCronometroBridge/MentoriaCronometroBridge";
 import DeferredAppExtras from "./components/DeferredAppExtras/DeferredAppExtras";
 import CommercialAccessGate from "./components/CommercialAccessGate/CommercialAccessGate";
 import { armazenamentoSessaoDaConta as sessionStorage } from "./services/armazenamentoConta";
@@ -49,7 +47,6 @@ import { CronometroProvider } from "./context/CronometroContext";
 const PlanoEditalGateway = lazy(() => import("./pages/PlanoEdital/PlanoEditalGatewayCursos"));
 const MeuEdital = lazy(() => import("./pages/MeuEdital/MeuEdital"));
 const Cursos = lazy(() => import("./pages/Cursos/Cursos"));
-const CursoMentoria = lazy(() => import("./pages/CursoMentoria/CursoMentoria"));
 const Loja = lazy(() => import("./pages/Loja/Loja"));
 const ResolverSimuladoIA = lazy(() => import("./pages/ResolverSimuladoIA/ResolverSimuladoIA"));
 const MeusSimuladosIA = lazy(() => import("./pages/MeusSimuladosIA/MeusSimuladosIA"));
@@ -130,7 +127,6 @@ function ConteudoPrivado() {
           <PersonalizacaoBridge />
           <RetomarNavegacao />
           <LeitorMaterial />
-          {PARCERIAS_VISIVEIS && <MentoriaProgressoBridge />}
           {paginaDashboard && (
             <Suspense fallback={null}>
               <DashboardGamificacaoSpotlight />
@@ -140,7 +136,6 @@ function ConteudoPrivado() {
           <CronometroProvider>
             <QuestaoIACronometroBridge />
             <CentralRedacaoBridge />
-            {PARCERIAS_VISIVEIS && <MentoriaCronometroBridge />}
             <div className="layout study-pro-neon">
 
               <Sidebar />
@@ -168,7 +163,7 @@ function ConteudoPrivado() {
 
                         <Route path="/meu-edital" element={<MeuEdital />} />
                         <Route path="/cursos" element={<Cursos />} />
-                        <Route path="/curso-mentoria" element={PARCERIAS_VISIVEIS ? <CursoMentoria /> : <Navigate to="/" replace />} />
+                        <Route path="/curso-mentoria" element={<Navigate to="/cursos" replace />} />
                         <Route path="/plano" element={<PlanoEditalGateway />} />
                         <Route path="/plano-estudos" element={<PlanoEditalGateway />} />
 

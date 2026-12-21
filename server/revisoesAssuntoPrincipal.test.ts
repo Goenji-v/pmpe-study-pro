@@ -106,3 +106,19 @@ test("pendências de simulados e revisões já vinculadas nunca reaparecem como 
   assert.equal(resultado.quantidadeIntegradas,0);
   assert.equal(criarProximaRevisao({...a,concluida:true,desempenho:"facil"},[a,b,c],0,hoje,"nova")?.etapa,4);
 });
+
+test("duplicatas exatas de Como estudar História têm um próximo retorno sem apagar tentativas", () => {
+  const a = nova("hist-24","História de Pernambuco","Como estudar História de Pernambuco",2,"2026-11-24T15:00:00Z");
+  const b = nova("hist-25","História","Como estudar História de Pernambuco",1,"2026-11-25T15:00:00Z");
+  const c = nova("hist-acucar","História","Economia Açucareira",1);
+  const lista = [a,b,c];
+  const antes = JSON.stringify(lista);
+  assert.deepEqual(pendentesUnicasPorAssunto(lista).map(x=>x.id).sort(),["hist-24","hist-acucar"]);
+  assert.equal(JSON.stringify(lista),antes);
+  const resultado = integrarPendenciasNaConclusao({ revisoes: lista, revisaoPrincipal: a, agora: hoje });
+  assert.equal(resultado.quantidadeIntegradas,1);
+  assert.equal(resultado.etapaMaisConservadora,1);
+  assert.equal(resultado.revisoes.find(x=>x.id===b.id)?.integradaEmId,a.id);
+  assert.equal(resultado.revisoes.find(x=>x.id===b.id)?.dataPrevista,b.dataPrevista);
+  assert.equal(resultado.revisoes.find(x=>x.id===b.id)?.concluida,false);
+});

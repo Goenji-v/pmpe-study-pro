@@ -67,7 +67,6 @@ const ROTAS_GRUPOS: Record<GrupoId, string[]> = {
   estudos: [
     "/central-estudos",
     "/cursos",
-    "/curso-mentoria",
     "/materiais",
     "/estudos",
     "/conteudos",
@@ -228,9 +227,6 @@ export default function Sidebar() {
             onToggle={alternarGrupo}
           >
             <ItemMenu to="/central-estudos" texto="Central de Estudos" icone={BookIcon} onNavigate={() => setMenuMobileAberto(false)} />
-            {PARCERIAS_VISIVEIS && contexto?.papel === "aluno" && (
-              <ItemMenu to="/curso-mentoria" texto="Curso do Parceiro" icone={CoursesIcon} onNavigate={() => setMenuMobileAberto(false)} />
-            )}
             <ItemMenu to="/cursos" texto="Meus Cursos" icone={CoursesIcon} onNavigate={() => setMenuMobileAberto(false)} />
             <ItemMenu to="/estudos" texto="Conteúdos" icone={LibraryIcon} onNavigate={() => setMenuMobileAberto(false)} />
             <ItemMenu to="/materiais" texto="Materiais" icone={MaterialsIcon} onNavigate={() => setMenuMobileAberto(false)} />
