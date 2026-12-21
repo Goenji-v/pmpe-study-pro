@@ -1,3 +1,4 @@
+import { LimiteConsulta, esperaServidorMs } from "../utils/consultaGeracao";
 import type {
   QuestaoIA,
 } from "../types/index";
@@ -164,6 +165,9 @@ export async function listarJobsGeracaoIA(
   const resposta = await fetchApiAutenticada(
     url
   );
+  if (resposta.status === 429) {
+    throw new LimiteConsulta(esperaServidorMs(resposta.headers.get("Retry-After")));
+  }
   const dados = (await lerJsonSeguro(resposta)) as RespostaListaJobs;
 
   if (!resposta.ok || !dados.sucesso) {

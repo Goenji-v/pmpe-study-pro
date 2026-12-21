@@ -1,3 +1,4 @@
+import { acompanharGeracao } from "../../utils/consultaGeracao";
 import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoLocalDaConta as localStorage, armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
@@ -144,33 +145,23 @@ export default function NotificationCenter() {
     };
   }, []);
 
+  const idGeracao = atividadeGeracao?.id;
+  const finalizada = atividadeGeracao?.etapa === "concluida" || atividadeGeracao?.etapa === "erro";
   useEffect(() => {
-    if (!atividadeGeracao?.id) {
-      setJobsGeracao([]);
-      return;
-    }
-
-    let ativo = true;
-    const consultar = async () => {
-      try {
-        const encontrados = await listarJobsGeracaoIA(atividadeGeracao.id);
-        if (ativo) setJobsGeracao(encontrados);
-      } catch {
-        // Mantém o estado local se a consulta ao servidor falhar temporariamente.
-      }
-    };
-
-    void consultar();
-    const intervalo = window.setInterval(() => void consultar(), 1800);
-    return () => {
-      ativo = false;
-      window.clearInterval(intervalo);
-    };
-  }, [atividadeGeracao?.id]);
+    setJobsGeracao([]);
+    if (!idGeracao || finalizada) return;
+    return acompanharGeracao(
+      () => listarJobsGeracaoIA(idGeracao),
+      setJobsGeracao,
+      () => !document.hidden && navigator.onLine !== false,
+    );
+  }, [idGeracao, finalizada]);
 
   useEffect(() => {
     void carregar();
-    const intervalo = window.setInterval(() => void carregar(), 60000);
+    const intervalo = window.setInterval(() => {
+      if (!document.hidden && navigator.onLine !== false) void carregar();
+    }, 60000);
     const aoFocar = () => void carregar();
     window.addEventListener("focus", aoFocar);
     return () => {
@@ -328,7 +319,7 @@ export default function NotificationCenter() {
     );
 
     botoes.forEach((botao) => {
-      botao.dataset.notificacoes = String(totalPendencias);
+      botao.dataset.notificacoes = totalPendencias > 99 ? "99+" : String(totalPendencias);
       botao.classList.toggle("tem-notificacoes", totalPendencias > 0);
       botao.classList.toggle("geracao-ativa", estadoGeracao.ativa);
     });
