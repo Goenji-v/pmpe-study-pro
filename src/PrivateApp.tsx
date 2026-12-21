@@ -55,7 +55,8 @@ const CronogramaGateway = lazy(() => import("./pages/CronogramaIA/CronogramaGate
 const GerarSimuladoIA = lazy(() => import("./pages/GerarSimuladoIA/GerarSimuladoIA"));
 const CentroMateriais = lazy(() => import("./pages/CentroMateriais/CentroMateriais"));
 
-const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
+const carregarDashboard = () => import("./pages/Dashboard/Dashboard");
+const Dashboard = lazy(carregarDashboard);
 const ResumoSemanal = lazy(() => import("./pages/Dashboard/ResumoSemanal"));
 const Estudos = lazy(() => import("./pages/Estudos/Estudos"));
 const Questoes = lazy(() => import("./pages/Questoes/Questoes"));
@@ -98,6 +99,10 @@ function CarregandoRota() {
 function ConteudoPrivado() {
   const location = useLocation();
   const paginaDashboard = location.pathname === "/";
+  useEffect(() => {
+    // Sobrepõe o download do código à validação do acesso, sem antecipar dados.
+    if (paginaDashboard) void carregarDashboard().catch(() => undefined);
+  }, [paginaDashboard]);
   const paginaGeradorIA = location.pathname === "/gerar-simulado-ia";
   const [geradorIAMontado, setGeradorIAMontado] = useState(paginaGeradorIA);
   const [geradorIAInstancia, setGeradorIAInstancia] = useState(0);

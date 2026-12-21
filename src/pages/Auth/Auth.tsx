@@ -413,7 +413,7 @@ export default function Auth() {
                     onChange={(evento) => setLembrar(evento.target.checked)}
                   />
                   <span aria-hidden="true" />
-                  Lembrar de mim
+                  Lembrar e-mail
                 </label>
 
                 <button

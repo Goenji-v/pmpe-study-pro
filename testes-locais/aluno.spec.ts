@@ -70,6 +70,9 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   await entrar(page);
   await expect(page.getByRole("heading", { name:"Comece por aqui" })).toBeVisible();
   expect(nuvem.ler()?.materias).toEqual([]);
+  await expect(page.locator(".economia-login-overlay")).toHaveCount(0);
+  await page.getByRole("button", { name:/Resgatar .* moedas de hoje/ }).click();
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
   await page.getByRole("button", { name:"Fechar primeiros passos" }).click();
   for (const width of [320, 360, 393, 430, 460, 600, 768, 1060, 1366]) {
     await page.setViewportSize({ width, height: 800 });

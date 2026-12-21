@@ -1483,7 +1483,7 @@ function EstadoDaConta({
 
         const estadoNuvem =
           await carregarEstadoDaNuvem(
-            idDaConta
+            idDaConta, AbortSignal.timeout(30_000)
           );
 
         if (!ativo) return;

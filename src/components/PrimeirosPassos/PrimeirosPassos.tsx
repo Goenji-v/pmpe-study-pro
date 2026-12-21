@@ -1,25 +1,14 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { useApp } from "../../context/AppContext";
-import { listarAssuntosDaMateria } from "../../services/conteudos/navegarConteudos";
 import { deveExibirPrimeirosPassos } from "../../utils/primeirosPassos";
 
 import "./PrimeirosPassos.css";
 
-export default function PrimeirosPassos() {
-  const { materias } = useApp();
+export default function PrimeirosPassos({ totalAssuntos, children }: { totalAssuntos: number; children?: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [ocultado, setOcultado] = useState(false);
-
-  const totalAssuntos = useMemo(
-    () => materias.reduce(
-      (total, materia) => total + listarAssuntosDaMateria(materia).length,
-      0
-    ),
-    [materias]
-  );
 
   if (!deveExibirPrimeirosPassos({
     rota: location.pathname,
@@ -58,6 +47,7 @@ export default function PrimeirosPassos() {
         <button type="button" onClick={() => navigate("/meu-edital")}>Importar edital</button>
         <button type="button" onClick={() => navigate("/conteudos")}>Cadastrar manualmente</button>
       </div>
+      {children}
     </aside>
   );
 }
