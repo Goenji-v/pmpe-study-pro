@@ -101,6 +101,7 @@ import {
 } from "../utils/resultadoQuestoesIA";
 
 import {
+  atualizarBaseDaEdicaoSeguinte,
   limparEstadoPendenteSincronizacao,
   navegadorEstaOnline,
   obterEstadoPendenteSincronizacao,
@@ -1116,6 +1117,7 @@ function EstadoDaConta({
     useRef("");
 
   const revisaoBaseRef = useRef(0);
+  const edicaoRef = useRef(0);
   const conflitoRef = useRef(false);
 
   // A importação do histórico de questões IA deve acontecer apenas uma vez
@@ -1357,6 +1359,29 @@ function EstadoDaConta({
     );
   }
 
+  function confirmarEnvio(
+    idDaConta: string, salvo: EstadoAppNuvem, edicao: number, baseEnviada: number
+  ) {
+    if (edicao === edicaoRef.current) {
+      confirmarSincronizacaoLocal(idDaConta, salvo);
+      return;
+    }
+    // O retorno do servidor confirma a edição anterior, não a que está na tela.
+    const revisao = obterRevisaoSincronizacao(salvo);
+    const local = montarEstadoNuvem(dadosAtuaisRef.current);
+    if (!atualizarBaseDaEdicaoSeguinte(idDaConta, baseEnviada, revisao,
+      (pendente) => estadosEquivalentesParaSincronizacao(local, pendente))) {
+      marcarConflito(new ConflitoSincronizacaoError(revisao, baseEnviada));
+      return;
+    }
+    revisaoBaseRef.current = revisao;
+    ultimoEstadoSalvoRef.current = assinaturaEstado(salvo);
+    registrarSincronizacaoConfirmada(idDaConta, salvo);
+    setUltimaSincronizacao(salvo.atualizadoEm ?? salvo.salvoEm);
+    setAlteracoesPendentes(1);
+    setStatusNuvem(navegadorEstaOnline() ? "salvando" : "offline");
+  }
+
   function marcarConflito(
     erro: ConflitoSincronizacaoError
   ) {
@@ -1370,6 +1395,7 @@ function EstadoDaConta({
     idDaConta: string,
     estadoLocal?: EstadoAppNuvem
   ) {
+    const edicao = edicaoRef.current;
     const pendente =
       obterEstadoPendenteSincronizacao(idDaConta);
     const local =
@@ -1380,6 +1406,7 @@ function EstadoDaConta({
       await carregarEstadoDaNuvem(idDaConta);
 
     if (
+      edicao !== edicaoRef.current ||
       !nuvem ||
       !estadosEquivalentesParaSincronizacao(
         local,
@@ -1712,12 +1739,13 @@ function EstadoDaConta({
       );
 
     if (
-      assinatura ===
-      ultimoEstadoSalvoRef.current
+      assinatura === ultimoEstadoSalvoRef.current &&
+      !obterEstadoPendenteSincronizacao(usuarioId)
     ) {
       return;
     }
 
+    const edicao = ++edicaoRef.current;
     try {
       registrarEstadoPendenteSincronizacao(
         usuarioId,
@@ -1763,7 +1791,7 @@ function EstadoDaConta({
         void salvarAlteracao(
           idDaConta,
           estadoAtual,
-          assinatura
+          edicao
         );
       }, 1200);
 
@@ -1786,10 +1814,12 @@ function EstadoDaConta({
   async function salvarAlteracao(
     idDaConta: string,
     estado: EstadoAppNuvem,
-    assinatura: string
+    edicao: number
   ) {
     return executarOperacaoNuvemSerializada(
       async () => {
+        // Um timer pode ter entrado na fila antes de uma edição mais recente.
+        if (edicao !== edicaoRef.current || !obterEstadoPendenteSincronizacao(idDaConta)) return;
         try {
           if (conflitoRef.current) {
             setStatusNuvem("conflito");
@@ -1819,13 +1849,7 @@ function EstadoDaConta({
               revisaoBase
             );
 
-          ultimoEstadoSalvoRef.current =
-            assinatura;
-
-          confirmarSincronizacaoLocal(
-            idDaConta,
-            salvo
-          );
+          confirmarEnvio(idDaConta, salvo, edicao, revisaoBase);
         } catch (erro) {
           if (
             erro instanceof
@@ -1898,11 +1922,13 @@ function EstadoDaConta({
           montarEstadoNuvem(
             dadosAtuaisRef.current
           );
+        const edicao = edicaoRef.current;
         const assinaturaAtual = assinaturaEstado(estado);
         let pendente = obterEstadoPendenteSincronizacao(usuario.id);
   
         if (pendente) {
           const estadoNuvem = await carregarEstadoDaNuvem(usuario.id);
+          if (edicao !== edicaoRef.current) return;
 
           if (
             estadoNuvem &&
@@ -1929,6 +1955,7 @@ function EstadoDaConta({
               estadoLocal: pendente.estado,
               estadoNuvem,
             });
+            if (edicao !== edicaoRef.current) return;
 
             aplicarEstadoDaNuvem(estadoNuvem);
             confirmarSincronizacaoLocal(usuario.id, estadoNuvem);
@@ -1956,6 +1983,7 @@ function EstadoDaConta({
           assinaturaAtual === ultimoEstadoSalvoRef.current
         ) {
           const estadoNuvem = await carregarEstadoDaNuvem(usuario.id, AbortSignal.timeout(30_000));
+          if (edicao !== edicaoRef.current) return;
   
           if (estadoNuvem) {
             aplicarEstadoDaNuvem(estadoNuvem);
@@ -1983,7 +2011,7 @@ function EstadoDaConta({
             pendente.baseRevision
           );
   
-        confirmarSincronizacaoLocal(usuario.id, salvo);
+        confirmarEnvio(usuario.id, salvo, edicao, pendente.baseRevision);
       } catch (erro) {
         if (erro instanceof ConflitoSincronizacaoError) {
           try {
@@ -2290,6 +2318,7 @@ function EstadoDaConta({
     }
 
     function voltouOnline() {
+      if (!nuvemInicializadaRef.current || hidratandoRef.current) return;
       if (conflitoRef.current) {
         setStatusNuvem("conflito");
         return;
@@ -2304,6 +2333,7 @@ function EstadoDaConta({
 
     function atualizarAoRetomar() {
       if (
+        !nuvemInicializadaRef.current || hidratandoRef.current ||
         document.visibilityState === "hidden" ||
         conflitoRef.current ||
         obterEstadoPendenteSincronizacao(idDaConta)
