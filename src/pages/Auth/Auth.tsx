@@ -406,14 +406,14 @@ export default function Auth() {
 
             {modo === "login" && (
               <div className="sp-lembra">
-                <label className="sp-lembrar">
+                <label className="sp-lembrar" title="Guardar meu e-mail neste navegador">
                   <input
                     type="checkbox"
                     checked={lembrar}
                     onChange={(evento) => setLembrar(evento.target.checked)}
                   />
                   <span aria-hidden="true" />
-                  Lembrar e-mail
+                  Lembrar de mim
                 </label>
 
                 <button

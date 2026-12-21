@@ -39,7 +39,7 @@ function nuvemSimulada() {
 }
 async function entrar(page: Page) {
   await page.goto("/login");
-  await page.getByLabel("E-mail").fill("aluno@example.invalid");
+  await page.getByLabel("E-mail", { exact: true }).fill("aluno@example.invalid");
   await page.locator('input[autocomplete="current-password"]').fill("Somente-teste-2026");
   await page.getByRole("button",{ name:"Entrar", exact:true }).click();
   await expect(page.locator(".header .cloud-status")).toBeVisible({timeout:12000});
@@ -62,7 +62,7 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   await page.goto("/login");
   await page.getByRole("button", { name:"Criar conta", exact:true }).click();
   await page.locator("#auth-nome").fill("Ana");
-  await page.getByLabel("E-mail").fill("aluno@example.invalid");
+  await page.getByLabel("E-mail", { exact: true }).fill("aluno@example.invalid");
   await page.locator("#auth-senha").fill("Somente-teste-2026");
   await page.locator("#auth-confirmar-senha").fill("Somente-teste-2026");
   await page.getByRole("button", { name:"Criar conta", exact:true }).click();
