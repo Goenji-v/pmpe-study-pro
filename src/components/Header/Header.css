@@ -336,3 +336,30 @@
     letter-spacing: normal;
   }
 }
+
+/* Evita que títulos e nomes de concursos longos empurrem o perfil para fora. */
+.header .header-concurso {
+  max-width: 144px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.header .header-concurso:empty { display: none; }
+@media (min-width: 601px) and (max-width: 1500px) {
+  .header .header-search { min-width: 48px; }
+  .header .header-search svg { flex-shrink: 0; }
+  .header .header-concurso { max-width: 100px; }
+  .header .user-profile-copy :is(strong, small) { max-width: 100px; }
+}
+@media (max-width: 1299px) {
+  .header .header-concurso { display: none; }
+}
+@media (min-width: 601px) and (max-width: 1180px) {
+  .header .user-profile-copy, .header .user-profile-badge,
+  .header .user-profile-chevron, .header .header-prova { display: none; }
+  .header .user-profile-trigger { padding: 5px; }
+  .layout .header { gap: 12px; }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .layout .header { padding-left: 60px !important; }
+  .header .header-identidade { flex: 0 0 auto; }
+}

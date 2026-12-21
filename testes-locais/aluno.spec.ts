@@ -74,7 +74,7 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   await page.getByRole("button", { name:/Resgatar .* moedas de hoje/ }).click();
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
   await page.getByRole("button", { name:"Fechar primeiros passos" }).click();
-  for (const width of [320, 360, 393, 430, 460, 600, 768, 1060, 1366]) {
+  for (const width of [320, 360, 393, 430, 460, 600, 601, 700, 701, 768, 900, 901, 1060, 1181, 1300, 1366, 1501]) {
     await page.setViewportSize({ width, height: 800 });
     const botoes = await page.locator(".header button, .sidebar-mobile-toggle").evaluateAll(els => els.map(el => {
       const { left, right, width, top, bottom } = el.getBoundingClientRect();
@@ -106,6 +106,18 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE");
   await page.reload();
   await expect(page.locator("#concurso")).toHaveValue("PMPE");
+  await expect(page.locator(".sp-abertura-capa")).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-offline/);
+  const antes = nuvem.total();
+  await alterarConcurso(page, "PMPE sem rede");
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Offline.*pendente/);
+  expect(nuvem.total()).toBe(antes);
+  await context.setOffline(false);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE sem rede");
+  await page.reload();
+  await expect(page.locator("#concurso")).toHaveValue("PMPE sem rede");
   expect(erros).toEqual([]);
 });
 

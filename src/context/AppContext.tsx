@@ -1978,9 +1978,10 @@ function EstadoDaConta({
         // Sem alteração local pendente, "sincronizar" significa primeiro
         // consultar a nuvem. Assim um aparelho que apenas voltou a ficar online
         // recebe uma revisão mais nova em vez de tentar sobrescrevê-la.
+        // Isso também vale se a primeira leitura falhou antes da hidratação.
         if (
           !pendente &&
-          assinaturaAtual === ultimoEstadoSalvoRef.current
+          (!ultimoEstadoSalvoRef.current || assinaturaAtual === ultimoEstadoSalvoRef.current)
         ) {
           const estadoNuvem = await carregarEstadoDaNuvem(usuario.id, AbortSignal.timeout(30_000));
           if (edicao !== edicaoRef.current) return;

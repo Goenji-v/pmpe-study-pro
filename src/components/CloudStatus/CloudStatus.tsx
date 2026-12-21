@@ -175,7 +175,11 @@ export default function CloudStatus() {
       ? `Último salvamento confirmado em ${formatarDataHora(ultimaSincronizacao)}.`
       : statusVisual === "verificando"
         ? "Consultando a nuvem. Aguarde a confirmação dos dados."
-        : "A sincronização está sendo acompanhada pelo Study Pro.");
+        : statusVisual === "salvando"
+          ? "Aguardando confirmação da nuvem. Mantenha esta página aberta."
+          : statusVisual === "offline"
+            ? "Sem conexão. Confira a sincronização quando a internet voltar."
+            : "Aguardando a confirmação dos seus dados.");
 
   return (
     <div ref={container} className="cloud-status-wrap">

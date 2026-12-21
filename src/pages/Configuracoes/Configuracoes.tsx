@@ -226,7 +226,7 @@ export default function Configuracoes() {
     });
     camposEditados.current = {};
     diasRitmoEditados.current = undefined;
-    showToast("Configurações salvas com sucesso.", "success");
+    showToast("Configurações aplicadas. Confira a sincronização no topo.", "success");
   }
 
   function restaurarPadrao() {
