@@ -1,3 +1,12 @@
+.cloud-status-curto { display: none; }
+.cloud-status-anuncio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .cloud-status-wrap {
   position: relative;
 }
@@ -71,6 +80,11 @@
   right: 0;
   z-index: 1200;
   width: min(390px, calc(100vw - 28px));
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   padding: 16px;
   color: #e2e8f0;
   background: #0f172a;
@@ -194,7 +208,7 @@
   }
 
   .cloud-status-metricas {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -219,4 +233,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cloud-status-icon { animation: none !important; }
+}
+
+html[data-study-base-theme="claro"] .cloud-status-painel :is(.cloud-status-mensagem, .cloud-status-painel-cabecalho strong, .cloud-status-painel-cabecalho > div > span) {
+  color: #334155;
 }

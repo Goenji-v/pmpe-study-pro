@@ -88,6 +88,8 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
     }
   }
   await page.setViewportSize({ width: 360, height: 640 });
+  await expect(nuvemBotao(page).locator(".cloud-status-curto")).toBeVisible();
+  await expect(nuvemBotao(page).locator(".cloud-status-curto")).toHaveText("Salvo");
   await nuvemBotao(page).click();
   await expect(page.locator(".cloud-status-painel")).toBeVisible();
   await nuvemBotao(page).click();

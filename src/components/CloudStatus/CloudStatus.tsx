@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -12,6 +13,7 @@ import { AlertTriangle, CloudAlert, CloudCheck, CloudOff, CloudUpload, RefreshCw
 import { listarBackupsAutomaticosLocais } from "../../services/seguranca/backupAutomaticoService";
 
 import { consultarUltimoBackupNuvem } from "../../services/seguranca/backupHistoricoService";
+import { lerTextoLocalProtegido } from "../../services/seguranca/protecaoSincronizacaoService";
 import "./CloudStatus.css";
 
 const CHAVE_ULTIMO_BACKUP_MANUAL = "pmpe_ultimo_backup_schema18";
@@ -44,6 +46,27 @@ export default function CloudStatus() {
 
   const [executando, setExecutando] = useState(false);
   const [painelAberto, setPainelAberto] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!painelAberto) return;
+    function fecharFora(evento: Event) {
+      if (evento.target instanceof Node && !container.current?.contains(evento.target)) setPainelAberto(false);
+    }
+    function fecharTeclado(evento: KeyboardEvent) {
+      if (evento.key !== "Escape") return;
+      setPainelAberto(false);
+      container.current?.querySelector("button")?.focus();
+    }
+    document.addEventListener("pointerdown", fecharFora);
+    document.addEventListener("focusin", fecharFora);
+    document.addEventListener("keydown", fecharTeclado);
+    return () => {
+      document.removeEventListener("pointerdown", fecharFora);
+      document.removeEventListener("focusin", fecharFora);
+      document.removeEventListener("keydown", fecharTeclado);
+    };
+  }, [painelAberto]);
+
   const [versaoBackup, setVersaoBackup] = useState(0);
 
   useEffect(() => {
@@ -68,7 +91,8 @@ export default function CloudStatus() {
   }, [painelAberto, usuarioId, ultimaSincronizacao, versaoBackup]);
 
   const backupLocal = useMemo(() => {
-    const manual = localStorage.getItem(CHAVE_ULTIMO_BACKUP_MANUAL);
+    if (!painelAberto || !usuarioId) return { manual: null, automatico: null };
+    const manual = lerTextoLocalProtegido(`${CHAVE_ULTIMO_BACKUP_MANUAL}:${usuarioId}`);
     const automatico = usuarioId
       ? listarBackupsAutomaticosLocais(usuarioId)[0]?.criadoEm ?? null
       : null;
@@ -76,7 +100,7 @@ export default function CloudStatus() {
     return { manual, automatico };
     // versaoBackup e statusNuvem são gatilhos explícitos para reler o localStorage.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [usuarioId, versaoBackup, statusNuvem]);
+  }, [painelAberto, usuarioId, versaoBackup, statusNuvem]);
 
   async function sincronizar() {
     if (executando) return;
@@ -110,22 +134,30 @@ export default function CloudStatus() {
     }
   }
 
+  const confirmado = statusNuvem === "sincronizado" && alteracoesPendentes === 0 && Boolean(ultimaSincronizacao);
+  const statusVisual = statusNuvem === "sincronizado" && !confirmado
+    ? (alteracoesPendentes ? "salvando" : "verificando") : statusNuvem;
+  const curto = {
+    sincronizado: "Salvo", salvando: "Salvando", verificando: "Conferindo",
+    carregando: "Abrindo", erro: "Erro", offline: "Offline", conflito: "Conflito",
+  }[statusVisual];
+
   const texto =
-    statusNuvem === "carregando"
+    statusVisual === "carregando"
       ? "Carregando nuvem"
-      : statusNuvem === "verificando"
+      : statusVisual === "verificando"
         ? "Verificando nuvem"
-        : statusNuvem === "salvando"
+        : statusVisual === "salvando"
         ? "Salvando"
-        : statusNuvem === "offline"
+        : statusVisual === "offline"
           ? alteracoesPendentes > 0
             ? `Offline · ${alteracoesPendentes} pendente${alteracoesPendentes > 1 ? "s" : ""}`
             : "Offline"
-          : statusNuvem === "conflito"
+          : statusVisual === "conflito"
             ? "Conflito de dados"
-            : statusNuvem === "erro"
+            : statusVisual === "erro"
               ? "Erro na nuvem"
-              : "Sincronizado";
+              : "Salvo na nuvem";
 
   const IconeStatus = {
     sincronizado: CloudCheck,
@@ -135,21 +167,21 @@ export default function CloudStatus() {
     erro: CloudAlert,
     offline: CloudOff,
     conflito: AlertTriangle,
-  }[statusNuvem];
+  }[statusVisual];
 
   const detalheStatus =
     erroNuvem ||
-    (statusNuvem === "sincronizado"
-      ? `Dados confirmados no Supabase. Última sincronização: ${formatarDataHora(ultimaSincronizacao)}.`
-      : statusNuvem === "verificando"
+    (statusVisual === "sincronizado"
+      ? `Último salvamento confirmado em ${formatarDataHora(ultimaSincronizacao)}.`
+      : statusVisual === "verificando"
         ? "Consultando a nuvem. Aguarde a confirmação dos dados."
         : "A sincronização está sendo acompanhada pelo Study Pro.");
 
   return (
-    <div className="cloud-status-wrap">
+    <div ref={container} className="cloud-status-wrap">
       <button
         type="button"
-        className={`cloud-status cloud-status-${statusNuvem}`}
+        className={`cloud-status cloud-status-${statusVisual}`}
         onClick={() => setPainelAberto((aberto) => !aberto)}
         aria-expanded={painelAberto}
         title={`${texto} — ${detalheStatus}`}
@@ -157,8 +189,10 @@ export default function CloudStatus() {
       >
         <IconeStatus className="cloud-status-icon" size={20} strokeWidth={2} aria-hidden="true" />
         <strong>{texto}</strong>
+        <span className="cloud-status-curto" aria-hidden="true">{curto}</span>
         <span className="cloud-status-chevron" aria-hidden="true">⌄</span>
       </button>
+      <span className="cloud-status-anuncio" role="status" aria-live="polite" aria-atomic="true">{texto}</span>
 
       {painelAberto && (
         <div className="cloud-status-painel">
@@ -167,9 +201,9 @@ export default function CloudStatus() {
               <span>SEGURANÇA DOS DADOS</span>
               <strong>{texto}</strong>
             </div>
-            <span className={`cloud-status-badge cloud-status-badge-${statusNuvem}`}>
-              Schema 18
-            </span>
+            <button type="button" className="cloud-status-badge" onClick={() => setPainelAberto(false)}>
+              Fechar
+            </button>
           </div>
 
           <div className="cloud-status-metricas">

@@ -305,19 +305,34 @@
     gap: 5px !important;
     padding-right: 0 !important;
   }
-  .header .header-acoes .cloud-status {
-    width: 40px;
-    max-width: 40px;
-    padding: 0;
-    justify-content: center;
-  }
-  .header .header-acoes .cloud-status strong,
-  .header .header-acoes .cloud-status-chevron {
-    display: none;
-  }
   .header .header-acoes > .header-notification-button {
     width: 40px;
     flex-basis: 40px;
     height: 40px;
+  }
+}
+
+
+/* O status curto continua legível junto de busca, tema, sino e perfil. */
+@media (max-width: 700px) {
+  .header .header-acoes .cloud-status {
+    width: 62px;
+    max-width: 62px;
+    height: 44px;
+    padding: 2px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 12px;
+  }
+  .header .header-acoes .cloud-status strong,
+  .header .header-acoes .cloud-status-chevron { display: none; }
+  .header .header-acoes .cloud-status-curto {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    letter-spacing: normal;
   }
 }
