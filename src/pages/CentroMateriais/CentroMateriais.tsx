@@ -2,11 +2,14 @@ import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/arm
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
 import { Paperclip } from "lucide-react";
 import "./CentroMateriais.css";
+import { ProgressoCadastro } from "./ProgressoCadastro";
+import type { ProgressoMaterial } from "../../services/progressoMaterial";
 
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
@@ -80,14 +83,21 @@ export default function CentroMateriais() {
   const [filtroModulo, setFiltroModulo] =
     useState("");
 
-  const [salvando, setSalvando] =
-    useState(false);
+  const [progresso, setProgresso] = useState<ProgressoMaterial | null>(null);
+  const enviando = useRef(false);
+  const campoArquivo = useRef<HTMLInputElement>(null);
+  const avisoCadastro = useRef<HTMLDivElement>(null);
+  const [erroCadastro, setErroCadastro] = useState("");
 
   const [mensagem, setMensagem] =
     useState("");
 
   const [erro, setErro] =
     useState("");
+
+  useEffect(() => {
+    if (erroCadastro || mensagem) avisoCadastro.current?.scrollIntoView({ block: "nearest" });
+  }, [erroCadastro, mensagem]);
 
   useEffect(() => {
     const salvo = sessionStorage.getItem("pmpe:materiais:prefill");
@@ -225,7 +235,11 @@ export default function CentroMateriais() {
       setErro("");
 
       const lista = await listarMateriais();
-      setMateriais(lista);
+      // A listagem inicial pode chegar depois de um cadastro mais recente.
+      setMateriais(atuais => {
+        const ids = new Set(atuais.map(item => item.id));
+        return [...atuais, ...lista.filter(item => !ids.has(item.id))];
+      });
     } catch (erroCarregamento) {
       setErro(obterMensagemErro(erroCarregamento));
     } finally {
@@ -264,89 +278,81 @@ export default function CentroMateriais() {
   }
 
   async function adicionarMaterial() {
+    if (enviando.current) return;
     setErro("");
+    setErroCadastro("");
     setMensagem("");
 
     if (!nome.trim()) {
-      setErro("Informe o nome do material.");
+      setErroCadastro("Informe o nome do material.");
       return;
     }
 
     if (!materia.trim()) {
-      setErro("Selecione uma matéria.");
+      setErroCadastro("Selecione uma matéria.");
       return;
     }
 
     if (!materiaAtual) {
-      setErro("Selecione novamente a matéria na fonte de estudo ativa.");
+      setErroCadastro("Selecione novamente a matéria na fonte de estudo ativa.");
       return;
     }
 
     if (!modulo.trim() || !moduloAtual) {
-      setErro("Selecione um módulo.");
+      setErroCadastro("Selecione um módulo.");
       return;
     }
 
     if (!assunto.trim()) {
-      setErro("Selecione ou informe um assunto.");
+      setErroCadastro("Selecione ou informe um assunto.");
       return;
     }
 
     if ((assuntoId && !assuntoAtual) || (!assuntoAtual && assuntosDisponiveis.filter(item => item.nome === assunto).length > 1)) {
-      setErro("Selecione o assunto correto da lista antes de salvar.");
+      setErroCadastro("Selecione o assunto correto da lista antes de salvar.");
       return;
     }
 
     if (modo === "arquivo" && !arquivo) {
-      setErro("Selecione um arquivo.");
+      setErroCadastro("Selecione um arquivo.");
       return;
     }
 
     if (modo === "link" && !url.trim()) {
-      setErro("Informe o endereço do link.");
+      setErroCadastro("Informe o endereço do link.");
       return;
     }
 
+    enviando.current = true;
+    setProgresso({ percentual: 0, etapa: "Verificando acesso…" });
     try {
-      setSalvando(true);
+      const dados = {
+        nome,
+        materia: materiaAtual.nome,
+        materiaId: materiaAtual.id,
+        modulo: moduloAtual.nome,
+        moduloId: moduloAtual.id,
+        assunto: assuntoAtual?.nome ?? assunto,
+        assuntoId: assuntoAtual?.id,
+        observacao,
+      };
+      const novoMaterial = modo === "arquivo"
+        ? await salvarArquivoMaterial({ ...dados, arquivo: arquivo! }, setProgresso)
+        : await salvarLinkMaterial({ ...dados, url, categoriaLink }, setProgresso);
 
-      const novoMaterial =
-        modo === "arquivo"
-          ? await salvarArquivoMaterial({
-              nome,
-              materia: materiaAtual.nome,
-              materiaId: materiaAtual.id,
-              modulo: moduloAtual.nome,
-              moduloId: moduloAtual.id,
-              assunto: assuntoAtual?.nome ?? assunto,
-              assuntoId: assuntoAtual?.id,
-              observacao,
-              arquivo: arquivo as File,
-            })
-          : await salvarLinkMaterial({
-              nome,
-              materia: materiaAtual.nome,
-              materiaId: materiaAtual.id,
-              modulo: moduloAtual.nome,
-              moduloId: moduloAtual.id,
-              assunto: assuntoAtual?.nome ?? assunto,
-              assuntoId: assuntoAtual?.id,
-              observacao,
-              url,
-              categoriaLink,
-            });
-
-      setMateriais((anteriores) => [
-        novoMaterial,
-        ...anteriores,
+      setMateriais(anteriores => [
+        novoMaterial, ...anteriores.filter(item => item.id !== novoMaterial.id),
       ]);
-
+      setProgresso({ percentual: 100, etapa: "Material salvo na biblioteca." });
+      // Dá tempo de ler a confirmação. Nenhuma etapa do envio usa um relógio.
+      await new Promise(resolve => window.setTimeout(resolve, 650));
       limparFormulario();
-      setMensagem("Material salvo com sucesso.");
+      setMensagem("Material salvo e sincronizado.");
     } catch (erroSalvamento) {
-      setErro(obterMensagemErro(erroSalvamento));
+      setErroCadastro(obterMensagemErro(erroSalvamento));
     } finally {
-      setSalvando(false);
+      enviando.current = false;
+      setProgresso(null);
     }
   }
 
@@ -403,13 +409,7 @@ export default function CentroMateriais() {
     setUrl("");
     setArquivo(null);
 
-    const input = document.getElementById(
-      "material-arquivo"
-    ) as HTMLInputElement | null;
-
-    if (input) {
-      input.value = "";
-    }
+    if (campoArquivo.current) campoArquivo.current.value = "";
   }
 
   function selecionarCategoriaLink(
@@ -459,14 +459,13 @@ export default function CentroMateriais() {
         </div>
       )}
 
-      {mensagem && (
-        <div className="materiais-mensagem materiais-sucesso">
-          {mensagem}
-        </div>
-      )}
+      {progresso && <ProgressoCadastro progresso={progresso} nome={nome.trim()} />}
 
       <div className="materiais-grid">
-        <div className="materiais-cadastro">
+        <fieldset className="materiais-cadastro" disabled={!!progresso} aria-label="Adicionar material" onChange={() => {
+          setMensagem("");
+          setErroCadastro("");
+        }}>
           <h2>Adicionar material</h2>
 
           <div className="materiais-modos">
@@ -664,6 +663,7 @@ export default function CentroMateriais() {
                   <Paperclip size={16} aria-hidden="true" />
                   {arquivo ? "Trocar arquivo" : "Escolher arquivo"}
                   <input
+                    ref={campoArquivo}
                     id="material-arquivo"
                     type="file"
                     accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp"
@@ -700,17 +700,26 @@ export default function CentroMateriais() {
             </Campo>
           </div>
 
+          {(erroCadastro || mensagem) && (
+            <div
+              ref={avisoCadastro}
+              className={`materiais-mensagem ${erroCadastro ? "materiais-erro" : "materiais-sucesso"}`}
+              role={erroCadastro ? "alert" : "status"}
+            >
+              {erroCadastro || mensagem}
+            </div>
+          )}
           <div className="materiais-rodape">
             <button
               type="button"
               className="materiais-salvar"
               onClick={adicionarMaterial}
-              disabled={salvando}
+              disabled={!!progresso}
             >
-              {salvando ? "Salvando..." : "+ Adicionar material"}
+              {progresso ? `Carregando · ${progresso.percentual}%` : "+ Adicionar material"}
             </button>
           </div>
-        </div>
+        </fieldset>
 
         <div className="materiais-biblioteca">
           <div className="materiais-filtros">
@@ -951,6 +960,9 @@ function formatarData(valor: string) {
 }
 
 function obterMensagemErro(erro: unknown) {
+  if (erro instanceof Error && (erro.name === "TimeoutError" || erro.message === "Failed to fetch")) {
+    return "Sem confirmação do servidor. Verifique a conexão e a biblioteca antes de repetir.";
+  }
   return erro instanceof Error
     ? erro.message
     : "Ocorreu um erro inesperado.";

@@ -146,3 +146,100 @@ test("dois aparelhos não substituem silenciosamente a edição um do outro", as
     await segundo.close();
   }
 });
+
+test("materiais exibe o nome completo e só conclui após confirmar a biblioteca", async ({page,context}, info) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await expect.poll(() => nuvem.ler()?.materias).toEqual([]);
+  const assuntos = [{id:"mascates", nome:"Guerra dos Mascates", concluido:false, prioridade:"media"}];
+  nuvem.ler()!.materias = [{id:"historia", nome:"História de Pernambuco", assuntos,
+    modulos:[{id:"modulo", nome:"Aulas", ordem:0, assuntos}]}];
+
+  const nome = "Mapa mental";
+  const arquivo = "História_de_Pernambuco_Guerra_dos_Mascates_1710_1711_versao_completa_para_revisao.pdf";
+  const lista: unknown[] = [];
+  let envios = 0;
+  let cadastros = 0;
+  const confirmar = Promise.withResolvers<void>();
+  await page.route("https://estudo-local.invalid/storage/v1/object/materiais/**", async rota => {
+    envios++;
+    await rota.fulfill({ json:{ Id:"simulado", Key:"materiais/mascates.pdf" } });
+  });
+  await page.route("https://estudo-local.invalid/rest/v1/materiais**", async rota => {
+    const req = rota.request();
+    if (req.method() === "GET") return rota.fulfill({json:lista});
+    cadastros++;
+    const registro = req.postDataJSON();
+    if (registro.tipo === "link") return rota.fulfill({status:400,json:{code:"22000",message:"Falha de teste"}});
+    await confirmar.promise;
+    lista.push(registro);
+    return rota.fulfill({status:201,json:registro});
+  });
+  await page.goto("/materiais");
+  const botao = page.locator(".materiais-salvar");
+  const cadastro = page.locator(".materiais-cadastro");
+  const campo = cadastro.getByPlaceholder("Ex.: Resumo Governo de Nassau");
+  async function preencher() {
+    await campo.fill(nome);
+    const selecoes = cadastro.locator("select");
+    await selecoes.nth(0).selectOption({index:1});
+    await selecoes.nth(1).selectOption({index:1});
+    await selecoes.nth(2).selectOption({index:1});
+  }
+  await preencher();
+  await page.locator("#material-arquivo").setInputFiles({
+    name:arquivo,mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.5\n%%EOF"),
+  });
+  const selecionado = page.locator("#material-selecionado");
+  await expect(selecionado).toContainText(arquivo);
+  const tamanhos = info.project.name === "desktop"
+    ? [[1051,590],[1280,600],[1366,768],[1920,1080],[1366,660]] : [[320,620],[393,780]];
+  for (const [width,height] of tamanhos) {
+    await page.setViewportSize({width,height});
+    if (width<=1050) await botao.scrollIntoViewIfNeeded();
+    await expect(botao).toBeInViewport({ratio:1});
+    const medidas = await botao.evaluate(b => {
+      const {left,top,width,height}=b.getBoundingClientRect();
+      return [b.scrollHeight-b.clientHeight, document.elementFromPoint(left+width/2,top+height-3)===b];
+    });
+    expect(medidas, "botão inteiro em "+width).toEqual([0,true]);
+    expect(await selecionado.evaluate(e=>e.scrollWidth<=e.clientWidth+1), "nome em "+width).toBe(true);
+  }
+  const modal = page.getByRole("dialog");
+  const barra = modal.getByRole("progressbar");
+  try {
+    await botao.click();
+    await expect(modal).toBeVisible();
+    await expect(modal).toHaveAccessibleName("Carregando");
+    await expect(modal.locator(".materiais-giro")).toBeVisible();
+    expect(await modal.evaluate(e=>getComputedStyle(e,"::backdrop").backdropFilter)).toContain("blur");
+    await expect(barra).toHaveAttribute("aria-valuenow","90");
+    await expect.poll(()=>cadastros).toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeVisible();
+    await expect(botao).toBeDisabled();
+    expect(envios).toBe(1);
+    expect(lista).toHaveLength(0);
+  } finally {
+    confirmar.resolve();
+  }
+  await expect(barra).toHaveAttribute("aria-valuenow","100");
+  await expect(modal).toHaveCount(0);
+  await expect(campo).toHaveValue("");
+  await expect(page.locator(".material-card")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".material-info strong")).toHaveText(nome);
+  await expect(page.locator(".material-info span")).toContainText(arquivo);
+  expect(await page.locator(".material-info span").evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+  await cadastro.getByRole("button",{name:/Link/}).click();
+  await preencher();
+  await cadastro.getByPlaceholder("https://...").fill("https://example.invalid/material");
+  await botao.click();
+  await expect(cadastro.getByRole("alert")).toContainText("Falha de teste");
+  await expect(modal).toHaveCount(0);
+  await expect(campo).toHaveValue(nome);
+  await expect(botao).toBeEnabled();
+  await expect(page.locator(".material-card")).toHaveCount(1);
+  expect(cadastros).toBe(2);
+});

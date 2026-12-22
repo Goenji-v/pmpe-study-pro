@@ -1,3 +1,4 @@
+import type { InformarProgresso } from "./progressoMaterial";
 import { supabase, SUPABASE_PUBLIC_URL } from "../lib/supabase";
 import { criarUrlApi } from "../config/api";
 
@@ -18,17 +19,28 @@ export async function requisitarR2(rota: string, init: RequestInit = {}) {
 }
 export async function consultarUploadR2() {
   if (!R2_OFICIAL) return false;
-  try {const r=await requisitarR2("/status");const dados=await r.json() as {uploadAtivo?:boolean};return dados.uploadAtivo===true;} catch {return false;}
+  try {const r=await requisitarR2("/status", {signal:AbortSignal.timeout(12_000)});const dados=await r.json() as {uploadAtivo?:boolean};return dados.uploadAtivo===true;} catch {return false;}
 }
-export async function enviarPdfR2(arquivo: File, meta: Record<string,unknown>): Promise<unknown> {
+export async function enviarPdfR2(arquivo: File, meta: Record<string,unknown>, informar?: InformarProgresso): Promise<unknown> {
   if (arquivo.size>R2_LIMITE_PDF || !/\.pdf$/i.test(arquivo.name)) throw new Error("R2: somente PDF de até 5 MiB.");
   const base64 = await new Promise<string>((resolve,reject)=>{
     const leitor=new FileReader();
+    leitor.onprogress = ({loaded, total}) => {
+      if (total > 0) informar?.({ percentual: 10 + Math.floor(15 * loaded / total), etapa: "Lendo PDF…" });
+    };
     leitor.onerror=()=>reject(new Error("Não foi possível ler o PDF."));
     leitor.onload=()=>{const s=String(leitor.result); const i=s.indexOf(","); if(i<0)reject(new Error("PDF inválido."));else resolve(s.slice(i+1));};
     leitor.readAsDataURL(arquivo);
   });
-  const resposta=await requisitarR2("/arquivos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({base64,meta:{...meta,nomeArquivo:arquivo.name}})});
+  // O R2 envia e verifica o PDF em uma operação única. O servidor não
+  // expõe progresso intermediário. Não simular bytes nem repetir o POST.
+  informar?.({ percentual: 25, etapa: "Enviando e verificando PDF…" });
+  const resposta = await requisitarR2("/arquivos", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({base64,meta:{...meta,nomeArquivo:arquivo.name}}),
+    signal: AbortSignal.timeout(180_000),
+  });
+  informar?.({ percentual: 90, etapa: "Conferindo o registro na biblioteca…" });
   const dados=await resposta.json() as {material?:unknown};
   if(!dados.material)throw new Error("Envio não confirmado. Atualize a lista de materiais.");
   return dados.material;

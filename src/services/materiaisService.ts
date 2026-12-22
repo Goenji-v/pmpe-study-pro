@@ -1,9 +1,11 @@
+import { createClient } from "@supabase/supabase-js";
+import { transporteMaterial, type InformarProgresso } from "./progressoMaterial";
 import { abrirPdfInterno, ehLinkPdf } from "./leitorMaterial";
 import { consultarUploadR2, R2_LIMITE_PDF, enviarPdfR2, baixarPdfR2, excluirPdfR2 } from "./storageR2Service";
 import { materialCorrespondeAoAssunto, type ReferenciaAssuntoMaterial } from "../utils/correspondenciaMateriais";
 import { armazenamentoLocalDaConta as localStorage, permiteMigracaoLegada } from "./armazenamentoConta";
 import {
-  supabase,
+  supabase, SUPABASE_PUBLIC_KEY, SUPABASE_PUBLIC_URL,
 } from "../lib/supabase";
 import {
   resolverCategoriaLinkMaterial,
@@ -167,6 +169,27 @@ export async function listarMateriaisPorAssunto(
   return lista.filter((material) => materialCorrespondeAoAssunto(material, referencia));
 }
 
+// Usa o mesmo usuário e o SDK de Storage. Só este envio recebe o adaptador
+// de progresso, sem trocar o transporte da sessão ou dos demais serviços.
+async function storageComProgresso(usuarioId: string, informar: InformarProgresso) {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error || !session || session.user.id !== usuarioId) {
+    throw new Error("Entre novamente para enviar o material.");
+  }
+  return createClient(SUPABASE_PUBLIC_URL, SUPABASE_PUBLIC_KEY, {
+    accessToken: async () => session.access_token,
+    global: { fetch: transporteMaterial(informar) },
+  }).storage;
+}
+
+function materialConfirmado(registro: MaterialBanco | null, tipo: TipoMaterial, id?: string) {
+  if (!registro?.id || (id && registro.id !== id) || registro.tipo !== tipo ||
+      !(tipo === "arquivo" ? registro.storage_path : registro.url_externa)) {
+    throw new Error("Cadastro sem confirmação. Atualize a biblioteca antes de tentar de novo.");
+  }
+  return converterMaterialBanco(registro);
+}
+
 export async function salvarArquivoMaterial(
   dados: {
     nome: string;
@@ -178,7 +201,8 @@ export async function salvarArquivoMaterial(
     assuntoId?: string;
     observacao: string;
     arquivo: File;
-  }
+  },
+  informar?: InformarProgresso
 ): Promise<MaterialEstudo> {
   const usuario =
     await exigirUsuario();
@@ -187,10 +211,13 @@ export async function salvarArquivoMaterial(
     dados.arquivo
   );
 
+  informar?.({ percentual: 10, etapa: "Preparando arquivo…" });
+
   // Decide before uploading; never retry via Supabase after an ambiguous R2 POST.
   if (/\.pdf$/i.test(dados.arquivo.name) && dados.arquivo.size <= R2_LIMITE_PDF && await consultarUploadR2()) {
     const { arquivo, ...meta } = dados;
-    return converterMaterialBanco(await enviarPdfR2(arquivo,meta) as MaterialBanco);
+    const registro = await enviarPdfR2(arquivo, meta, informar);
+    return materialConfirmado(registro as MaterialBanco, "arquivo");
   }
 
   const id =
@@ -203,10 +230,12 @@ export async function salvarArquivoMaterial(
       dados.arquivo.name
     );
 
+  const storage = informar ? await storageComProgresso(usuario.id, informar) : supabase.storage;
+  informar?.({ percentual: 15, etapa: "Enviando arquivo…" });
   const {
     error:
       erroUpload,
-  } = await supabase.storage
+  } = await storage
     .from(
       BUCKET_MATERIAIS
     )
@@ -230,6 +259,7 @@ export async function salvarArquivoMaterial(
     );
   }
 
+  informar?.({ percentual: 90, etapa: "Sincronizando com a biblioteca…" });
   const criadoEm =
     new Date().toISOString();
 
@@ -237,6 +267,7 @@ export async function salvarArquivoMaterial(
     data,
     error:
       erroBanco,
+    status,
   } = await supabase
     .from("materiais")
     .insert({
@@ -295,6 +326,11 @@ export async function salvarArquivoMaterial(
     .single();
 
   if (erroBanco) {
+    // Uma resposta perdida pode acontecer depois do INSERT. Não remover
+    // o arquivo que pode já estar vinculado ao registro confirmado.
+    if (status < 400 || status >= 500 || erroBanco.code === "PGRST116") {
+      throw new Error("Sem confirmação do cadastro. Atualize a biblioteca antes de tentar de novo.");
+    }
     await supabase.storage
       .from(
         BUCKET_MATERIAIS
@@ -308,9 +344,7 @@ export async function salvarArquivoMaterial(
     );
   }
 
-  return converterMaterialBanco(
-  data as unknown as MaterialBanco
-);
+  return materialConfirmado(data as unknown as MaterialBanco, "arquivo", id);
 }
 
 export async function salvarLinkMaterial(
@@ -325,11 +359,13 @@ export async function salvarLinkMaterial(
     observacao: string;
     url: string;
     categoriaLink?: CategoriaLinkMaterial;
-  }
+  },
+  informar?: InformarProgresso
 ): Promise<MaterialEstudo> {
   const usuario =
     await exigirUsuario();
 
+  informar?.({ percentual: 50, etapa: "Sincronizando link com a biblioteca…" });
   const id =
     crypto.randomUUID();
 
@@ -401,9 +437,7 @@ export async function salvarLinkMaterial(
     );
   }
 
-  return converterMaterialBanco(
-  data as unknown as MaterialBanco
-);
+  return materialConfirmado(data as unknown as MaterialBanco, "link", id);
 }
 
 export async function excluirMaterial(
