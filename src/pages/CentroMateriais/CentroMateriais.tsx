@@ -5,6 +5,7 @@ import {
   useState,
 } from "react";
 
+import { Paperclip } from "lucide-react";
 import "./CentroMateriais.css";
 
 import { useApp } from "../../context/AppContext";
@@ -659,21 +660,20 @@ export default function CentroMateriais() {
 
             {modo === "arquivo" ? (
               <Campo label="Arquivo">
-                <input
-                  id="material-arquivo"
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp"
-                  onChange={(evento) =>
-                    setArquivo(
-                      evento.target.files?.[0] ?? null
-                    )
-                  }
-                />
-
+                <label className="materiais-escolher">
+                  <Paperclip size={16} aria-hidden="true" />
+                  {arquivo ? "Trocar arquivo" : "Escolher arquivo"}
+                  <input
+                    id="material-arquivo"
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp"
+                    aria-describedby={arquivo ? "material-selecionado" : undefined}
+                    onChange={(evento) => setArquivo(evento.target.files?.[0] ?? null)}
+                  />
+                </label>
                 {arquivo && (
-                  <small>
-                    {arquivo.name} —{" "}
-                    {formatarTamanho(arquivo.size)}
+                  <small id="material-selecionado">
+                    {arquivo.name} — {formatarTamanho(arquivo.size)}
                   </small>
                 )}
               </Campo>
@@ -700,16 +700,16 @@ export default function CentroMateriais() {
             </Campo>
           </div>
 
-          <button
-            type="button"
-            className="materiais-salvar"
-            onClick={adicionarMaterial}
-            disabled={salvando}
-          >
-            {salvando
-              ? "Salvando..."
-              : "+ Adicionar material"}
-          </button>
+          <div className="materiais-rodape">
+            <button
+              type="button"
+              className="materiais-salvar"
+              onClick={adicionarMaterial}
+              disabled={salvando}
+            >
+              {salvando ? "Salvando..." : "+ Adicionar material"}
+            </button>
+          </div>
         </div>
 
         <div className="materiais-biblioteca">
@@ -827,7 +827,7 @@ export default function CentroMateriais() {
                                     <div className="material-info">
                                       <strong>{material.nome}</strong>
 
-                                      <span>
+                                      <span className={material.tipo === "link" ? "material-url" : undefined}>
                                         {material.tipo === "arquivo"
                                           ? `${material.nomeArquivo ?? "Arquivo"} • ${formatarTamanho(material.tamanhoBytes ?? 0)}`
                                           : material.url}

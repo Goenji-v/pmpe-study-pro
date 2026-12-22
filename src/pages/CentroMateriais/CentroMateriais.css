@@ -75,16 +75,27 @@
   border-radius: 16px;
 }
 
-.materiais-cadastro {
-  position: sticky;
-  top: 20px;
-  /* Cadastro alto (arquivo/link): permitir alcançar opções e botão Salvar. */
-  max-height: calc(100vh - 40px);
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #64748b transparent;
+/* O cadastro acompanha a página. Só a ação fica presa à borda visível,
+   sem uma segunda rolagem nem dependência da altura do cabeçalho. */
+.materiais-grid .materiais-cadastro {
+  padding-bottom: 0;
+}
+
+.materiais-rodape {
+  padding-block: 16px max(20px, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1051px) and (min-height: 440px) {
+  .materiais-rodape {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: linear-gradient(transparent, var(--study-surface, #111d2f) 16px);
+  }
+
+  .materiais-campo > * {
+    scroll-margin-block: 96px;
+  }
 }
 
 .materiais-cadastro h2 {
@@ -199,10 +210,46 @@
   color: #94a3b8;
 }
 
+.materiais-campo .materiais-escolher {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  min-height: 46px;
+  padding: 10px;
+  border: 1px dashed var(--study-accent-border, #60a5fa);
+  border-radius: 9px;
+  color: var(--study-text, #f8fafc);
+  background: var(--study-accent-soft, #2563eb18);
+}
+
+.materiais-escolher:focus-within {
+  outline: 2px solid var(--study-accent, #60a5fa);
+  outline-offset: 3px;
+}
+
+.materiais-escolher input[type="file"] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.materiais-campo small,
+.materiais-materia {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
 .materiais-salvar {
   width: 100%;
+  min-height: 46px;
+  line-height: 1.4;
+  white-space: normal;
   padding: 12px;
-  margin-top: 17px;
   color: #ffffff;
   background: #2563eb;
   border: none;
@@ -309,9 +356,12 @@
 }
 
 .material-info span {
-  overflow: hidden;
   color: #94a3b8;
   font-size: 12px;
+}
+
+.material-info .material-url {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -359,13 +409,6 @@
   .materiais-grid {
     grid-template-columns: 1fr;
   }
-
-  .materiais-cadastro {
-    position: static;
-    max-height: none;
-    overflow-y: visible;
-    overscroll-behavior-y: auto;
-  }
 }
 
 @media (max-width: 700px) {
@@ -381,7 +424,13 @@
   .materiais-filtros {
     grid-template-columns: 1fr;
   }
+}
 
+.materiais-assunto {
+  container-type: inline-size;
+}
+
+@container (max-width: 510px) {
   .material-card {
     grid-template-columns: 43px minmax(0, 1fr);
   }
@@ -428,20 +477,5 @@
 @media (max-width: 520px) {
   .materiais-nome-opcoes {
     grid-template-columns: 1fr;
-  }
-}
-
-/* Respiro inferior para que o botão nunca fique atrás do rodapé/barra do sistema. */
-.materiais-formulario {
-  padding-bottom: 22px;
-  scroll-padding-bottom: 28px;
-}
-
-@media (max-width: 1050px) {
-  .materiais-cadastro {
-    padding-bottom: 38px;
-  }
-  .materiais-container {
-    padding-bottom: 44px;
   }
 }
