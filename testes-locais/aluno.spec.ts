@@ -151,10 +151,13 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
   const nuvem = nuvemSimulada();
   await nuvem.conectar(context, origemLocal);
   await entrar(page);
-  await expect.poll(() => nuvem.ler()?.materias).toEqual([]);
-  const assuntos = [{id:"mascates", nome:"Guerra dos Mascates", concluido:false, prioridade:"media"}];
-  nuvem.ler()!.materias = [{id:"historia", nome:"História de Pernambuco", assuntos,
-    modulos:[{id:"modulo", nome:"Aulas", ordem:0, assuntos}]}];
+  await page.goto("/estudos");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await page.getByPlaceholder("Ex.: Direito Administrativo").fill("História de Pernambuco");
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await page.getByPlaceholder("Ex.: Artigo 5º").fill("Guerra dos Mascates");
+  await page.getByRole("button", { name: "Adicionar assunto", exact: true }).click();
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("Guerra dos Mascates");
 
   const nome = "Mapa mental";
   const arquivo = "História_de_Pernambuco_Guerra_dos_Mascates_1710_1711_versao_completa_para_revisao.pdf";
@@ -176,14 +179,17 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
     lista.push(registro);
     return rota.fulfill({status:201,json:registro});
   });
-  await page.goto("/materiais");
+  if (info.project.name === "celular") await page.getByRole("button", {name:"Abrir menu",exact:true}).click();
+  await page.locator('.sidebar a[href="/materiais"]').click();
+  await expect(page.locator(".materiais-cadastro")).toBeVisible();
   const botao = page.locator(".materiais-salvar");
   const cadastro = page.locator(".materiais-cadastro");
   const campo = cadastro.getByPlaceholder("Ex.: Resumo Governo de Nassau");
   async function preencher() {
     await campo.fill(nome);
     const selecoes = cadastro.locator("select");
-    await selecoes.nth(0).selectOption({index:1});
+    await expect(selecoes.nth(0)).toContainText("História de Pernambuco");
+    await selecoes.nth(0).selectOption({label:"História de Pernambuco"});
     await selecoes.nth(1).selectOption({index:1});
     await selecoes.nth(2).selectOption({index:1});
   }
@@ -228,10 +234,6 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
   await expect(modal).toHaveCount(0);
   await expect(campo).toHaveValue("");
   await expect(page.locator(".material-card")).toHaveCount(1);
-  await page.reload();
-  await expect(page.locator(".material-info strong")).toHaveText(nome);
-  await expect(page.locator(".material-info span")).toContainText(arquivo);
-  expect(await page.locator(".material-info span").evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
   await cadastro.getByRole("button",{name:/Link/}).click();
   await preencher();
   await cadastro.getByPlaceholder("https://...").fill("https://example.invalid/material");
@@ -242,4 +244,8 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
   await expect(botao).toBeEnabled();
   await expect(page.locator(".material-card")).toHaveCount(1);
   expect(cadastros).toBe(2);
+  await page.reload();
+  await expect(page.locator(".material-info strong")).toHaveText(nome);
+  await expect(page.locator(".material-info span")).toContainText(arquivo);
+  expect(await page.locator(".material-info span").evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
 });
