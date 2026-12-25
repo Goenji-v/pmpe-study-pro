@@ -228,7 +228,7 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout
   letter-spacing:-.025em !important;
 }
 
-html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-xp-inline:not(.dashboard-moldura-aco):not(.dashboard-moldura-tatica):not(.dashboard-moldura-elite) {
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon .dashboard-xp-inline:not(.dashboard-moldura-aco):not(.dashboard-moldura-tatica):not(.dashboard-moldura-elite):not(.dashboard-moldura-brasa):not(.dashboard-moldura-prisma) {
   background:linear-gradient(115deg,#211d12,#171717 55%) !important;
   border:1px solid #ffc20e50 !important;
   box-shadow:0 0 18px #ffc20e0e !important;

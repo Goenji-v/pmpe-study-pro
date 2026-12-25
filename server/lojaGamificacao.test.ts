@@ -32,7 +32,7 @@ test("catalogo da loja mantém temas, molduras e cores de ícones", () => {
     ),
     true
   );
-  assert.equal(CATALOGO_LOJA.filter((item) => item.tipo === "icone").length, 5);
+  assert.equal(CATALOGO_LOJA.filter((item) => item.tipo === "icone").length, 7);
 });
 
 test("compra desconta moedas uma vez e adiciona item permanentemente ao inventario", () => {
@@ -198,4 +198,19 @@ test("normalizacao da economia preserva inventario compras e dados legados para 
   assert.equal(estado.molduraEquipada, "moldura-aco");
   assert.equal(estado.temaEquipado, "tema-azul-operacional");
   assert.equal(estado.iconeEquipado, "icones-prata-tatica");
+});
+
+test("novos visuais podem ser comprados e equipados, os exclusivos dependem da conquista",()=>{
+  for(const id of ["fundo-recife","fundo-abisso","moldura-brasa","moldura-prisma","icones-cobre","icones-jade"]) {
+    const compra = comprarItemLoja(economiaComMoedas(1000),id);
+    assert.equal(compra.erro,undefined);
+    const equipado = equiparItemLoja(compra.estado,id);
+    assert.equal(itemEstaEquipado(equipado.estado,compra.item!),true);
+  }
+  for(const [id, conquista] of [["fundo-eclipse","simulados-5"],["fundo-farol","dias-revisao-15"]]) {
+    assert.ok(comprarItemLoja(economiaComMoedas(1000),id).erro);
+    const estado = obterEstadoEconomia({economia:{moedas:0,recompensasRecebidas:["conquista-marco:"+conquista]}} as ConfiguracoesApp);
+    assert.ok(estado.inventario?.includes(id));
+    assert.equal(equiparItemLoja(estado,id).estado.fundoPerfilEquipado,id);
+  }
 });

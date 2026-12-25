@@ -534,3 +534,14 @@
     min-height: 300px;
   }
 }
+
+.loja-preview-moldura.moldura-prisma {
+  border:2px solid #ab88fa; border-inline-end-color:#54dfed;
+  box-shadow:0 0 16px #8c4cfa4a,inset -3px 0 12px #54dfed40;
+}
+.loja-preview-moldura.moldura-brasa {
+  border:2px solid #f04b58; border-bottom-color:#ff923b;
+  box-shadow:0 0 16px #ed374357,inset 0 -4px 14px #ff923b4d;
+}
+.loja-preview-icones.icones-jade { --preview-icon:#65f3c2; }
+.loja-preview-icones.icones-cobre { --preview-icon:#ffb67e; }

@@ -52,9 +52,10 @@ function calcular(params?: {
   });
 }
 
-test("catálogo possui 20 conquistas permanentes com raridade e moedas", () => {
+test("catálogo possui 26 conquistas permanentes com raridade e moedas", () => {
   const conquistas = calcular();
-  assert.equal(conquistas.length, 20);
+  assert.equal(conquistas.length, 26);
+  assert.equal(new Set(conquistas.map(c => c.id)).size, conquistas.length);
   assert.ok(conquistas.every((item) => item.moedas > 0));
   assert.ok(
     conquistas.some(
@@ -153,4 +154,24 @@ test("nova conquista gera moedas apenas uma vez", () => {
   assert.equal(primeira.estado.moedas, 5);
   assert.equal(segunda.estado.moedas, 5);
   assert.equal(segunda.novas.length, 0);
+});
+
+test("Ritmo de Prova considera questões respondidas e ignora as em branco", () => {
+  const simulados = Array.from({length:5},(_,i) => ({
+    id:String(i), nome:"Simulado", banca:"AOCP", certas:15, erradas:5, anuladas:0, minutos:40, data:"2026-09-12",
+  }));
+  const meta = (itens: Simulado[]) => calcular({simulados:itens}).find(c => c.id === "simulados-5");
+  assert.equal(meta(simulados)?.desbloqueada,true);
+  assert.equal(meta([...simulados.slice(1),{...simulados[0],erradas:4,emBranco:1}])?.desbloqueada,false);
+});
+
+test("Memória de Longo Prazo exige 15 datas diferentes de conclusão", () => {
+  const revisoes = Array.from({length:15},(_,i) => ({
+    id:String(i),materiaId:"port",assuntoId:"1",materia:"Português",assunto:"Crase",etapa:1 as const,
+    dataCriacao:"2026-09-01",dataPrevista:"2026-09-02",concluida:true,dataConclusao:"2026-09-"+String(10+i),
+  }));
+  const meta = () => calcularConquistasPermanentes({revisoes, configuracoes, questoes:[], sessoes:[], simulados:[], materias, missoesConcluidas:[]}).find(c=>c.id==="dias-revisao-15");
+  assert.equal(meta()?.desbloqueada,true);
+  revisoes[0].dataConclusao = revisoes[1].dataConclusao;
+  assert.equal(meta()?.desbloqueada,false);
 });

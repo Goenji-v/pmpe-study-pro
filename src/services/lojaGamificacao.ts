@@ -70,6 +70,26 @@ export const CATALOGO_LOJA: ItemLoja[] = [
     valorVisual: "dourado-elite",
   },
   {
+    id: "icones-jade", tipo: "icone", nome: "Jade",
+    descricao: "Ícones em verde menta com brilho esmeralda.",
+    preco: 360, raridade: "raro", icone: "🟢", valorVisual: "jade",
+  },
+  {
+    id: "icones-cobre", tipo: "icone", nome: "Cobre",
+    descricao: "Ícones em tons de cobre e laranja intenso.",
+    preco: 400, raridade: "raro", icone: "🟠", valorVisual: "cobre",
+  },
+  {
+    id: "moldura-prisma", tipo: "moldura", nome: "Prisma",
+    descricao: "Borda violeta com reflexo ciano no cartão de nível.",
+    preco: 280, raridade: "epico", icone: "💠", valorVisual: "prisma",
+  },
+  {
+    id: "moldura-brasa", tipo: "moldura", nome: "Brasa",
+    descricao: "Contorno rubi e luz âmbar no cartão de nível.",
+    preco: 320, raridade: "epico", icone: "🔥", valorVisual: "brasa",
+  },
+  {
     id: "moldura-aco",
     tipo: "moldura",
     nome: "Aço Azul",
