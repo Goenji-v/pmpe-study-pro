@@ -1,5 +1,6 @@
 /* Contexto exporta Provider e hook intencionalmente no mesmo módulo. */
 /* oxlint-disable react/only-export-components */
+import { registroTermos } from "../utils/aceiteTermos";
 import {
   createContext,
   useContext,
@@ -32,6 +33,7 @@ type AuthContextValue = {
     nome: string,
     email: string,
     senha: string,
+    aceitouTermos: boolean,
     redirectTo?: string
   ) => Promise<{
     precisaConfirmarEmail: boolean;
@@ -161,8 +163,10 @@ export function AuthProvider({
     nome: string,
     email: string,
     senha: string,
+    aceitouTermos: boolean,
     redirectTo?: string
   ) {
+    if (!aceitouTermos) throw new Error("Leia e aceite os Termos de Uso para criar sua conta.");
     const {
       data,
       error,
@@ -179,6 +183,7 @@ export function AuthProvider({
             redirectTo ??
             ORIGEM_AUTH_PRODUCAO,
           data: {
+            ...registroTermos(),
             nome:
               nome.trim(),
           },

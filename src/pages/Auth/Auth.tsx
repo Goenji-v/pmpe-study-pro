@@ -1,3 +1,4 @@
+import { LeituraTermos } from "../Legal/LeituraTermos";
 import {
   useState,
   type FormEvent,
@@ -40,6 +41,7 @@ type Modo =
   | "recuperar";
 
 const EMAIL_LEMBRADO_CHAVE = "pmpe-study-pro-email";
+declare const __APP_VERSION__: string;
 const ORIGEM_AUTH_PRODUCAO = "https://pmpe-study-pro-two.vercel.app";
 
 export default function Auth() {
@@ -60,6 +62,7 @@ export default function Auth() {
   const [modo, setModo] = useState<Modo>(
     searchParams.get("modo") === "cadastro" ? "cadastro" : "login"
   );
+  const [aceitou, setAceitou] = useState(false);
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState(() => {
     try {
@@ -159,6 +162,7 @@ export default function Auth() {
           nome,
           email,
           senha,
+          aceitou,
           convite
             ? `${ORIGEM_AUTH_PRODUCAO}/convite/${encodeURIComponent(convite)}`
             : ORIGEM_AUTH_PRODUCAO
@@ -166,6 +170,7 @@ export default function Auth() {
 
         if (resultado.precisaConfirmarEmail) {
           setMensagem("Conta criada. Confira seu e-mail para confirmar o cadastro.");
+          setAceitou(false);
           setModo("login");
         } else {
           navigate(origem, { replace: true });
@@ -199,12 +204,8 @@ export default function Auth() {
     try {
       setEnviandoGoogle(true);
 
-      const destino =
-        origem === "/"
-          ? ORIGEM_AUTH_PRODUCAO
-          : origem.startsWith("/")
-            ? `${ORIGEM_AUTH_PRODUCAO}${origem}`
-            : ORIGEM_AUTH_PRODUCAO;
+      const base = __APP_VERSION__.startsWith("preview/") ? window.location.origin : ORIGEM_AUTH_PRODUCAO;
+      const destino = origem.startsWith("/") ? base + origem : base;
 
       await entrarComGoogle(destino);
     } catch (erroGoogle) {
@@ -248,6 +249,7 @@ export default function Auth() {
   }
 
   function trocarModo(novoModo: Modo) {
+    setAceitou(false);
     setModo(novoModo);
     setErro("");
     setMensagem("");
@@ -426,6 +428,10 @@ export default function Auth() {
               </div>
             )}
 
+            {modo === "cadastro" && <LeituraTermos aceitou={aceitou} aoMudar={valor => {
+              setAceitou(valor);
+              setErro("");
+            }} />}
             {erro && <div className="sp-erro" role="alert">{erro}</div>}
             {mensagem && <div className="sp-sucesso" role="status">{mensagem}</div>}
 
@@ -470,7 +476,7 @@ export default function Auth() {
 
             {modo === "cadastro" && (
               <small className="sp-legal-aviso">
-                Ao criar sua conta, você declara ter lido os documentos aplicáveis ao uso do Study Pro.
+                No primeiro acesso com Google, contas novas também precisam aceitar os termos.
               </small>
             )}
           </div>

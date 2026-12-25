@@ -66,6 +66,18 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   await page.locator("#auth-senha").fill("Somente-teste-2026");
   await page.locator("#auth-confirmar-senha").fill("Somente-teste-2026");
   await page.getByRole("button", { name:"Criar conta", exact:true }).click();
+  await expect(page.getByRole("alert")).toContainText("Leia e aceite");
+  const aceite = page.getByRole("checkbox",{name:/Li e concordo/});
+  await expect(aceite).toBeDisabled();
+  await page.getByRole("button",{name:"Ler os Termos de Uso"}).click();
+  await expect(page.getByRole("button",{name:/Role até o fim/})).toBeDisabled();
+  await page.getByRole("region",{name:"Texto dos termos"}).evaluate(el => el.scrollTop = el.scrollHeight);
+  await page.getByRole("button",{name:"Concluir leitura"}).click();
+  await expect(aceite).not.toBeChecked();
+  await aceite.check();
+  const envio = page.waitForRequest(r => r.url().includes("/auth/v1/signup"));
+  await page.getByRole("button", { name:"Criar conta", exact:true }).click();
+  expect((await envio).postDataJSON().data.termos_versao).toBe("2026-09-27");
   await expect(page.getByText(/Confira seu e-mail para confirmar/)).toBeVisible();
   await entrar(page);
   await expect(page.getByRole("heading", { name:"Comece por aqui" })).toBeVisible();
