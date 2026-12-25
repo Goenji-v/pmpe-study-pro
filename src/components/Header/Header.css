@@ -31,30 +31,25 @@
   min-width: 0;
 }
 
-.header-brand-mark-shell {
-  position: relative;
-  width: 62px;
-  height: 48px;
-  flex: 0 0 62px;
-  overflow: visible;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+.header .header-brand-mark-shell {
+  display: grid;
+  place-items: center;
+  width: 56px !important;
+  flex: 0 0 56px !important;
+  height: 40px !important;
+  overflow: hidden;
+  background: linear-gradient(135deg, #25141c, #100e15);
+  border: 1px solid #ff4b543d;
+  border-radius: 11px;
 }
 
-.header-brand-mark {
-  position: absolute;
-  left: 50%;
-  top: 50%;
+.header .header-brand-mark {
   display: block;
-  width: 68px;
-  height: 52px;
-  max-width: none;
+  width: 48px;
+  height: 30px;
+  max-width: 100%;
   object-fit: contain;
-  object-position: center;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 0 5px rgba(239, 68, 68, .18));
+  filter: drop-shadow(0 1px 4px #ff34404a);
   user-select: none;
 }
 
