@@ -2,8 +2,8 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 test.use({ serviceWorkers: "block", trace: "off", screenshot: "off", video: "off" });
 
-function nuvemSimulada() {
-  const usuario = { id: "00000000-0000-4000-8000-000000000001", email: "aluno@example.invalid",
+function nuvemSimulada(novaConta = false) {
+  const usuario = { created_at: novaConta ? "2026-12-26T01:00:00Z" : "2026-09-25T18:00:00Z", id: "00000000-0000-4000-8000-000000000001", email: "aluno@example.invalid",
     aud: "authenticated", role: "authenticated", user_metadata: { nome: "Ana" }, app_metadata: {} };
   let estado: { syncRevision: number; materias: unknown[]; configuracoes: Record<string,unknown> } | null = null;
   let gravacoes = 0;
@@ -19,6 +19,9 @@ function nuvemSimulada() {
         refresh_token: "renovacao-ficticia", user: usuario,
       });
       if (pathname === "/auth/v1/signup") return responder({ ...usuario, identities: [{}] });
+      if (pathname === "/auth/v1/user" && req.method() === "PUT") {
+        Object.assign(usuario.user_metadata, req.postDataJSON().data);
+      }
       if (pathname === "/auth/v1/user") return responder(usuario);
       if (pathname === "/rest/v1/rpc/meu_contexto_comercial") return responder({ papel: "aluno", status: "ativa", acesso_permitido: true });
       if (pathname === "/rest/v1/configuracoes" && req.method() === "GET") {
@@ -112,6 +115,9 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   await expect(page.locator(".notificacoes-painel")).toBeVisible();
   await page.locator(".notificacoes-painel").getByRole("button",{name:"Fechar",exact:true}).click();
   await page.goto("/configuracoes");
+  await alterarConcurso(page, " ");
+  await expect(page.locator("#erro-concurso")).toBeVisible();
+  await expect(page.locator("#concurso")).toBeFocused();
   await alterarConcurso(page, "PMPE");
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-salvando/);
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
@@ -124,6 +130,7 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   const antes = nuvem.total();
   await alterarConcurso(page, "PMPE sem rede");
   await expect(nuvemBotao(page)).toHaveAccessibleName(/Offline.*pendente/);
+  await expect(page.locator(".configuracoes-retorno")).toContainText("Sem internet");
   expect(nuvem.total()).toBe(antes);
   await context.setOffline(false);
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
@@ -165,6 +172,8 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
   await entrar(page);
   await page.goto("/estudos");
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(page.locator(".conteudos-aviso")).toHaveText("Informe o nome da matéria.");
   await page.getByPlaceholder("Ex.: Direito Administrativo").fill("História de Pernambuco");
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
   await page.getByPlaceholder("Ex.: Artigo 5º").fill("Guerra dos Mascates");
@@ -262,4 +271,37 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
   await expect(page.locator(".material-info strong")).toHaveText(nome);
   await expect(page.locator(".material-info span")).toContainText(arquivo);
   expect(await page.locator(".material-info span").evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+});
+
+
+test("conta nova sem aceite só abre a área de estudos depois da leitura e da confirmação", async ({page,context}) => {
+  const nuvem = nuvemSimulada(true);
+  await nuvem.conectar(context,origemLocal);
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact:true }).fill("aluno@example.invalid");
+  await page.locator("#auth-senha").fill("Somente-teste-2026");
+  await page.getByRole("button",{name:"Entrar",exact:true}).click();
+  const confirmar = page.getByRole("button",{name:"Entrar no Study Pro"});
+  await expect(confirmar).toBeDisabled();
+  await expect(nuvemBotao(page)).toHaveCount(0);
+  await page.getByRole("button",{name:"Ler os Termos de Uso"}).click();
+  await page.getByRole("region",{name:"Texto dos termos"}).evaluate(el => el.scrollTop = el.scrollHeight);
+  await page.getByRole("button",{name:"Concluir leitura"}).click();
+  await page.getByRole("checkbox",{name:/Li e concordo/}).check();
+  await confirmar.click();
+  await expect(nuvemBotao(page)).toBeVisible();
+  await page.goto("/configuracoes#config-planejamento");
+  const edital = page.locator("#fonte-edital");
+  const curso = page.locator("#fonte-curso");
+  await expect(edital).toBeChecked();
+  await edital.uncheck();
+  await page.locator(".configuracoes-salvar").click();
+  await expect(page.locator("#erro-fontes")).toBeVisible();
+  await curso.check();
+  await edital.check();
+  await page.locator(".configuracoes-salvar").click();
+  await expect.poll(() => nuvem.ler()?.configuracoes.fontesModulos).toEqual({curso:true,edital:true});
+  await page.reload();
+  await expect(edital).toBeChecked();
+  await expect(curso).toBeChecked();
 });

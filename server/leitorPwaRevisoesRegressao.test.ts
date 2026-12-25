@@ -34,8 +34,8 @@ test("PWA publica tamanhos reais e mantém marca maskable segura", () => {
   const header = ler("src/components/Header/Header.tsx");
   const headerCss = ler("src/components/Header/Header.css");
   assert.match(header, /study-pro-sp-v8\.svg/);
-  assert.match(headerCss, /\.header-brand-mark-shell[\s\S]*background:\s*transparent/);
-  assert.match(headerCss, /width:\s*62px/);
+  assert.match(headerCss, /\.header-brand-mark-shell\s*\{[^}]*place-items:\s*center;[^}]*width:\s*56px/);
+  assert.match(headerCss, /\.header-brand-mark\s*\{[^}]*max-width:\s*100%;[^}]*object-fit:\s*contain/);
 });
 
 test("leitor PDF ocupa a janela e conserva leitor/anotações e alternativa de pop-up", () => {
