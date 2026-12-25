@@ -1,3 +1,4 @@
+import { modulosCadastro } from "../../utils/modulosCadastro";
 import PerfilAssunto from "../../components/PerfilAssunto/PerfilAssunto";
 import { calcularMetricasDoAssunto } from "../../utils/metricasAssunto";
 import { abrirPdfInterno, ehLinkPdf } from "../../services/leitorMaterial";
@@ -101,6 +102,10 @@ export default function Estudos() {
     [materias]
   );
 
+  const materiasCadastro = useMemo(
+    () => modulosCadastro(materias, configuracoes.fontesModulos),
+    [materias, configuracoes.fontesModulos]
+  );
   const fonte = fonteEstudoAtiva(configuracoes);
   const trilhaRdcAtiva = !fonte && ehGradeSoldadoPMPE(configuracoes);
   const visiveis = useMemo(() => materiasVisiveisNosEstudos(materias, configuracoes), [materias, configuracoes]);
@@ -266,14 +271,15 @@ export default function Estudos() {
   }
 
   function adicionarAssunto() {
-    const materia = materiasComModulos.find((m) => m.id === materiaNovoAssunto);
+    const materia = materiasCadastro.find((m) => m.id === materiaNovoAssunto);
     const modulo = materia?.modulos?.find((m) => m.id === moduloNovoAssunto);
     const nome = nomeAssunto.trim();
     if (!materia) return showToast("Selecione uma matéria.", "warning");
     if (normalizarTexto(materia.nome) === "portugues") {
       return showToast("Português usa a trilha oficial do curso e não aceita aulas extras.", "warning");
     }
-    if (!modulo) return showToast("Selecione um módulo.", "warning");
+    if (!modulo) return showToast(materia.modulos?.length ? "Selecione um módulo." :
+      "Sem módulos nessa fonte. Ajuste as opções em Configurações → Planejamento.", "warning");
     if (moduloGerenciadoPorCurso(modulo)) {
       return showToast("Esse módulo é gerenciado pelo curso importado. Use Meus Cursos para alterar a estrutura.", "warning");
     }
@@ -554,15 +560,15 @@ export default function Estudos() {
           <div className="conteudos-grid-form conteudos-grid-form-assunto">
             <select value={materiaNovoAssunto} onChange={(e) => {
               setMateriaNovoAssunto(e.target.value);
-              const mat = materiasComModulos.find((m) => m.id === e.target.value);
+              const mat = materiasCadastro.find((m) => m.id === e.target.value);
               setModuloNovoAssunto(mat?.modulos?.[0]?.id ?? "");
             }}>
               <option value="">Matéria</option>
-              {materiasComModulos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+              {materiasCadastro.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
             </select>
-            <select value={moduloNovoAssunto} onChange={(e) => setModuloNovoAssunto(e.target.value)}>
+            <select value={materiasCadastro.find(m => m.id === materiaNovoAssunto)?.modulos?.some(m => m.id === moduloNovoAssunto) ? moduloNovoAssunto : ""} onChange={(e) => setModuloNovoAssunto(e.target.value)}>
               <option value="">Módulo</option>
-              {materiasComModulos.find((m) => m.id === materiaNovoAssunto)?.modulos?.map((mod) =>
+              {materiasCadastro.find((m) => m.id === materiaNovoAssunto)?.modulos?.map((mod) =>
                 <option key={mod.id} value={mod.id}>{mod.nome}</option>)}
             </select>
             <input value={nomeAssunto} onChange={(e) => setNomeAssunto(e.target.value)} placeholder="Ex.: Artigo 5º" />

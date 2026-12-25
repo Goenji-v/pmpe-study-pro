@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { modulosCadastro } from "../../utils/modulosCadastro";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useEffect,
@@ -118,7 +120,10 @@ export default function CentroMateriais() {
   // A seleção de novos materiais usa a mesma fonte visível da tela Estudos.
   // A biblioteca abaixo continua consultando todos os registros históricos.
   const materiasCadastro = useMemo(
-    () => materiasVisiveisNosEstudos(materias, configuracoes),
+    () => modulosCadastro(
+      configuracoes.fontesModulos ? materias : materiasVisiveisNosEstudos(materias, configuracoes),
+      configuracoes.fontesModulos
+    ),
     [materias, configuracoes]
   );
 
@@ -264,8 +269,10 @@ export default function CentroMateriais() {
   function alterarMateria(valor: string) {
     setMateriaId(valor);
     setMateria(materiasCadastro.find(item => item.id === valor)?.nome ?? "");
-    setModulo("");
-    setModuloId("");
+    const opcoes = materiasCadastro.find(item => item.id === valor)?.modulos;
+    const unico = opcoes?.length === 1 ? opcoes[0] : undefined;
+    setModulo(unico?.nome ?? "");
+    setModuloId(unico?.id ?? "");
     setAssunto("");
     setAssuntoId("");
   }
@@ -299,7 +306,7 @@ export default function CentroMateriais() {
     }
 
     if (!modulo.trim() || !moduloAtual) {
-      setErroCadastro("Selecione um módulo.");
+      setErroCadastro(modulosDisponiveis.length ? "Selecione um módulo." : "Sem módulos nessa fonte. Confira as opções em Configurações → Planejamento.");
       return;
     }
 
@@ -622,6 +629,9 @@ export default function CentroMateriais() {
                   </option>
                 ))}
               </select>
+              {materiaAtual && !modulosDisponiveis.length && <small role="status">
+                Sem módulos para essa fonte. <Link to="/configuracoes#config-planejamento">Escolher fontes</Link>
+              </small>}
             </Campo>
 
             <Campo label="Assunto">

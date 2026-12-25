@@ -634,3 +634,13 @@ html[data-study-base-theme="claro"][data-study-theme="padrao"]
   .configuracoes-acoes { flex-direction: column; align-items: stretch !important; }
   .configuracoes-acoes button { width: 100%; }
 }
+
+.configuracoes-fontes [role="group"] { display:flex; gap:12px; flex-wrap:wrap; margin:14px 0; }
+.configuracoes-fontes label {
+  display:flex; flex:1 1 170px; gap:10px; align-items:center;
+  padding:14px; border:1px solid #8691a866; border-radius:12px; cursor:pointer;
+}
+.configuracoes-fontes label:has(:checked) { border-color:currentColor; }
+.configuracoes-fontes label input[type=checkbox] { width:19px; height:19px; accent-color:#d22438; }
+.configuracoes-retorno { padding:12px 15px; margin:10px 0; border-radius:10px; overflow-wrap:anywhere; }
+.configuracoes-retorno[role="alert"] { background:#521722 !important; color:#ffe3e3 !important; border:1px solid #ef5361; }
