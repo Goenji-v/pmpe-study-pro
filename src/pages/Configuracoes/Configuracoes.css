@@ -644,3 +644,5 @@ html[data-study-base-theme="claro"][data-study-theme="padrao"]
 .configuracoes-fontes label input[type=checkbox] { width:19px; height:19px; accent-color:#d22438; }
 .configuracoes-retorno { padding:12px 15px; margin:10px 0; border-radius:10px; overflow-wrap:anywhere; }
 .configuracoes-retorno[role="alert"] { background:#521722 !important; color:#ffe3e3 !important; border:1px solid #ef5361; }
+.configuracoes-retorno[role="status"] { border:1px solid #30b899; background:#0b3936 !important; color:#dcfff8 !important; }
+.configuracoes-card [aria-invalid=true] { outline:2px solid #ef5361; }

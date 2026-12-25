@@ -228,11 +228,17 @@ export default function Estudos() {
     );
   }
 
+  type Cadastro = "materia" | "modulo" | "assunto";
+  const [avisoCadastro, setAvisoCadastro] = useState<Partial<Record<Cadastro, string>>>({});
+  function avisar(campo: Cadastro, texto = "") {
+    setAvisoCadastro(atual => ({ ...atual, [campo]: texto }));
+  }
+
   function adicionarMateria() {
     const nome = nomeMateria.trim();
-    if (!nome) return showToast("Informe o nome da matéria.", "warning");
+    if (!nome) return avisar("materia", "Informe o nome da matéria.");
     if (materias.some((m) => normalizarTexto(m.nome) === normalizarTexto(nome))) {
-      return showToast("Essa matéria já existe.", "warning");
+      return avisar("materia", "Essa matéria já existe.");
     }
 
     const id = criarIdUnico(nome);
@@ -243,19 +249,20 @@ export default function Estudos() {
     setMateriaNovoModulo(id);
     setMateriaNovoAssunto(id);
     setModuloNovoAssunto(moduloGeral.id);
+    avisar("materia");
     showToast("Matéria adicionada.", "success");
   }
 
   function adicionarModulo() {
     const materia = materiasComModulos.find((m) => m.id === materiaNovoModulo);
     const nome = nomeModulo.trim();
-    if (!materia) return showToast("Selecione uma matéria.", "warning");
+    if (!materia) return avisar("modulo", "Selecione uma matéria.");
     if (normalizarTexto(materia.nome) === "portugues") {
-      return showToast("Português usa a trilha oficial do curso e não aceita módulos extras.", "warning");
+      return avisar("modulo", "Português usa a trilha oficial do curso e não aceita módulos extras.");
     }
-    if (!nome) return showToast("Informe o nome do módulo.", "warning");
+    if (!nome) return avisar("modulo", "Informe o nome do módulo.");
     if ((materia.modulos ?? []).some((m) => normalizarTexto(m.nome) === normalizarTexto(nome))) {
-      return showToast("Esse módulo já existe nessa matéria.", "warning");
+      return avisar("modulo", "Esse módulo já existe nessa matéria.");
     }
     const novo: Modulo = {
       id: criarIdUnico(`${materia.nome}-${nome}`),
@@ -267,6 +274,7 @@ export default function Estudos() {
     setNomeModulo("");
     setMateriaNovoAssunto(materia.id);
     setModuloNovoAssunto(novo.id);
+    avisar("modulo");
     showToast("Módulo adicionado.", "success");
   }
 
@@ -274,18 +282,18 @@ export default function Estudos() {
     const materia = materiasCadastro.find((m) => m.id === materiaNovoAssunto);
     const modulo = materia?.modulos?.find((m) => m.id === moduloNovoAssunto);
     const nome = nomeAssunto.trim();
-    if (!materia) return showToast("Selecione uma matéria.", "warning");
+    if (!materia) return avisar("assunto", "Selecione uma matéria.");
     if (normalizarTexto(materia.nome) === "portugues") {
-      return showToast("Português usa a trilha oficial do curso e não aceita aulas extras.", "warning");
+      return avisar("assunto", "Português usa a trilha oficial do curso e não aceita aulas extras.");
     }
-    if (!modulo) return showToast(materia.modulos?.length ? "Selecione um módulo." :
-      "Sem módulos nessa fonte. Ajuste as opções em Configurações → Planejamento.", "warning");
+    if (!modulo) return avisar("assunto", materia.modulos?.length ? "Selecione um módulo." :
+      "Sem módulos nessa fonte. Ajuste as opções em Configurações → Planejamento.");
     if (moduloGerenciadoPorCurso(modulo)) {
-      return showToast("Esse módulo é gerenciado pelo curso importado. Use Meus Cursos para alterar a estrutura.", "warning");
+      return avisar("assunto", "Esse módulo é gerenciado pelo curso importado. Use Meus Cursos para alterar a estrutura.");
     }
-    if (!nome) return showToast("Informe o nome do assunto.", "warning");
+    if (!nome) return avisar("assunto", "Informe o nome do assunto.");
     if (modulo.assuntos.some((a) => normalizarTexto(a.nome) === normalizarTexto(nome))) {
-      return showToast("Esse assunto já existe nesse módulo.", "warning");
+      return avisar("assunto", "Esse assunto já existe nesse módulo.");
     }
     const novoAssunto: Assunto = {
       id: criarIdUnico(`${materia.nome}-${modulo.nome}-${nome}`),
@@ -305,6 +313,7 @@ export default function Estudos() {
     }));
     setNomeAssunto("");
     setPrioridadeAssunto("media");
+    avisar("assunto");
     showToast("Assunto adicionado.", "success");
   }
 
@@ -533,16 +542,17 @@ export default function Estudos() {
       <FonteEstudoSelector />
       <AssociacoesConteudo />
       <div className="conteudos-cadastros conteudos-cadastros-3">
-        <article className="conteudos-painel-form">
+        <article className="conteudos-painel-form" onChange={() => avisar("materia")}>
           <h2>Nova matéria</h2>
           <div className="conteudos-linha-form">
             <input value={nomeMateria} onChange={(e) => setNomeMateria(e.target.value)}
               placeholder="Ex.: Direito Administrativo" />
             <button type="button" onClick={adicionarMateria}>Adicionar</button>
           </div>
+          {avisoCadastro.materia && <p className="conteudos-aviso" role="alert">{avisoCadastro.materia}</p>}
         </article>
 
-        <article className="conteudos-painel-form">
+        <article className="conteudos-painel-form" onChange={() => avisar("modulo")}>
           <h2>Novo módulo</h2>
           <div className="conteudos-grid-form conteudos-grid-form-modulo">
             <select value={materiaNovoModulo} onChange={(e) => setMateriaNovoModulo(e.target.value)}>
@@ -553,9 +563,10 @@ export default function Estudos() {
               placeholder="Ex.: Direitos Fundamentais" />
             <button type="button" onClick={adicionarModulo}>Adicionar módulo</button>
           </div>
+          {avisoCadastro.modulo && <p className="conteudos-aviso" role="alert">{avisoCadastro.modulo}</p>}
         </article>
 
-        <article className="conteudos-painel-form">
+        <article className="conteudos-painel-form" onChange={() => avisar("assunto")}>
           <h2>Novo assunto</h2>
           <div className="conteudos-grid-form conteudos-grid-form-assunto">
             <select value={materiaNovoAssunto} onChange={(e) => {
@@ -577,6 +588,7 @@ export default function Estudos() {
             </select>
             <button type="button" onClick={adicionarAssunto}>Adicionar assunto</button>
           </div>
+          {avisoCadastro.assunto && <p className="conteudos-aviso" role="alert">{avisoCadastro.assunto}</p>}
         </article>
       </div>
 

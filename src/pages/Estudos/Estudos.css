@@ -580,3 +580,8 @@
   .conteudos-grupo-agregado { padding: 8px; }
   .conteudos-grupo-cabecalho { align-items: flex-start; }
 }
+.conteudos-painel-form .conteudos-aviso {
+  margin:10px 0 0; padding:10px 12px; border-radius:10px; overflow-wrap:anywhere;
+  border:1px solid #ef5361; background:#521722 !important; color:#ffe3e3 !important;
+  font-size:14px; line-height:1.5;
+}

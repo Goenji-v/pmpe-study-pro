@@ -44,7 +44,7 @@ function secaoConfiguracoesDaHash(hash: string): SecaoConfiguracoes {
 }
 
 export default function Configuracoes() {
-  const { configuracoes, setConfiguracoes, materias } = useApp();
+  const { configuracoes, setConfiguracoes, materias, statusNuvem, erroNuvem, alteracoesPendentes, ultimaSincronizacao } = useApp();
   const { showToast } = useToast();
   const configInicial = configuracoes as ConfiguracoesFormulario;
   const economia = obterEstadoEconomia(configuracoes);
@@ -55,6 +55,26 @@ export default function Configuracoes() {
   );
   const temaBasicoInicial: TemaBasico =
     configInicial.temaBasico ?? (configInicial.tema === "claro" ? "claro" : "azul");
+
+  const [invalido, setInvalido] = useState<{ id:string; texto:string } | null>(null);
+  const [salvo, setSalvo] = useState<{ anterior:string | null; mudou:boolean } | null>(null);
+  function limparAvisos() {
+    setInvalido(null);
+    setSalvo(null);
+  }
+  function indicarErro(secao: SecaoConfiguracoes, id: string, texto: string) {
+    setSalvo(null);
+    setInvalido({id, texto});
+    escolherSecao(secao);
+    requestAnimationFrame(() => {
+      const campo = document.getElementById(id);
+      campo?.focus({preventScroll:true});
+      campo?.scrollIntoView({block:"center"});
+    });
+  }
+  function avisoCampo(id:string) {
+    return invalido?.id === id && <p id={"erro-" + id} className="configuracoes-retorno" role="alert">{invalido.texto}</p>;
+  }
 
   const camposEditados = useRef<Partial<ConfiguracoesFormulario>>({});
   const diasRitmoEditados = useRef<Partial<Record<DiaSemanaId, number>> | null | undefined>(undefined);
@@ -97,6 +117,7 @@ export default function Configuracoes() {
     campo: K,
     valor: ConfiguracoesFormulario[K]
   ) {
+    limparAvisos();
     camposEditados.current = { ...camposEditados.current, [campo]: valor };
     setFormulario((anterior) => ({ ...anterior, [campo]: valor }));
   }
@@ -117,6 +138,7 @@ export default function Configuracoes() {
   }
 
   function atualizarRitmoDiario(valor: number) {
+    limparAvisos();
     const ritmo = Math.max(1, Math.min(4, valor));
     camposEditados.current = {
       ...camposEditados.current,
@@ -131,6 +153,7 @@ export default function Configuracoes() {
   }
 
   function atualizarRitmoDaSemana(dia: DiaSemanaId, valor: number) {
+    limparAvisos();
     diasRitmoEditados.current = { ...(diasRitmoEditados.current ?? {}), [dia]: valor };
     setFormulario((anterior) => ({
       ...anterior,
@@ -139,6 +162,7 @@ export default function Configuracoes() {
   }
 
   function usarRitmoPadrao() {
+    limparAvisos();
     diasRitmoEditados.current = null;
     setFormulario((anterior) => ({ ...anterior, materiasPorDiaSemana: undefined }));
   }
@@ -172,17 +196,18 @@ export default function Configuracoes() {
     const paraValidar = mesclarConfiguracoesEditadas(
       configuracoes as ConfiguracoesFormulario, campos, diasEditados
     );
+    limparAvisos();
     if (semFonte) {
       escolherSecao("planejamento");
       requestAnimationFrame(() => document.getElementById("fonte-curso")?.focus());
       return;
     }
     if (campos.nomeUsuario !== undefined && !paraValidar.nomeUsuario.trim()) {
-      showToast("Informe o nome do usuário.", "warning");
+      indicarErro("perfil", "nomeUsuario", "Informe o nome do usuário.");
       return;
     }
     if (campos.concurso !== undefined && !paraValidar.concurso.trim()) {
-      showToast("Informe o concurso.", "warning");
+      indicarErro("perfil", "concurso", "Informe o concurso.");
       return;
     }
     if (paraValidar.dataInicioPlano) {
@@ -191,12 +216,12 @@ export default function Configuracoes() {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(paraValidar.dataInicioPlano) ||
           selecionada.getFullYear() !== ano || selecionada.getMonth() !== mes - 1 ||
           selecionada.getDate() !== dia || paraValidar.dataInicioPlano > dataLocalIso()) {
-        showToast("Informe uma data válida de início do plano, não futura.", "warning");
+        indicarErro("planejamento", "dataInicioPlano", "Informe uma data válida de início do plano, não futura.");
         return;
       }
     }
     if (campos.diasEstudo && campos.diasEstudo.length === 0) {
-      showToast("Escolha pelo menos um dia da semana para estudar.", "warning");
+      indicarErro("planejamento", "diasEstudo", "Escolha pelo menos um dia da semana para estudar.");
       return;
     }
     if (
@@ -204,7 +229,7 @@ export default function Configuracoes() {
       paraValidar.metaMinutosDiaria < 0 ||
       paraValidar.metaRevisoesDiaria < 0
     ) {
-      showToast("Confira as metas e a quantidade de matérias por dia.", "error");
+      indicarErro("metas", "metaQuestoes", "Confira as metas e a quantidade de matérias por dia.");
       return;
     }
 
@@ -235,12 +260,13 @@ export default function Configuracoes() {
     });
     camposEditados.current = {};
     diasRitmoEditados.current = undefined;
-    showToast("Configurações aplicadas. Confira a sincronização no topo.", "success");
+    setSalvo({ anterior: ultimaSincronizacao, mudou: Object.keys(campos).length > 0 || diasEditados !== undefined });
   }
 
   function restaurarPadrao() {
     if (!window.confirm("Deseja restaurar as configurações padrão?")) return;
 
+    limparAvisos();
     const padrao = {
       fontesModulos: undefined,
       metaQuestoesDiaria: 30,
@@ -277,6 +303,14 @@ export default function Configuracoes() {
     showToast("Configurações padrão restauradas.", "info");
   }
 
+  const falha = statusNuvem === "offline" ? "Sem internet. Reconecte-se para sincronizar as alterações." :
+    statusNuvem === "conflito" ? "Há alterações em outro aparelho. Abra o indicador da nuvem para resolver o conflito." :
+    statusNuvem === "erro" ? (erroNuvem || "Não foi possível sincronizar.") + " Tente novamente pela nuvem. Se continuar, fale com o suporte." : "";
+  const retorno = falha || (alteracoesPendentes || statusNuvem !== "sincronizado"
+    ? "Configurações aplicadas neste aparelho. Aguardando a sincronização…"
+    : !salvo?.mudou ? "Nenhuma alteração pendente."
+    : ultimaSincronizacao && ultimaSincronizacao !== salvo.anterior
+    ? "Configurações salvas na nuvem." : "Configurações aplicadas neste aparelho.");
   const diasSelecionados = formulario.diasEstudo ?? [];
   const temaBasico = formulario.temaBasico ?? "azul";
 
@@ -332,20 +366,22 @@ export default function Configuracoes() {
           <div className="configuracoes-form-group">
             <label htmlFor="nomeUsuario">Nome do usuário</label>
             <input
-              id="nomeUsuario"
+              id="nomeUsuario" aria-invalid={invalido?.id === "nomeUsuario"} aria-describedby={invalido?.id === "nomeUsuario" ? "erro-nomeUsuario" : undefined}
               value={formulario.nomeUsuario}
               onChange={(evento) => atualizarCampo("nomeUsuario", evento.target.value)}
             />
+            {avisoCampo("nomeUsuario")}
           </div>
 
           <div className="configuracoes-form-group">
             <label htmlFor="concurso">Concurso</label>
             <input
-              id="concurso"
+              id="concurso" aria-invalid={invalido?.id === "concurso"} aria-describedby={invalido?.id === "concurso" ? "erro-concurso" : undefined}
               value={formulario.concurso}
               onChange={(evento) => atualizarCampo("concurso", evento.target.value)}
               placeholder="Exemplo: PMPE"
             />
+            {avisoCampo("concurso")}
           </div>
 
           <div className="configuracoes-form-group">
@@ -437,7 +473,8 @@ export default function Configuracoes() {
             Marque somente os dias em que você realmente consegue estudar.
           </p>
 
-          <div className="configuracoes-dias" role="group" aria-label="Dias disponíveis para estudo">
+          {avisoCampo("diasEstudo")}
+          <div id="diasEstudo" tabIndex={-1} className="configuracoes-dias" role="group" aria-label="Dias disponíveis para estudo">
             {DIAS_SEMANA.map((dia) => {
               const ativo = diasSelecionados.includes(dia.id);
               return (
@@ -473,11 +510,12 @@ export default function Configuracoes() {
           <div className="configuracoes-form-group">
             <label htmlFor="dataInicioPlano">Data de início do seu cronograma</label>
             <input
-              id="dataInicioPlano"
+              id="dataInicioPlano" aria-invalid={invalido?.id === "dataInicioPlano"} aria-describedby={invalido?.id === "dataInicioPlano" ? "erro-dataInicioPlano" : undefined}
               type="date"
               value={formulario.dataInicioPlano ?? ""}
               onChange={(evento) => atualizarCampo("dataInicioPlano", evento.target.value || undefined)}
             />
+            {avisoCampo("dataInicioPlano")}
             <small>
               A semana avança pelo calendário, mesmo que você não tenha estudado.
               Pendências anteriores continuam disponíveis. Informe a data real de início:
@@ -559,7 +597,7 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
           <div className="configuracoes-form-group">
             <label htmlFor="metaQuestoes">Questões por dia</label>
             <input
-              id="metaQuestoes"
+              id="metaQuestoes" aria-invalid={invalido?.id === "metaQuestoes"} aria-describedby={invalido?.id === "metaQuestoes" ? "erro-metaQuestoes" : undefined}
               type="number"
               min={0}
               value={formulario.metaQuestoesDiaria}
@@ -567,6 +605,7 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
                 atualizarCampo("metaQuestoesDiaria", Math.max(0, Number(evento.target.value)))
               }
             />
+            {avisoCampo("metaQuestoes")}
           </div>
 
           <div className="configuracoes-form-group">
@@ -696,6 +735,7 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
             As alterações de perfil, planejamento, metas e tema são aplicadas ao salvar.
             As preferências de leitura de PDF são salvas automaticamente.
           </p>
+      {salvo && <p className="configuracoes-retorno" role={falha ? "alert" : "status"}>{retorno}</p>}
       <div className="configuracoes-acoes">
         <button className="configuracoes-salvar" onClick={salvarConfiguracoes}>
           Salvar configurações
