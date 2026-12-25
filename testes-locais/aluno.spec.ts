@@ -305,3 +305,30 @@ test("conta nova sem aceite só abre a área de estudos depois da leitura e da c
   await expect(edital).toBeChecked();
   await expect(curso).toBeChecked();
 });
+
+test("a loja aplica o fundo no perfil e explica a conquista exclusiva",async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  // A conta de teste só existe dentro do simulador da suíte.
+  const estado = nuvem.ler()!;
+  estado.configuracoes.economia = {moedas:500,recompensasRecebidas:[]};
+  estado.syncRevision++;
+  await page.goto("/loja");
+  const recife = page.locator(".loja-card").filter({hasText:"Recife ao Entardecer"});
+  await recife.getByRole("button",{name:"Comprar",exact:true}).click();
+  await recife.getByRole("button",{name:"Equipar",exact:true}).click();
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.configuracoes.economia)).toContain('"fundoPerfilEquipado":"fundo-recife"');
+  await page.goto("/perfil");
+  const faixa = page.locator(".id-card-brand.fundo-perfil-recife");
+  await expect(faixa).toBeVisible();
+  await expect(faixa).toHaveCSS("background-image", /radial-gradient/);
+  await page.locator("summary").filter({hasText:"Dados pessoais e objetivo"}).click();
+  await page.locator('input[name="nome"]').fill("  ");
+  await page.locator(".id-save").click();
+  await expect(page.locator(".id-feedback")).toContainText("Preencha seu nome");
+  await page.goto("/conquistas");
+  await expect(page.getByRole("heading",{name:"Ritmo de Prova",exact:true})).toBeVisible();
+  await expect(page.getByText(/Fundo exclusivo · Eclipse/)).toBeVisible();
+});
