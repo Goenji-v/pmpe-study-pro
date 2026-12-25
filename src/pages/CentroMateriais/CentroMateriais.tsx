@@ -343,14 +343,12 @@ export default function CentroMateriais() {
       setMateriais(anteriores => [
         novoMaterial, ...anteriores.filter(item => item.id !== novoMaterial.id),
       ]);
-      setProgresso({ percentual: 100, etapa: "Material salvo na biblioteca." });
-      // Dá tempo de ler a confirmação. Nenhuma etapa do envio usa um relógio.
-      await new Promise(resolve => window.setTimeout(resolve, 650));
-      limparFormulario();
-      setMensagem("Material salvo e sincronizado.");
+      setProgresso({
+        percentual: 100,
+        etapa: modo === "arquivo" ? "Seu arquivo foi carregado na nuvem." : "Seu link foi salvo na nuvem.",
+      });
     } catch (erroSalvamento) {
       setErroCadastro(obterMensagemErro(erroSalvamento));
-    } finally {
       enviando.current = false;
       setProgresso(null);
     }
@@ -459,7 +457,12 @@ export default function CentroMateriais() {
         </div>
       )}
 
-      {progresso && <ProgressoCadastro progresso={progresso} nome={nome.trim()} />}
+      {progresso && <ProgressoCadastro progresso={progresso} nome={nome.trim()} aoConfirmar={() => {
+        limparFormulario();
+        setMensagem("Material salvo e sincronizado.");
+        enviando.current = false;
+        setProgresso(null);
+      }} />}
 
       <div className="materiais-grid">
         <fieldset className="materiais-cadastro" disabled={!!progresso} aria-label="Adicionar material" onChange={() => {

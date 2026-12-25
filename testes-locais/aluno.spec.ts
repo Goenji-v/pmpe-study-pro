@@ -231,6 +231,8 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
     confirmar.resolve();
   }
   await expect(barra).toHaveAttribute("aria-valuenow","100");
+  await expect(modal.getByText("Seu arquivo foi carregado na nuvem.")).toBeVisible();
+  await modal.getByRole("button", {name:"OK",exact:true}).click();
   await expect(modal).toHaveCount(0);
   await expect(campo).toHaveValue("");
   await expect(page.locator(".material-card")).toHaveCount(1);
