@@ -51,34 +51,6 @@ html:not([data-study-base-theme="claro"]) .page {
   backdrop-filter: blur(18px) saturate(135%) !important;
 }
 
-.header-brand-mark-shell {
-  width: 44px !important;
-  height: 44px !important;
-  flex-basis: 44px !important;
-  border-color: rgba(82, 150, 222, .34) !important;
-  border-radius: 11px !important;
-  box-shadow:
-    0 8px 20px rgba(14, 89, 179, .17),
-    inset 0 0 0 1px rgba(255, 255, 255, .025) !important;
-}
-
-.header-brand-copy strong {
-  font-size: 17px !important;
-  letter-spacing: .35px !important;
-}
-
-.header-brand-copy strong span {
-  color: var(--premium-gold) !important;
-  font-size: 13px !important;
-}
-
-.header-brand-copy small {
-  margin-top: 5px !important;
-  color: #7890aa !important;
-  font-size: 6.5px !important;
-  letter-spacing: .9px !important;
-}
-
 .header-concurso {
   margin-left: 5px;
   padding: 6px 9px;

@@ -24,72 +24,6 @@
   gap: 12px;
 }
 
-.header-brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
-
-.header .header-brand-mark-shell {
-  display: grid;
-  place-items: center;
-  width: 56px !important;
-  flex: 0 0 56px !important;
-  height: 40px !important;
-  overflow: hidden;
-  background: linear-gradient(135deg, #25141c, #100e15);
-  border: 1px solid #ff4b543d;
-  border-radius: 11px;
-}
-
-.header .header-brand-mark {
-  display: block;
-  width: 48px;
-  height: 30px;
-  max-width: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 4px #ff34404a);
-  user-select: none;
-}
-
-.header-brand-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.header-brand-copy strong {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  margin: 0;
-  color: #f8fafc;
-  font-size: 18px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: .2px;
-  white-space: nowrap;
-}
-
-.header-brand-copy strong span {
-  color: #60a5fa;
-  font-size: 16px;
-  font-weight: 900;
-  letter-spacing: 0;
-}
-
-.header-brand-copy small {
-  margin-top: 4px;
-  color: #8fa4bd;
-  font-size: 6px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: .65px;
-  white-space: nowrap;
-}
-
 .header-concurso {
   display: block;
   color: #60a5fa;
@@ -346,7 +280,7 @@
   .header .user-profile-copy :is(strong, small) { max-width: 100px; }
 }
 @media (max-width: 1299px) {
-  .header .header-concurso { display: none; }
+  .header .header-identidade { display: none; }
 }
 @media (min-width: 601px) and (max-width: 1180px) {
   .header .user-profile-copy, .header .user-profile-badge,
@@ -356,5 +290,4 @@
 }
 @media (min-width: 601px) and (max-width: 900px) {
   .layout .header { padding-left: 60px !important; }
-  .header .header-identidade { flex: 0 0 auto; }
 }
