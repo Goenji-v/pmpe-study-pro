@@ -25,7 +25,7 @@ test("revisão IA: início, recarga, conclusão e cancelamento preservam o vínc
       substituir(/\/services\/armazenamentoConta\.ts$/, 'export const armazenamentoLocalDaConta = globalThis.__revisaoTeste.local; export const armazenamentoSessaoDaConta = globalThis.__revisaoTeste.sessao;');
       substituir(/\/services\/catalogoQuestoesIAService\.ts$/, 'export const atualizarQuestoesAntesDoTreino = async q => q; export const registrarRespostasQuestoesIA = async () => {};');
       substituir(/\/services\/resultadosQuestoesIAService\.ts$/, 'export const salvarResultadoQuestoesIA = async () => {};');
-      substituir(/\/services\/cadernosSimuladosIAService\.ts$/, `export const CHAVE_RASCUNHO_QUESTOES_IA = 'pmpe:questoes-ia:rascunho'; export const obterTipoSessaoQuestoesIAAtiva = () => 'questoes'; export const obterCadernoSimuladoIAAtivoId = () => null; export const definirTipoSessaoQuestoesIAAtiva = () => {}; export const limparCadernoSimuladoIAAtivo = () => {}; export const registrarResultadoCadernoSimuladoIA = async () => {};`);
+      substituir(/\/services\/cadernosSimuladosIAService\.ts$/, `export const CHAVE_RASCUNHO_QUESTOES_IA = 'pmpe:questoes-ia:rascunho'; export const obterTipoSessaoQuestoesIAAtiva = () => 'questoes'; export const obterCadernoSimuladoIAAtivoId = () => 'caderno'; export const definirTipoSessaoQuestoesIAAtiva = () => {}; export const limparCadernoSimuladoIAAtivo = () => {}; export const registrarResultadoCadernoSimuladoIA = async () => {};`);
       substituir(/\/components\/(QuestaoComunidade|ExplicacaoQuestao|AnaliseSimuladoStudyPro)\/.*\.tsx$/, 'export default function Auxiliar() { return null; }');
     } }],
   });
@@ -40,7 +40,7 @@ test("revisão IA: início, recarga, conclusão e cancelamento preservam o vínc
   runInThisContext(`(function(require,module,exports){${bundle.outputFiles[0].text}\n})`)(createRequire(import.meta.url), modulo, modulo.exports);
   const { Bridge, Resolver, CronometroProvider, MemoryRouter } = modulo.exports;
   const chave = "pmpe:questoes-ia:origem-revisao";
-  const ref = { materia: "Português", materiaId: "m", assunto: "Sintaxe", assuntoId: "a" };
+  const ref = { cadernoId: "caderno", materia: "Português", materiaId: "m", assunto: "Sintaxe", assuntoId: "a" };
   const questoes = Array.from({ length: 5 }, (_, i) => ({ ...ref, id: `q${i}`, banca: "Teste", dificuldade: "Fácil", enunciado: `Questão ${i}`, alternativas: { A: "Certa", B: "Errada", C: "C", D: "D", E: "E" }, respostaCorreta: "A", explicacao: "Teste" }));
   let root: ReturnType<typeof createRoot> | undefined;
   function preparar() {
@@ -67,14 +67,28 @@ test("revisão IA: início, recarga, conclusão e cancelamento preservam o vínc
     assert.ok(botao, `Botão ausente: ${texto}`);
     await act(async () => { botao.dispatchEvent(new window.Event("click", { bubbles: true })); });
   }
-  async function responderTudo() {
+  async function responderTudo(acertos = 5) {
     for (let i = 0; i < 5; i++) {
-      await act(async () => { document.querySelector(".resolver-ia-alternativa")!.dispatchEvent(new window.Event("click", { bubbles: true })); });
+      await act(async () => { document.querySelectorAll(".resolver-ia-alternativa")[i < acertos ? 0 : 1]!.dispatchEvent(new window.Event("click", { bubbles: true })); });
       if (i < 4) await clicar("Próxima →");
     }
     await clicar("Finalizar agora");
   }
   try {
+    for (const outroCaderno of [false, true]) {
+      await t.test("treino com nota baixa não altera a revisão pendente " + (outroCaderno ? "de outro caderno" : "do mesmo assunto"), async () => {
+        preparar();
+        if (outroCaderno) sessao.setItem(chave, JSON.stringify({ ...ref, revisaoId: "alvo", cadernoId: "outro", criadoEm: new Date().toISOString() }));
+        else sessao.removeItem(chave);
+        const antes = structuredClone(ambiente.app.revisoes);
+        await montar(); await clicar("▶ Começar agora"); await responderTudo(1);
+        assert.deepEqual(ambiente.app.revisoes, antes);
+        assert.equal(ambiente.app.sessoes[0].tipo, "questoes");
+        assert.equal(ambiente.app.questoes[0].certas, 1);
+        assert.equal(ambiente.app.questoes[0].erradas, 4);
+        await desmontar();
+      });
+    }
     await t.test("preserva origem e respostas na recarga, conclui só o alvo e agenda uma próxima", async () => {
       preparar(); await montar(); await clicar("▶ Começar agora");
       assert.equal(JSON.parse(sessao.getItem(chave)!).revisaoId, "alvo");

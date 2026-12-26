@@ -62,6 +62,7 @@ export type SessaoAtiva = {
   pausadoEm: string | null;
   segundosPausados: number;
   revisaoId?: string;
+  cadernoRevisaoId?: string;
   missaoId?: string;
   semana?: number;
   dia?: number;
@@ -82,6 +83,7 @@ export type DadosIniciarSessao = {
   objetivo?: string;
   observacao?: string;
   revisaoId?: string;
+  cadernoRevisaoId?: string;
   missaoId?: string;
   semana?: number;
   dia?: number;
@@ -392,6 +394,7 @@ export function CronometroProvider({
       pausadoEm: null,
       segundosPausados: 0,
       revisaoId: dados.tipo === "revisao" ? dados.revisaoId : undefined,
+      cadernoRevisaoId: dados.tipo === "revisao" ? dados.cadernoRevisaoId : undefined,
       missaoId: dados.missaoId,
       semana: dados.semana,
       dia: dados.dia,
@@ -466,6 +469,7 @@ export function CronometroProvider({
       objetivo: dados.objetivo?.trim() ?? "",
       observacao: dados.observacao?.trim() ?? "",
       revisaoId: dados.tipo === "revisao" ? dados.revisaoId : undefined,
+      cadernoRevisaoId: dados.tipo === "revisao" ? dados.cadernoRevisaoId : undefined,
       missaoId: dados.missaoId,
       semana: dados.semana,
       dia: dados.dia,
@@ -572,7 +576,8 @@ export function CronometroProvider({
     }
 
     const conteudoConcluido =
-      sessaoAtiva.tipo !== "aula" || dados.conteudoConcluido !== false;
+      sessaoAtiva.tipo !== "questoes" &&
+      (sessaoAtiva.tipo !== "aula" || dados.conteudoConcluido !== false);
     const pontoParada = dados.pontoParada?.trim() || undefined;
     const duvida = dados.duvida?.trim() || undefined;
 
@@ -1283,7 +1288,6 @@ function tipoPermiteConcluirAssunto(
     "videoaula",
     "estudo",
     "leitura",
-    "questoes",
   ].includes(tipo);
 }
 

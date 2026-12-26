@@ -4,7 +4,7 @@ import type {
   QuestaoIA,
   TipoSessaoQuestoesIA,
 } from "../types/index";
-import { inferirTipoSessaoQuestoesIA } from "../utils/resultadoQuestoesIA";
+import { CHAVE_ORIGEM_REVISAO_QUESTOES, inferirTipoSessaoQuestoesIA } from "../utils/resultadoQuestoesIA";
 import { assinaturaCadernoIA } from "./catalogoQuestoesIAUtils";
 import { obterEscopoArmazenamento } from "./armazenamentoConta";
 
@@ -193,6 +193,17 @@ export async function registrarQuestoesAtuaisComoCaderno(
 }
 
 export function ativarCadernoSimuladoIA(caderno: CadernoSimuladoIA) {
+  const salvo = sessionStorage.getItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
+  if (salvo) {
+    try {
+      const origem = JSON.parse(salvo);
+      if (!caderno.geracaoId || origem.geracaoId !== caderno.geracaoId || origem.cadernoId !== caderno.id) {
+        sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
+      }
+    } catch {
+      sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
+    }
+  }
   sessionStorage.removeItem(CHAVE_RASCUNHO_QUESTOES_IA);
   localStorage.setItem(
     CHAVE_QUESTOES_ATIVAS,
@@ -209,6 +220,7 @@ export function obterCadernoSimuladoIAAtivoId() {
 }
 
 export function limparCadernoSimuladoIAAtivo() {
+  sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
   sessionStorage.removeItem("pmpe:caderno-simulado-ia:ativo");
 }
 

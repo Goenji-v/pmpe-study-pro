@@ -1006,10 +1006,7 @@ const [
             ? duvidaFinalizacao.trim()
             : undefined,
 
-        concluirAssunto:
-          concluirAssunto &&
-          (estado.tipo === "aula" ||
-            estado.tipo === "questoes"),
+        concluirAssunto: concluirAssunto && estado.tipo === "aula",
       });
 
     if (!resultado) {
@@ -1037,6 +1034,8 @@ const [
           ? "Sessão salva. Aula concluída e dúvida registrada na revisão adaptativa."
           : estado.tipo === "simulado"
         ? "Simulado salvo no histórico."
+        : estado.tipo === "questoes"
+          ? "Treino salvo nas estatísticas. Agenda de revisões mantida."
         : resultado.revisaoConcluida
           ? resultado.proximaRevisao
             ? `Sessão salva e revisão concluída. ${descreverProximaRevisao(resultado.proximaRevisao)}`
@@ -1960,8 +1959,7 @@ const [
                 </label>
               )}
 
-              {(estado.tipo === "aula" ||
-                estado.tipo === "questoes") &&
+              {estado.tipo === "aula" &&
                 !sessaoVinculadaAConteudo && (
                 <label className="finalizacao-concluir finalizacao-campo-largo">
                   <input
@@ -1984,7 +1982,13 @@ const [
                 </label>
               )}
 
-              {(estado.tipo === "aula" || estado.tipo === "questoes") &&
+              {estado.tipo === "questoes" && (
+                <p className="finalizacao-campo-largo">
+                  Este treino entra nas estatísticas do assunto. Para atualizar a agenda, abra a atividade em Revisões.
+                </p>
+              )}
+
+              {estado.tipo === "aula" &&
                 sessaoVinculadaAConteudo && (
                   <div className="finalizacao-concluir finalizacao-campo-largo">
                     <span>

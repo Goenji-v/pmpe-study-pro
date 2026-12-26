@@ -707,7 +707,7 @@ function recuperarHistoricoPortugues(
   idsConcluidos.forEach((id) => registrarMissao(id));
 
   sessoes.forEach((sessao) => {
-    if (normalizarTexto(sessao.materia) !== "portugues") return;
+    if (sessao.tipo === "questoes" || normalizarTexto(sessao.materia) !== "portugues") return;
 
     if (sessao.missaoId) {
       registrarMissao(

@@ -30,7 +30,6 @@ import { rotuloOrigemRevisaoSimulado, useNomesSimuladosDeRevisoes } from "../../
 
 type DesempenhoRevisao = "facil" | "media" | "dificil";
 
-const CHAVE_ORIGEM_REVISAO_QUESTOES = "pmpe:questoes-ia:origem-revisao";
 
 export default function Revisoes() {
   const { materias, revisoes, setRevisoes, configuracoes, sessoes } = useApp();
@@ -208,15 +207,12 @@ export default function Revisoes() {
         modulo: dados.modulo,
         assunto: tituloAssuntoPrincipal(revisao),
         quantidade,
-      })
-    );
-    sessionStorage.setItem(
-      CHAVE_ORIGEM_REVISAO_QUESTOES,
-      JSON.stringify({
-        ...dados,
-        revisaoId: revisao.id,
-        etapa: revisao.etapa,
-        criadoEm: new Date().toISOString(),
+        origemRevisao: {
+          ...dados,
+          revisaoId: revisao.id,
+          etapa: revisao.etapa,
+          criadoEm: new Date().toISOString(),
+        },
       })
     );
 

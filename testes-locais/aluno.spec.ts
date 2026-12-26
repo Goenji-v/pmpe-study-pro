@@ -5,7 +5,7 @@ test.use({ serviceWorkers: "block", trace: "off", screenshot: "off", video: "off
 function nuvemSimulada(novaConta = false) {
   const usuario = { created_at: novaConta ? "2026-12-26T01:00:00Z" : "2026-09-25T18:00:00Z", id: "00000000-0000-4000-8000-000000000001", email: "aluno@example.invalid",
     aud: "authenticated", role: "authenticated", user_metadata: { nome: "Ana" }, app_metadata: {} };
-  let estado: { syncRevision: number; materias: unknown[]; configuracoes: Record<string,unknown> } | null = null;
+  let estado: { syncRevision: number; materias: unknown[]; questoes: unknown[]; revisoes: unknown[]; configuracoes: Record<string,unknown> } | null = null;
   let gravacoes = 0;
   async function conectar(context: BrowserContext, origem: string) {
     await context.route("**/*", async route => {
@@ -487,4 +487,33 @@ test("Notas acompanha o tema de Conteúdos e preserva aulas, tarefas e links", a
   await expect(editor.getByRole("link", { name: "Apostila" })).toBeVisible();
   await editor.getByRole("button", { name: "Fechar anotações" }).click();
   await expect(editor).toHaveCount(0);
+});
+
+test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincronizar", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/estudos");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await page.locator("#nova-materia").fill("DIREITO CONSTITUCIONAL");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("NACIONALIDADE");
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Concluir NACIONALIDADE" }).check();
+  await expect.poll(() => nuvem.ler()?.revisoes?.length).toBe(1);
+  const agenda = structuredClone(nuvem.ler()!.revisoes);
+  await page.goto("/registrar-questoes");
+  await page.locator("#materia").selectOption({ label: "DIREITO CONSTITUCIONAL" });
+  await page.locator("#modulo").selectOption({ index: 1 });
+  await page.locator("#assunto").selectOption({ label: "NACIONALIDADE" });
+  await page.locator("#certas").fill("8");
+  await page.locator("#erradas").fill("7");
+  await page.getByRole("button", { name: "Salvar registro" }).click();
+  await expect.poll(() => nuvem.ler()?.questoes).toEqual([
+    expect.objectContaining({ assunto: "NACIONALIDADE", certas: 8, erradas: 7 }),
+  ]);
+  expect(nuvem.ler()?.revisoes).toEqual(agenda);
+  await page.reload();
+  await expect(page.locator(".historico-item").first()).toContainText("53%");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  expect(nuvem.ler()?.revisoes).toEqual(agenda);
 });

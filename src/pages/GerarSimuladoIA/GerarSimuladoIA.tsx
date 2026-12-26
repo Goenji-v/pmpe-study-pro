@@ -5,6 +5,7 @@ import {
   useState,
 } from "react";
 
+import { CHAVE_ORIGEM_REVISAO_QUESTOES, type OrigemRevisaoIA } from "../../utils/resultadoQuestoesIA";
 import { useNavigate } from "react-router-dom";
 
 import "./GerarSimuladoIA.css";
@@ -95,6 +96,7 @@ type PlanoBlocoAssunto = {
 };
 
 type GeracaoPendente = {
+  origemRevisao?: OrigemRevisaoIA;
   id: string;
   criadaEm: string;
   origem: OrigemGeracao;
@@ -122,6 +124,7 @@ export default function GerarSimuladoIA() {
   const [materiaSelecionada, setMateriaSelecionada] = useState("");
   const [assuntosSelecionados, setAssuntosSelecionados] = useState<string[]>([]);
   const [assuntoPersonalizado, setAssuntoPersonalizado] = useState("");
+  const [origemRevisao, setOrigemRevisao] = useState<OrigemRevisaoIA>();
   const [prefillPendente, setPrefillPendente] = useState<PrefillPendente | null>(null);
   const [semanaSelecionada, setSemanaSelecionada] = useState(1);
   const [banca, setBanca] = useState("AOCP");
@@ -171,6 +174,7 @@ export default function GerarSimuladoIA() {
 
     try {
       const prefill = JSON.parse(salvo) as {
+        origemRevisao?: OrigemRevisaoIA;
         materia?: string;
         modulo?: string;
         assunto?: string;
@@ -179,6 +183,7 @@ export default function GerarSimuladoIA() {
       };
 
       setOrigem("assunto");
+      setOrigemRevisao(prefill.origemRevisao);
       if (prefill.materia) setMateriaSelecionada(prefill.materia);
       if (prefill.banca?.trim()) setBanca(prefill.banca.trim());
       if (
@@ -475,6 +480,7 @@ export default function GerarSimuladoIA() {
 
   function alterarOrigem(novaOrigem: OrigemGeracao) {
     if (gerando) return;
+    setOrigemRevisao(undefined);
     setOrigem(novaOrigem);
     setErro("");
     setSucesso("");
@@ -485,6 +491,7 @@ export default function GerarSimuladoIA() {
   }
 
   function alterarMateria(novaMateria: string) {
+    setOrigemRevisao(undefined);
     setMateriaSelecionada(novaMateria);
     setAssuntosSelecionados([]);
     setAssuntoPersonalizado("");
@@ -712,6 +719,7 @@ export default function GerarSimuladoIA() {
       operacaoExistente ?? {
         id: crypto.randomUUID(),
         criadaEm: new Date().toISOString(),
+        origemRevisao,
         origem,
         materiaSelecionada,
         assuntosSelecionados: [...assuntosSelecionados],
@@ -887,11 +895,18 @@ export default function GerarSimuladoIA() {
 
       const tipoSessao = origem === "assunto" ? "questoes" : "simulado";
       definirTipoSessaoQuestoesIAAtiva(tipoSessao);
-      await registrarQuestoesAtuaisComoCaderno(
+      const caderno = await registrarQuestoesAtuaisComoCaderno(
         tipoSessao,
         operacao.id
       );
 
+      sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
+      if (operacao.origemRevisao && caderno && tipoSessao === "questoes") {
+        sessionStorage.setItem(CHAVE_ORIGEM_REVISAO_QUESTOES, JSON.stringify({
+          ...operacao.origemRevisao, cadernoId: caderno.id, geracaoId: operacao.id,
+        }));
+      }
+      setOrigemRevisao(undefined);
       setQuestoesGeradas(questoesFinais);
 
       setSucesso(
@@ -946,6 +961,7 @@ export default function GerarSimuladoIA() {
   function limparFormulario() {
     if (gerando) return;
 
+    setOrigemRevisao(undefined);
     setOrigem("assunto");
     setMateriaSelecionada("");
     setAssuntosSelecionados([]);
@@ -1424,6 +1440,7 @@ function carregarGeracaoPendente(): GeracaoPendente | null {
 
     return {
       id: valor.id,
+      origemRevisao: valor.origemRevisao,
       criadaEm:
         typeof valor.criadaEm === "string"
           ? valor.criadaEm

@@ -48,7 +48,8 @@ import {
   salvarResultadoQuestoesIA,
 } from "../../services/resultadosQuestoesIAService";
 import {
-  aplicarRevisoesDoResultadoIA,
+  CHAVE_ORIGEM_REVISAO_QUESTOES,
+  origemRevisaoDoCaderno,
   calcularDiagnosticoQuestoesIA,
   calcularResultadoQuestoesIA,
   criarRegistrosQuestoesIA,
@@ -56,7 +57,6 @@ import {
   type DiagnosticoAssuntoIA,
   type LetraAlternativaIA,
   type RespostasQuestoesIA,
-  type ResumoRevisoesResultadoIA,
 } from "../../utils/resultadoQuestoesIA";
 import type {
   MarcacaoQuestaoSimulado as TipoMarcacaoQuestaoSimulado,
@@ -94,9 +94,6 @@ const CHAVE_QUESTOES_IA =
 const CHAVE_RESULTADOS_IA =
   "pmpe_resultados_simulados_ia";
 
-const CHAVE_ORIGEM_REVISAO_QUESTOES =
-  "pmpe:questoes-ia:origem-revisao";
-
 type RascunhoQuestoesIA = {
   assinatura: string;
   respostas: RespostasUsuario;
@@ -111,7 +108,6 @@ export default function ResolverSimuladoIA() {
   const {
     materias,
     revisoes,
-    sessoes,
     configuracoes,
     setQuestoes: setRegistrosQuestoes,
     setRevisoes,
@@ -159,8 +155,6 @@ export default function ResolverSimuladoIA() {
   const [tipoSessao, setTipoSessao] =
     useState<TipoSessaoQuestoesIA>("questoes");
 
-  const [resumoRevisaoFinal, setResumoRevisaoFinal] =
-    useState<ResumoRevisoesResultadoIA | null>(null);
   const [revisaoConcluidaNoTreino, setRevisaoConcluidaNoTreino] = useState(false);
 
   const [
@@ -254,35 +248,8 @@ export default function ResolverSimuladoIA() {
       return { classe: "agendada", texto: "✅ Revisão concluída. Agenda atualizada conforme seu desempenho." };
     }
 
-    if (
-      resumoRevisaoFinal &&
-      resumoRevisaoFinal.criadas + resumoRevisaoFinal.atualizadas > 0
-    ) {
-      return {
-        classe: "agendada",
-        texto: "🔁 Revisão adaptativa aplicada automaticamente",
-      };
-    }
-
-    if (resumoRevisaoFinal?.semReferencia) {
-      return {
-        classe: "amostra",
-        texto: "⚠️ Resultado salvo, mas o assunto não foi localizado no edital",
-      };
-    }
-
-    if (diagnostico.some((item) => item.total >= 5)) {
-      return {
-        classe: "dispensada",
-        texto: "✅ Bom desempenho — revisão automática não necessária",
-      };
-    }
-
-    return {
-      classe: "amostra",
-      texto: "ℹ️ São necessárias 5 questões do mesmo assunto para criar revisão",
-    };
-  }, [diagnostico, finalizado, resumoRevisaoFinal, revisaoConcluidaNoTreino]);
+    return { classe: "amostra", texto: "Treino registrado nas estatísticas. Agenda de revisões mantida." };
+  }, [diagnostico, finalizado, revisaoConcluidaNoTreino]);
 
   const questao =
     questoes[questaoAtual];
@@ -518,8 +485,6 @@ export default function ResolverSimuladoIA() {
       if (revisaoConcluida) {
         setRevisaoConcluidaNoTreino(true);
       }
-      const resumoRevisoes = registroApp.resumo;
-      setResumoRevisaoFinal(resumoRevisoes);
 
       try {
         await salvarResultado(
@@ -549,7 +514,7 @@ export default function ResolverSimuladoIA() {
         tipoSessao === "simulado" ? " e 1 simulado registrado" : "";
       const revisaoAutomatica = revisaoConcluida
         ? " Revisão concluída. Agenda atualizada conforme seu desempenho."
-        : montarMensagemRevisaoAutomatica(resumoRevisoes);
+        : " Agenda de revisões mantida.";
 
       setMensagem(
         `${respondidas} ${respondidas === 1 ? "questão" : "questões"} contabilizada${
@@ -633,25 +598,15 @@ export default function ResolverSimuladoIA() {
       respostasDiagnostico
     );
 
-    const revisaoDaSessao = cronometroAtivo && sessaoAtiva.objetivo.startsWith("[Questões IA]")
-      ? revisoes.find((item) => revisaoCorrespondeASessao(item, sessaoAtiva))
-      : undefined;
-
-    const origemRevisaoDireta = carregarOrigemRevisaoQuestoes();
-    // Um marcador de outra revisão nunca pode substituir a sessão em andamento.
-    const origemCompativel = !cronometroAtivo || (
-      sessaoAtiva.tipo === "revisao" &&
-      sessaoAtiva.revisaoId === origemRevisaoDireta?.revisaoId
+    const origem = origemRevisaoDoCaderno(
+      accountSessionStorage.getItem(CHAVE_ORIGEM_REVISAO_QUESTOES),
+      novoResultado.cadernoId, novoResultado.tipo, novoResultado.questoes
     );
-    const revisaoDireta = origemRevisaoDireta && origemCompativel
-      ? revisoes.find(
-          (item) =>
-            !item.concluida &&
-            item.id === origemRevisaoDireta.revisaoId
-        )
+    const revisaoDireta = origem && (!cronometroAtivo ||
+      (sessaoAtiva.objetivo.startsWith("[Questões IA]") && sessaoAtiva.tipo === "revisao" &&
+       sessaoAtiva.cadernoRevisaoId === novoResultado.cadernoId && sessaoAtiva.revisaoId === origem.revisaoId))
+      ? revisoes.find((item) => !item.concluida && !item.integradaEmId && item.id === origem.revisaoId)
       : undefined;
-
-    const revisaoAlvo = revisaoDaSessao ?? revisaoDireta;
     const diagnosticoDaRevisaoDireta = revisaoDireta
       ? diagnosticoCompleto.find((item) =>
           revisaoCorrespondeASessao(revisaoDireta, {
@@ -671,75 +626,22 @@ export default function ResolverSimuladoIA() {
           )
         : null;
 
-    const diagnosticoAtual = diagnosticoCompleto.filter(
-      (item) =>
-        !revisaoAlvo ||
-        !revisaoCorrespondeASessao(revisaoAlvo, {
-          ...item,
-          tipo: "revisao",
-          revisaoId: revisaoAlvo.id,
-        })
-    );
-
-    // Simulados são apenas diagnóstico e treino voluntário: não criam
-    // pendências na agenda. Questões avulsas mantêm a revisão adaptativa.
-    const revisaoAutomaticaPermitida = novoResultado.tipo !== "simulado";
-    const resumo: ResumoRevisoesResultadoIA = revisaoAutomaticaPermitida
-      ? aplicarRevisoesDoResultadoIA({ revisoes, diagnostico: diagnosticoAtual, materias, sessoes,
-        limiteDiario: configuracoes.metaRevisoesDiaria, resultadoId: novoResultado.id, agora: new Date(novoResultado.data) })
-      : { revisoes, criadas: 0, atualizadas: 0, semReferencia: 0 };
-
-    if (revisaoAutomaticaPermitida || revisaoDireta) setRevisoes((anteriores) => {
-      let proximas = revisaoAutomaticaPermitida
-        ? aplicarRevisoesDoResultadoIA({
-            revisoes: anteriores,
-            diagnostico: diagnosticoAtual,
-            materias,
-            sessoes,
-            limiteDiario: configuracoes.metaRevisoesDiaria,
-            resultadoId: novoResultado.id,
-            agora: new Date(novoResultado.data),
-          }).revisoes
-        : anteriores;
-
-      if (
-        revisaoDireta &&
-        diagnosticoDaRevisaoDireta &&
-        avaliacaoDireta
-      ) {
-        proximas = proximas.map((item) =>
-          item.id === revisaoDireta.id
-            ? {
-                ...item,
-                certas: diagnosticoDaRevisaoDireta.certas,
-                erradas:
-                  diagnosticoDaRevisaoDireta.erradas +
-                  diagnosticoDaRevisaoDireta.emBranco,
-              }
-            : item
-        );
-
-        proximas = concluirRevisaoNaLista({
-          revisoes: proximas,
-          revisaoId: revisaoDireta.id,
-          desempenho: avaliacaoDireta,
-          limiteDiario: configuracoes.metaRevisoesDiaria,
-          agora: new Date(novoResultado.data),
-          proximaId: `${novoResultado.id}:revisao:${revisaoDireta.id}:proxima`,
-          resultadoMedido: {
-            certas: diagnosticoDaRevisaoDireta.certas,
-            erradas:
-              diagnosticoDaRevisaoDireta.erradas +
-              diagnosticoDaRevisaoDireta.emBranco,
-          },
-        });
-      }
-
-      return proximas;
-    });
+    if (revisaoDireta && diagnosticoDaRevisaoDireta && avaliacaoDireta) {
+      setRevisoes((anteriores) => concluirRevisaoNaLista({
+        revisoes: anteriores,
+        revisaoId: revisaoDireta.id,
+        desempenho: avaliacaoDireta,
+        limiteDiario: configuracoes.metaRevisoesDiaria,
+        agora: new Date(novoResultado.data),
+        proximaId: `${novoResultado.id}:revisao:${revisaoDireta.id}:proxima`,
+        resultadoMedido: {
+          certas: diagnosticoDaRevisaoDireta.certas,
+          erradas: diagnosticoDaRevisaoDireta.erradas + diagnosticoDaRevisaoDireta.emBranco,
+        },
+      }));
+    }
 
     return {
-      resumo,
       registros,
       simulado,
       revisaoConcluidaDireta: Boolean(
@@ -902,7 +804,7 @@ export default function ResolverSimuladoIA() {
     setResultadoFinal(null);
     setQuestaoAtual(0);
     setFinalizado(false);
-    setResumoRevisaoFinal(null);
+    setRevisaoConcluidaNoTreino(false);
 
     setMensagem(
       `Treino criado com ${novasQuestoes.length} ${novasQuestoes.length === 1 ? "questão" : "questões"}.`
@@ -949,7 +851,7 @@ export default function ResolverSimuladoIA() {
     setResultadoFinal(null);
     setFinalizado(false);
     setMensagem("");
-    setResumoRevisaoFinal(null);
+    setRevisaoConcluidaNoTreino(false);
   }
 
   function retirarQuestaoDenunciada(questaoId: string) {
@@ -1644,38 +1546,6 @@ export default function ResolverSimuladoIA() {
   );
 }
 
-function carregarOrigemRevisaoQuestoes() {
-  const salvo = accountSessionStorage.getItem(
-    CHAVE_ORIGEM_REVISAO_QUESTOES
-  );
-  if (!salvo) return null;
-
-  try {
-    const valor = JSON.parse(salvo) as {
-      revisaoId?: string;
-      materia?: string;
-      modulo?: string;
-      assunto?: string;
-      etapa?: number;
-      criadoEm?: string;
-    };
-
-    const criadaEm = valor.criadoEm ? new Date(valor.criadoEm).getTime() : 0;
-    const idade = Date.now() - criadaEm;
-    if (typeof valor.revisaoId === "string" && valor.revisaoId.trim() &&
-      criadaEm > 0 && idade >= 0 && idade <= 6 * 60 * 60 * 1000) {
-      return valor;
-    }
-    accountSessionStorage.removeItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
-    return null;
-  } catch {
-    accountSessionStorage.removeItem(
-      CHAVE_ORIGEM_REVISAO_QUESTOES
-    );
-    return null;
-  }
-}
-
 function assinaturaQuestoes(questoes: QuestaoIA[]) {
   return questoes.map((item) => item.id).join("|");
 }
@@ -1771,26 +1641,4 @@ function separarComentarioGabarito(explicacao?: string) {
   if (!explicacao.startsWith(prefixo)) return null;
 
   return explicacao.slice(prefixo.length).trim();
-}
-
-function montarMensagemRevisaoAutomatica(
-  resumo: ResumoRevisoesResultadoIA
-) {
-  if (resumo.criadas > 0) {
-    return ` ${resumo.criadas} ${resumo.criadas === 1 ? "revisão" : "revisões"} automática${resumo.criadas === 1 ? "" : "s"} agendada${
-      resumo.criadas === 1 ? "" : "s"
-    }.`;
-  }
-
-  if (resumo.atualizadas > 0) {
-    return ` ${resumo.atualizadas} ${resumo.atualizadas === 1 ? "revisão" : "revisões"} pendente${resumo.atualizadas === 1 ? "" : "s"} antecipada${
-      resumo.atualizadas === 1 ? "" : "s"
-    }.`;
-  }
-
-  if (resumo.semReferencia > 0) {
-    return " O assunto não foi localizado no edital para agendar revisão.";
-  }
-
-  return " Nenhuma revisão automática foi necessária.";
 }

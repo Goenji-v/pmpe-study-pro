@@ -326,7 +326,7 @@ test("resultado medido fora do cronômetro é preservado na próxima revisão", 
   assert.equal(new Date(proxima.dataPrevista).getDate(), 5);
 });
 
-test("recupera revisão recente concluída em sessão de questões que perdeu o vínculo", () => {
+test("texto de revisão em treino avulso não pode fechar uma pendência ao sincronizar", () => {
   const sessaoOrfa: SessaoEstudo = {
     id: "sessao-orfa",
     tipo: "questoes",
@@ -352,21 +352,22 @@ test("recupera revisão recente concluída em sessão de questões que perdeu o 
     agora: new Date(2026, 8, 2, 13),
   });
 
-  assert.equal(resultado.recuperadas.length, 1);
-  assert.deepEqual(resultado.recuperadas[0], {
-    revisaoId: revisao.id,
-    sessaoId: sessaoOrfa.id,
+  assert.deepEqual(resultado.recuperadas, []);
+  assert.deepEqual(resultado.revisoes, [revisao]);
+
+  const vinculada = { ...sessaoOrfa, tipo: "revisao" as const, revisaoId: revisao.id,
+    formatoRevisao: "questoes" as const, quantidadeQuestoes: 15, quantidadeAcertos: 5, quantidadeErros: 10 };
+  const legitima = recuperarConclusoesRevisaoPorSessoesOrfas({
+    revisoes: [revisao], sessoes: [vinculada], limiteDiario: 2, agora: new Date(2026, 8, 2, 13),
   });
-
-  const concluida = resultado.revisoes.find((item) => item.id === revisao.id)!;
+  assert.equal(legitima.recuperadas.length, 1);
+  const concluida = legitima.revisoes.find((item) => item.id === revisao.id)!;
   assert.equal(concluida.concluida, true);
-  assert.equal(concluida.sessaoId, sessaoOrfa.id);
-  assert.equal(concluida.desempenho, "media");
-  assert.equal(concluida.certas, 7);
-  assert.equal(concluida.erradas, 3);
-
-  const proxima = resultado.revisoes.find((item) => !item.concluida)!;
-  assert.equal(proxima.etapa, 3);
+  assert.equal(concluida.sessaoId, vinculada.id);
+  assert.equal(concluida.desempenho, "dificil");
+  assert.equal(concluida.certas, 5);
+  assert.equal(concluida.erradas, 10);
+  assert.equal(legitima.revisoes.filter((item) => !item.concluida).length, 1);
 });
 
 test("não recupera sessão comum de questões sem marcador exato da revisão", () => {
