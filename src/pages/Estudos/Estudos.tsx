@@ -1015,14 +1015,14 @@ function EditorAssuntoModal({
   }
 
   return (
-    <div className="conteudos-modal-fundo" role="presentation">
-      <section className="conteudos-modal" role="dialog" aria-modal="true">
+    <div className="conteudos-modal-fundo conteudos-anotacoes" role="presentation">
+      <section className="conteudos-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-anotacoes">
         <header>
           <div>
             <small>{materia.nome}</small>
-            <h2>Anotações e materiais</h2>
+            <h2 id="titulo-anotacoes">Anotações e materiais</h2>
           </div>
-          <button type="button" onClick={onClose}>✕</button>
+          <button type="button" aria-label="Fechar anotações" onClick={onClose}>✕</button>
         </header>
 
         <label>
