@@ -89,6 +89,8 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   await page.getByRole("button", { name:/Resgatar .* moedas de hoje/ }).click();
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
   await page.getByRole("button", { name:"Fechar primeiros passos" }).click();
+  await expect(page.locator(".header .header-brand, .header .header-brand-mark-shell")).toHaveCount(0);
+  await expect(page.locator(".sidebar-logo-oficial")).toHaveAttribute("src", "/assets/study-pro-wordmark-v7.png");
   for (const width of [320, 360, 393, 430, 460, 600, 601, 700, 701, 768, 900, 901, 1060, 1181, 1300, 1366, 1501]) {
     await page.setViewportSize({ width, height: 800 });
     const botoes = await page.locator(".header button, .sidebar-mobile-toggle").evaluateAll(els => els.map(el => {
@@ -246,13 +248,31 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
     await page.keyboard.press("Escape");
     await expect(modal).toBeVisible();
     await expect(botao).toBeDisabled();
+    const ocultar = modal.getByRole("button", {name:"Ocultar e continuar o envio"});
+    await ocultar.click({timeout:6500});
+    await expect(modal).toHaveCount(0);
+    const mini = page.getByRole("button", {name:/Reabrir envio de mapa mental/i});
+    await expect(mini).toBeInViewport();
+    await expect(mini.locator("progress")).toHaveAttribute("value","90");
+    await mini.click();
+    await expect(barra).toHaveAttribute("aria-valuenow","90");
+    await ocultar.click();
+    await expect(mini).toBeVisible();
     expect(envios).toBe(1);
     expect(lista).toHaveLength(0);
   } finally {
     confirmar.resolve();
   }
   await expect(barra).toHaveAttribute("aria-valuenow","100");
-  await expect(modal.getByText("Seu arquivo foi carregado na nuvem.")).toBeVisible();
+  await expect(page.locator(".materiais-envio-compacto")).toHaveCount(0);
+  await expect(modal).toHaveAccessibleName("Concluído");
+  await expect(modal).toHaveAccessibleDescription(/Seu arquivo foi carregado na nuvem/);
+  await expect(modal).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
+  await expect(modal).toHaveCSS("box-shadow","none");
+  await expect(modal.locator(".materiais-confirmado")).toBeVisible();
+  await expect(modal.getByText("100%",{exact:true})).toBeVisible();
+  await expect(modal.locator(".materiais-etapa, h2, p")).toHaveCount(0);
+  await expect(modal.getByRole("button",{name:"OK"})).toBeFocused();
   await modal.getByRole("button", {name:"OK",exact:true}).click();
   await expect(modal).toHaveCount(0);
   await expect(campo).toHaveValue("");
@@ -316,6 +336,12 @@ test("a loja aplica o fundo no perfil e explica a conquista exclusiva",async ({p
   estado.configuracoes.economia = {moedas:500,recompensasRecebidas:[]};
   estado.syncRevision++;
   await page.goto("/loja");
+  const aco = page.locator(".loja-preview-moldura.moldura-aco");
+  const tatica = page.locator(".loja-preview-moldura.moldura-tatica");
+  await expect(aco).toHaveCSS("border-top-left-radius","15px");
+  await expect(tatica).toHaveCSS("border-top-left-radius","4px");
+  await expect(aco).toHaveCSS("border-left-color","rgb(56, 154, 239)");
+  await expect(tatica).toHaveCSS("border-left-color","rgb(83, 220, 149)");
   const recife = page.locator(".loja-card").filter({hasText:"Recife ao Entardecer"});
   await recife.getByRole("button",{name:"Comprar",exact:true}).click();
   await recife.getByRole("button",{name:"Equipar",exact:true}).click();

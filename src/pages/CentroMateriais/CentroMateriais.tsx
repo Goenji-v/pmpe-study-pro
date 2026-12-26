@@ -100,15 +100,12 @@ export default function CentroMateriais() {
   const avisoCadastro = useRef<HTMLDivElement>(null);
   const [erroCadastro, setErroCadastro] = useState("");
 
-  const [mensagem, setMensagem] =
-    useState("");
-
   const [erro, setErro] =
     useState("");
 
   useEffect(() => {
-    if (erroCadastro || mensagem) avisoCadastro.current?.scrollIntoView({ block: "nearest" });
-  }, [erroCadastro, mensagem]);
+    if (erroCadastro) avisoCadastro.current?.scrollIntoView({ block: "nearest" });
+  }, [erroCadastro]);
 
   useEffect(() => {
     const salvo = sessionStorage.getItem("pmpe:materiais:prefill");
@@ -297,7 +294,6 @@ export default function CentroMateriais() {
     if (enviando.current) return;
     setErro("");
     setErroCadastro("");
-    setMensagem("");
 
     if (!nome.trim()) {
       setErroCadastro("Informe o nome do material.");
@@ -475,14 +471,12 @@ export default function CentroMateriais() {
 
       {progresso && <ProgressoCadastro progresso={progresso} nome={nome.trim()} aoConfirmar={() => {
         limparFormulario();
-        setMensagem("Material salvo e sincronizado.");
         enviando.current = false;
         setProgresso(null);
       }} />}
 
       <div className="materiais-grid">
         <fieldset className="materiais-cadastro" disabled={!!progresso} aria-label="Adicionar material" onFocusCapture={anteciparConsulta} onChange={() => {
-          setMensagem("");
           setErroCadastro("");
         }}>
           <h2>Adicionar material</h2>
@@ -722,13 +716,13 @@ export default function CentroMateriais() {
             </Campo>
           </div>
 
-          {(erroCadastro || mensagem) && (
+          {erroCadastro && (
             <div
               ref={avisoCadastro}
-              className={`materiais-mensagem ${erroCadastro ? "materiais-erro" : "materiais-sucesso"}`}
-              role={erroCadastro ? "alert" : "status"}
+              className="materiais-mensagem materiais-erro"
+              role="alert"
             >
-              {erroCadastro || mensagem}
+              {erroCadastro}
             </div>
           )}
           <div className="materiais-rodape">
