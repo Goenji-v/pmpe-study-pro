@@ -1076,7 +1076,7 @@ function EditorAssuntoModal({
           {!trilhaFixa && (
             <div className="conteudos-editor-adicionar">
               <input value={novaAulaNome} onChange={(e) => setNovaAulaNome(e.target.value)} placeholder="Nome da aula ou parte" />
-              <input value={novaAulaUrl} onChange={(e) => setNovaAulaUrl(e.target.value)} placeholder="Link da videoaula (opcional)" />
+              <input inputMode="url" value={novaAulaUrl} onChange={(e) => setNovaAulaUrl(e.target.value)} placeholder="Link da videoaula (opcional)" />
               <button type="button" onClick={adicionarAula}>Adicionar aula</button>
             </div>
           )}
@@ -1112,7 +1112,7 @@ function EditorAssuntoModal({
             placeholder="Nome do material"
           />
           <input
-            value={linkUrl}
+            inputMode="url" value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
             placeholder="Link do PDF, imagem, vídeo ou site"
           />

@@ -194,7 +194,7 @@ export default function GerenciarTurmasParceiro({ onChanged }: Props) {
               Código interno
               <input
                 maxLength={80}
-                value={form.codigo || ""}
+                data-manter-caixa value={form.codigo || ""}
                 onChange={(e) => setForm((atual) => ({ ...atual, codigo: e.target.value }))}
                 placeholder="Ex.: PMPE-A"
               />

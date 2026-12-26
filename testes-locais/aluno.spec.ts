@@ -64,10 +64,18 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   page.on("pageerror", erro => erros.push(erro.message));
   await page.goto("/login");
   await page.getByRole("button", { name:"Criar conta", exact:true }).click();
-  await page.locator("#auth-nome").fill("Ana");
+  const nomeCadastro = page.locator("#auth-nome");
+  await nomeCadastro.pressSequentially("aa");
+  await nomeCadastro.press("ArrowLeft");
+  await nomeCadastro.press("n");
+  await expect(nomeCadastro).toHaveValue("ANA");
+  expect(await nomeCadastro.evaluate((e: HTMLInputElement) => e.selectionStart)).toBe(2);
+  await page.getByRole("button", { name: "Mostrar senha", exact: true }).click();
   await page.getByLabel("E-mail", { exact: true }).fill("aluno@example.invalid");
   await page.locator("#auth-senha").fill("Somente-teste-2026");
   await page.locator("#auth-confirmar-senha").fill("Somente-teste-2026");
+  await expect(page.locator("#auth-senha")).toHaveValue("Somente-teste-2026");
+  await expect(page.locator("#auth-email")).toHaveValue("aluno@example.invalid");
   await page.getByRole("button", { name:"Criar conta", exact:true }).click();
   await expect(page.getByRole("alert")).toContainText("Leia e aceite");
   const aceite = page.getByRole("checkbox",{name:/Li e concordo/});
@@ -136,9 +144,9 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   expect(nuvem.total()).toBe(antes);
   await context.setOffline(false);
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
-  expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE sem rede");
+  expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE SEM REDE");
   await page.reload();
-  await expect(page.locator("#concurso")).toHaveValue("PMPE sem rede");
+  await expect(page.locator("#concurso")).toHaveValue("PMPE SEM REDE");
   expect(erros).toEqual([]);
 });
 
@@ -162,7 +170,7 @@ test("dois aparelhos não substituem silenciosamente a edição um do outro", as
     await expect(nuvemBotao(outro)).toHaveClass(/cloud-status-conflito/);
     expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE 2027");
     expect(nuvem.total()).toBe(total);
-    await expect(outro.locator("#concurso")).toHaveValue("Outra meta");
+    await expect(outro.locator("#concurso")).toHaveValue("OUTRA META");
   } finally {
     await segundo.close();
   }
@@ -182,9 +190,9 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
   await expect(page.getByPlaceholder("Ex.: Artigo 5º")).toBeFocused();
   await page.getByPlaceholder("Ex.: Artigo 5º").fill("Guerra dos Mascates");
   await page.getByRole("button", { name: "Adicionar assunto", exact: true }).click();
-  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("Guerra dos Mascates");
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("GUERRA DOS MASCATES");
 
-  const nome = "Mapa mental";
+  const nome = "MAPA MENTAL";
   const arquivo = "História_de_Pernambuco_Guerra_dos_Mascates_1710_1711_versao_completa_para_revisao.pdf";
   const lista: unknown[] = [];
   let envios = 0;
@@ -205,21 +213,21 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
     return rota.fulfill({status:201,json:registro});
   });
   await page.getByRole("button", {name:"Ver perfil", exact:true}).click();
-  const perfil = page.getByRole("dialog", {name:"Guerra dos Mascates"});
+  const perfil = page.getByRole("dialog", {name:"GUERRA DOS MASCATES"});
   await expect(perfil).toBeVisible();
   await perfil.getByRole("button", {name:"Adicionar material"}).click();
   await expect(page.locator(".materiais-cadastro")).toBeVisible();
   const preenchidos = page.locator(".materiais-cadastro select option:checked");
-  await expect(preenchidos.nth(0)).toHaveText("História de Pernambuco");
-  await expect(preenchidos.nth(2)).toHaveText("Guerra dos Mascates");
+  await expect(preenchidos.nth(0)).toHaveText("HISTÓRIA DE PERNAMBUCO");
+  await expect(preenchidos.nth(2)).toHaveText("GUERRA DOS MASCATES");
   const botao = page.locator(".materiais-salvar");
   const cadastro = page.locator(".materiais-cadastro");
   const campo = cadastro.getByPlaceholder("Ex.: Resumo Governo de Nassau");
   async function preencher() {
-    await campo.fill(nome);
+    await campo.fill("Mapa mental");
     const selecoes = cadastro.locator("select");
-    await expect(selecoes.nth(0)).toContainText("História de Pernambuco");
-    await selecoes.nth(0).selectOption({label:"História de Pernambuco"});
+    await expect(selecoes.nth(0)).toContainText("HISTÓRIA DE PERNAMBUCO");
+    await selecoes.nth(0).selectOption({label:"HISTÓRIA DE PERNAMBUCO"});
     await selecoes.nth(1).selectOption({index:1});
     await selecoes.nth(2).selectOption({index:1});
   }
@@ -378,14 +386,14 @@ test("a loja aplica o fundo no perfil e explica a conquista exclusiva",async ({p
   await page.getByLabel("Primeiro assunto (opcional)").fill("Lei orgânica");
   await page.locator(".sp-nova-materia select").selectOption("alta");
   await page.getByRole("button", {name:"Adicionar",exact:true}).click();
-  const novoCartao = page.locator(".sp-cartao").filter({hasText:"Lei orgânica"});
+  const novoCartao = page.locator(".sp-cartao").filter({hasText:"LEI ORGÂNICA"});
   await expect(novoCartao).toContainText("Prioridade alta");
   await expect(novoCartao).toBeInViewport();
-  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("Lei orgânica");
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("LEI ORGÂNICA");
   await page.reload();
   await page.getByRole("button", {name:"Expandir Assuntos",exact:true}).click();
   await novoCartao.getByRole("button",{name:"Adicionar material"}).click();
-  await expect(page.locator(".materiais-cadastro select option:checked").nth(2)).toHaveText("Lei orgânica");
+  await expect(page.locator(".materiais-cadastro select option:checked").nth(2)).toHaveText("LEI ORGÂNICA");
   await page.locator("#material-arquivo").setInputFiles({name:"Resumo.pdf", mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.5\n%%EOF")});
   await expect(page.getByPlaceholder("Ex.: Resumo Governo de Nassau")).toHaveValue("Resumo");
   await page.goto("/conquistas");
@@ -415,7 +423,7 @@ test("amostra separa aulas de acertos e permite explorar o perfil sem conta", as
   const arquivo = "Resumo_de_Direitos_Humanos.pdf";
   await painel.locator('input[type="file"]').setInputFiles({name:arquivo,mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.5\n%%EOF")});
   await painel.getByRole("button",{name:"Adicionar à amostra"}).click();
-  await expect(painel.getByText("Resumo",{exact:true})).toBeVisible();
+  await expect(painel.getByText("RESUMO",{exact:true})).toBeVisible();
   await expect(painel.getByRole("link",{name:"Baixar"})).toHaveAttribute("download",arquivo);
   await expect(painel.getByRole("link",{name:"Baixar"})).toHaveAttribute("href",/^blob:/);
   await painel.getByRole("button",{name:"Adicionar material"}).click();
@@ -435,8 +443,8 @@ test("amostra separa aulas de acertos e permite explorar o perfil sem conta", as
   await page.locator("#nova-materia").fill("História");
   await page.getByLabel("Primeiro assunto (opcional)").fill("Mascates");
   await page.getByRole("button",{name:"Adicionar",exact:true}).click();
-  const historia = page.getByRole("region",{name:"História",exact:true});
-  await expect(historia).toContainText("Mascates");
+  const historia = page.getByRole("region",{name:"HISTÓRIA",exact:true});
+  await expect(historia).toContainText("MASCATES");
   await historia.getByRole("button",{name:"Adicionar material"}).click();
   await expect(painel.getByLabel("Nome do material")).toBeVisible();
   await expect(painel.getByRole("link",{name:"Baixar"})).toHaveCount(0);
@@ -468,23 +476,25 @@ test("Notas acompanha o tema de Conteúdos e preserva aulas, tarefas e links", a
   const salvar = editor.getByRole("button", { name: "Salvar alterações" });
   await expect(salvar).toHaveCSS("background-color", "rgb(192, 35, 59)");
   await editor.getByLabel("Resumo").fill("Fundamentos da República");
-  await editor.getByLabel("Bizus e anotações").fill("Revisar o art. 1º");
+  await expect(editor.getByLabel("Resumo")).toHaveValue("FUNDAMENTOS DA REPÚBLICA");
+  await editor.getByLabel("Bizus e anotações").fill("Revisar o art. 1º em https://example.invalid/Alt?x=aB");
   await editor.getByPlaceholder("Nome da aula ou parte").fill("Princípios fundamentais");
   await editor.getByRole("button", { name: "Adicionar aula" }).click();
   await editor.getByPlaceholder("Nome da tarefa").fill("Resolver 10 questões");
   await editor.getByRole("button", { name: "Adicionar tarefa" }).click();
   await editor.getByPlaceholder("Nome do material").fill("Apostila");
   await editor.getByPlaceholder("Link do PDF, imagem, vídeo ou site").fill("https://example.invalid/estudo.pdf");
+  await expect(editor.getByPlaceholder("Link do PDF, imagem, vídeo ou site")).toHaveValue("https://example.invalid/estudo.pdf");
   await editor.getByRole("button", { name: "Adicionar link" }).click();
   expect(await editor.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   await salvar.click();
   await expect(editor).toHaveCount(0);
-  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("Resolver 10 questões");
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("RESOLVER 10 QUESTÕES");
   await notas.click();
-  await expect(editor.getByLabel("Resumo")).toHaveValue("Fundamentos da República");
-  await expect(editor.getByLabel("Bizus e anotações")).toHaveValue("Revisar o art. 1º");
+  await expect(editor.getByLabel("Resumo")).toHaveValue("FUNDAMENTOS DA REPÚBLICA");
+  await expect(editor.getByLabel("Bizus e anotações")).toHaveValue("REVISAR O ART. 1º EM https://example.invalid/Alt?x=aB");
   await expect(editor.locator(".conteudos-editor-item")).toHaveCount(2);
-  await expect(editor.getByRole("link", { name: "Apostila" })).toBeVisible();
+  await expect(editor.getByRole("link", { name: "APOSTILA" })).toBeVisible();
   await editor.getByRole("button", { name: "Fechar anotações" }).click();
   await expect(editor).toHaveCount(0);
 });

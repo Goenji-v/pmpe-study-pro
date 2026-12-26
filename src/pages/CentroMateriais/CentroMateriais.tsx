@@ -720,7 +720,7 @@ export default function CentroMateriais() {
             ) : (
               <Campo label="Endereço do link">
                 <input
-                  value={url}
+                  inputMode="url" value={url}
                   onChange={(evento) =>
                     setUrl(evento.target.value)
                   }
