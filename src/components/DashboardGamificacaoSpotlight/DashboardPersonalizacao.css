@@ -4,22 +4,6 @@
   text-overflow: ellipsis;
 }
 
-.dashboard-xp-inline.dashboard-moldura-aco {
-  border: 2px solid #4d84bd;
-  box-shadow:
-    0 0 0 1px rgba(91, 158, 224, 0.14),
-    0 10px 26px rgba(0, 0, 0, 0.17),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.dashboard-xp-inline.dashboard-moldura-tatica {
-  border: 2px solid #718ba6;
-  box-shadow:
-    0 0 0 1px rgba(180, 199, 218, 0.09),
-    0 12px 28px rgba(0, 0, 0, 0.2),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.055);
-}
-
 .dashboard-xp-inline.dashboard-moldura-elite {
   border: 2px solid #d7a431;
   box-shadow:
@@ -51,4 +35,13 @@
   .dashboard-xp-inline-nivel small {
     max-width: 62px;
   }
+}
+
+.dashboard-xp-inline.dashboard-moldura-prisma {
+  border:2px solid #ab88fa; border-inline-end-color:#54dfed;
+  box-shadow:0 0 16px #8c4cfa4a,inset -3px 0 12px #54dfed40;
+}
+.dashboard-xp-inline.dashboard-moldura-brasa {
+  border:2px solid #f04b58; border-bottom-color:#ff923b;
+  box-shadow:0 0 16px #ed374357,inset 0 -4px 14px #ff923b4d;
 }

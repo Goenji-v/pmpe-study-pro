@@ -4,14 +4,9 @@ import type {
   QuestaoIA,
   RegistroQuestao,
   ResultadoQuestoesIAPersistido,
-  Revisao,
-  SessaoEstudo,
   Simulado,
   TipoSessaoQuestoesIA,
 } from "../types";
-import { aplicarRevisaoAdaptativa } from "./revisaoAdaptativa";
-import { existeEstudoConcluido } from "./elegibilidadeRevisao";
-
 export type LetraAlternativaIA = "A" | "B" | "C" | "D" | "E";
 
 export type RespostasQuestoesIA = Record<string, LetraAlternativaIA>;
@@ -46,25 +41,6 @@ type CriarRegistrosParams = {
   respostas: RespostasQuestoesIA;
   materias: Materia[];
   data: string;
-};
-
-type AplicarRevisoesParams = {
-  revisoes: Revisao[];
-  diagnostico: DiagnosticoAssuntoIA[];
-  materias: Materia[];
-  sessoes?: SessaoEstudo[];
-  limiteDiario?: number;
-  /** ID estável da tentativa IA, não de cada render ou atualização de estado. */
-  resultadoId?: string;
-  agora?: Date;
-};
-
-export type ResumoRevisoesResultadoIA = {
-  revisoes: Revisao[];
-  criadas: number;
-  atualizadas: number;
-  semReferencia: number;
-  somenteDiagnostico?: number;
 };
 
 export function mesclarResultadosQuestoesIANoHistorico({
@@ -310,63 +286,46 @@ export function criarSimuladoIA({
   };
 }
 
-export function aplicarRevisoesDoResultadoIA({
-  revisoes,
-  diagnostico,
-  materias,
-  sessoes = [],
-  limiteDiario = 0,
-  resultadoId,
-  agora,
-}: AplicarRevisoesParams): ResumoRevisoesResultadoIA {
-  let proximas = revisoes;
-  let criadas = 0;
-  let atualizadas = 0;
-  let semReferencia = 0;
-  let somenteDiagnostico = 0;
+export const CHAVE_ORIGEM_REVISAO_QUESTOES = "pmpe:questoes-ia:origem-revisao";
 
-  diagnostico.forEach((item) => {
-    const referencia = localizarReferenciaCanonica(materias, item);
+export type OrigemRevisaoIA = {
+  revisaoId: string;
+  materia: string;
+  materiaId?: string;
+  modulo?: string;
+  moduloId?: string;
+  assunto: string;
+  assuntoId?: string;
+  etapa?: number;
+  criadoEm: string;
+};
 
-    if (!referencia) {
-      if (item.percentual < 75 && item.total >= 5) semReferencia += 1;
-      return;
-    }
-
-    const resultado = aplicarRevisaoAdaptativa({
-      revisoes: proximas,
-      conteudoEstudado: existeEstudoConcluido({
-        materias, revisoes: proximas, sessoes,
-        materia: referencia.materia,
-        assunto: referencia.assunto,
-      }),
-      materiaId: referencia.materia.id,
-      moduloId: referencia.modulo.id,
-      assuntoId: referencia.assunto.id,
-      materia: referencia.materia.nome,
-      modulo: referencia.modulo.nome,
-      assunto: referencia.assunto.nome,
-      certas: item.certas,
-      erradas: item.erradas + item.emBranco,
-      limiteDiario,
-      // Diferentes assuntos da mesma tentativa recebem marcadores próprios.
-      resultadoId: resultadoId ? resultadoId + ":" + item.chave : undefined,
-      agora,
-    });
-
-    proximas = resultado.revisoes;
-    if (resultado.acao === "criada") criadas += 1;
-    if (resultado.acao === "atualizada") atualizadas += 1;
-    if (resultado.acao === "diagnostico") somenteDiagnostico += 1;
-  });
-
-  return {
-    revisoes: proximas,
-    criadas,
-    atualizadas,
-    semReferencia,
-    somenteDiagnostico,
-  };
+// O mesmo assunto pode estar tanto num treino quanto numa revisão.
+// Só o caderno gerado a partir da pendência pode usar a nota na agenda.
+export function origemRevisaoDoCaderno(
+  salvo: string | null,
+  cadernoId: string | null | undefined,
+  tipo: TipoSessaoQuestoesIA,
+  questoes: QuestaoIA[],
+  agora = Date.now()
+): OrigemRevisaoIA | null {
+  if (!salvo || !cadernoId || tipo !== "questoes" || !questoes.length) return null;
+  try {
+    const origem = JSON.parse(salvo) as OrigemRevisaoIA & { cadernoId: string };
+    const idade = agora - Date.parse(origem.criadoEm);
+    if (!origem.revisaoId?.trim() || origem.cadernoId !== cadernoId ||
+        !Number.isFinite(idade) || idade < 0 || idade > 6 * 60 * 60 * 1000) return null;
+    const corresponde = questoes.every((q) =>
+      normalizar(q.materia) === normalizar(origem.materia) &&
+      normalizar(q.assunto) === normalizar(origem.assunto) &&
+      (!origem.moduloId || !q.moduloId || q.moduloId === origem.moduloId) &&
+      (!origem.assuntoId || !q.assuntoId || q.assuntoId === origem.assuntoId) &&
+      (!origem.materiaId || !q.materiaId || q.materiaId === origem.materiaId)
+    );
+    return corresponde ? origem : null;
+  } catch {
+    return null;
+  }
 }
 
 function normalizar(valor: string) {

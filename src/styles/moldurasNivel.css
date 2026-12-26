@@ -1,0 +1,36 @@
+/* A amostra na loja e o cartão de XP usam o mesmo acabamento. */
+.loja-preview-moldura.moldura-aco,
+html[data-study-frame="aco"] .dashboard-xp-inline.dashboard-moldura-aco {
+  border: 2px solid #389aef !important;
+  border-block-start-color: #93e6ff !important;
+  border-radius: 15px !important;
+  box-shadow: inset 0 0 0 2px #1586ef35, inset 0 0 17px #127cde38, 0 0 13px #1998ff36 !important;
+}
+.loja-preview-moldura.moldura-aco {
+  background: linear-gradient(105deg,#143966,#0a203b 68%,#134474);
+}
+.loja-preview-moldura.moldura-tatica,
+html[data-study-frame="tatica"] .dashboard-xp-inline.dashboard-moldura-tatica {
+  position: relative;
+  border: 1px solid #478368 !important;
+  border-inline: 4px solid #53dc95 !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 0 0 2px #33986625, inset 0 0 18px #1fa45921 !important;
+}
+.loja-preview-moldura.moldura-tatica {
+  background: linear-gradient(115deg,#143829,#0b241e 70%,#143e2a);
+}
+.loja-preview-moldura.moldura-tatica::after,
+.dashboard-xp-inline.dashboard-moldura-tatica::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#53dc95 0 0) left top / 17px 3px,
+    linear-gradient(#53dc95 0 0) left bottom / 17px 3px,
+    linear-gradient(#53dc95 0 0) right top / 17px 3px,
+    linear-gradient(#53dc95 0 0) right bottom / 17px 3px,
+    repeating-linear-gradient(115deg, #53dc95 0 4px, transparent 4px 7px) center top / 33px 4px;
+  background-repeat: no-repeat;
+}

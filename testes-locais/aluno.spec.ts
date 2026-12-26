@@ -1,0 +1,531 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+test.use({ serviceWorkers: "block", trace: "off", screenshot: "off", video: "off" });
+
+function nuvemSimulada(novaConta = false) {
+  const usuario = { created_at: novaConta ? "2026-12-26T01:00:00Z" : "2026-09-25T18:00:00Z", id: "00000000-0000-4000-8000-000000000001", email: "aluno@example.invalid",
+    aud: "authenticated", role: "authenticated", user_metadata: { nome: "Ana" }, app_metadata: {} };
+  let estado: { syncRevision: number; materias: unknown[]; questoes: unknown[]; revisoes: unknown[]; configuracoes: Record<string,unknown> } | null = null;
+  let gravacoes = 0;
+  async function conectar(context: BrowserContext, origem: string) {
+    await context.route("**/*", async route => {
+      const req = route.request();
+      const { origin, hostname, pathname } = new URL(req.url());
+      if (origin === origem && ["GET","HEAD"].includes(req.method())) return route.continue();
+      if (hostname !== "estudo-local.invalid") return route.abort();
+      const responder = (json: unknown) => route.fulfill({ json });
+      if (pathname === "/auth/v1/token") return responder({
+        access_token: "acesso-ficticio", token_type: "bearer", expires_in: 3600,
+        refresh_token: "renovacao-ficticia", user: usuario,
+      });
+      if (pathname === "/auth/v1/signup") return responder({ ...usuario, identities: [{}] });
+      if (pathname === "/auth/v1/user" && req.method() === "PUT") {
+        Object.assign(usuario.user_metadata, req.postDataJSON().data);
+      }
+      if (pathname === "/auth/v1/user") return responder(usuario);
+      if (pathname === "/rest/v1/rpc/meu_contexto_comercial") return responder({ papel: "aluno", status: "ativa", acesso_permitido: true });
+      if (pathname === "/rest/v1/configuracoes" && req.method() === "GET") {
+        return responder(estado ? [{ user_id: usuario.id, dados: { appState: estado } }] : []);
+      }
+      if (pathname === "/rest/v1/rpc/salvar_estado_app_cas") {
+        const { p_expected_revision, p_estado } = req.postDataJSON();
+        const revisao = estado?.syncRevision ?? 0;
+        if (revisao !== p_expected_revision) return responder([{ok:false,revisao_atual:revisao}]);
+        estado = p_estado;
+        gravacoes++;
+        return responder([{ok:true,revisao_atual:revisao+1}]);
+      }
+      return responder([]);
+    });
+  }
+  return { conectar, ler: () => estado, total: () => gravacoes };
+}
+async function entrar(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact: true }).fill("aluno@example.invalid");
+  await page.locator('input[autocomplete="current-password"]').fill("Somente-teste-2026");
+  await page.getByRole("button",{ name:"Entrar", exact:true }).click();
+  await expect(page.locator(".header .cloud-status")).toBeVisible({timeout:12000});
+  await expect(page.locator(".sp-abertura-capa")).toHaveCount(0);
+}
+
+const origemLocal = "http://127.0.0.1:4187";
+const nuvemBotao = (page: Page) => page.locator(".header .cloud-status");
+
+async function alterarConcurso(page: Page, novo: string) {
+  await page.locator("#concurso").fill(novo);
+  await page.getByRole("button", { name: "Salvar configurações", exact: true }).click();
+}
+
+test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  const erros: string[] = [];
+  page.on("pageerror", erro => erros.push(erro.message));
+  await page.goto("/login");
+  await page.getByRole("button", { name:"Criar conta", exact:true }).click();
+  const nomeCadastro = page.locator("#auth-nome");
+  await nomeCadastro.pressSequentially("aa");
+  await nomeCadastro.press("ArrowLeft");
+  await nomeCadastro.press("n");
+  await expect(nomeCadastro).toHaveValue("ANA");
+  expect(await nomeCadastro.evaluate((e: HTMLInputElement) => e.selectionStart)).toBe(2);
+  await page.getByRole("button", { name: "Mostrar senha", exact: true }).click();
+  await page.getByLabel("E-mail", { exact: true }).fill("aluno@example.invalid");
+  await page.locator("#auth-senha").fill("Somente-teste-2026");
+  await page.locator("#auth-confirmar-senha").fill("Somente-teste-2026");
+  await expect(page.locator("#auth-senha")).toHaveValue("Somente-teste-2026");
+  await expect(page.locator("#auth-email")).toHaveValue("aluno@example.invalid");
+  await page.getByRole("button", { name:"Criar conta", exact:true }).click();
+  await expect(page.getByRole("alert")).toContainText("Leia e aceite");
+  const aceite = page.getByRole("checkbox",{name:/Li e concordo/});
+  await expect(aceite).toBeDisabled();
+  await page.getByRole("button",{name:"Ler os Termos de Uso"}).click();
+  await expect(page.getByRole("button",{name:/Role até o fim/})).toBeDisabled();
+  await page.getByRole("region",{name:"Texto dos termos"}).evaluate(el => el.scrollTop = el.scrollHeight);
+  await page.getByRole("button",{name:"Concluir leitura"}).click();
+  await expect(aceite).not.toBeChecked();
+  await aceite.check();
+  const envio = page.waitForRequest(r => r.url().includes("/auth/v1/signup"));
+  await page.getByRole("button", { name:"Criar conta", exact:true }).click();
+  expect((await envio).postDataJSON().data.termos_versao).toBe("2026-09-27");
+  await expect(page.getByText(/Confira seu e-mail para confirmar/)).toBeVisible();
+  await entrar(page);
+  await expect(page.getByRole("heading", { name:"Comece por aqui" })).toBeVisible();
+  expect(nuvem.ler()?.materias).toEqual([]);
+  await expect(page.locator(".economia-login-overlay")).toHaveCount(0);
+  await page.getByRole("button", { name:/Resgatar .* moedas de hoje/ }).click();
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await page.getByRole("button", { name:"Fechar primeiros passos" }).click();
+  await expect(page.locator(".header .header-brand, .header .header-brand-mark-shell")).toHaveCount(0);
+  await expect(page.locator(".sidebar-logo-oficial")).toHaveAttribute("src", "/assets/study-pro-wordmark-v7.png");
+  for (const width of [320, 360, 393, 430, 460, 600, 601, 700, 701, 768, 900, 901, 1060, 1181, 1300, 1366, 1501]) {
+    await page.setViewportSize({ width, height: 800 });
+    const botoes = await page.locator(".header button, .sidebar-mobile-toggle").evaluateAll(els => els.map(el => {
+      const { left, right, width, top, bottom } = el.getBoundingClientRect();
+      return { nome: el.classList[0], left, right, width, top, bottom };
+    }).filter(item => item.width > 0).sort((a,b) => a.left - b.left));
+    console.log(width, botoes.map(p=>p.nome+"="+Math.round(p.left)+"+"+Math.round(p.width)).join(" "));
+    for (const [i, botao] of botoes.entries()) {
+      expect.soft(botao.left, botao.nome+" em "+width).toBeGreaterThanOrEqual(-1);
+      expect.soft(botao.right, botao.nome+" em "+width).toBeLessThanOrEqual(width+1);
+      for (const outro of botoes.slice(i+1)) {
+        if (botao.top < outro.bottom && botao.bottom > outro.top)
+          expect.soft(botao.right, botao.nome+" e "+outro.nome+" em "+width).toBeLessThanOrEqual(outro.left+1);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 360, height: 640 });
+  await expect(nuvemBotao(page).locator(".cloud-status-curto")).toBeVisible();
+  await expect(nuvemBotao(page).locator(".cloud-status-curto")).toHaveText("Salvo");
+  await nuvemBotao(page).click();
+  await expect(page.locator(".cloud-status-painel")).toBeVisible();
+  await nuvemBotao(page).click();
+  await page.locator('.header button[aria-label="Notificações"]').click();
+  await expect(page.locator(".notificacoes-painel")).toBeVisible();
+  await page.locator(".notificacoes-painel").getByRole("button",{name:"Fechar",exact:true}).click();
+  await page.goto("/configuracoes");
+  await alterarConcurso(page, " ");
+  await expect(page.locator("#erro-concurso")).toBeVisible();
+  await expect(page.locator("#concurso")).toBeFocused();
+  await alterarConcurso(page, "PMPE");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-salvando/);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE");
+  await page.reload();
+  await expect(page.locator("#concurso")).toHaveValue("PMPE");
+  await expect(page.locator(".sp-abertura-capa")).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-offline/);
+  const antes = nuvem.total();
+  await alterarConcurso(page, "PMPE sem rede");
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Offline.*pendente/);
+  await expect(page.locator(".configuracoes-retorno")).toContainText("Sem internet");
+  expect(nuvem.total()).toBe(antes);
+  await context.setOffline(false);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE SEM REDE");
+  await page.reload();
+  await expect(page.locator("#concurso")).toHaveValue("PMPE SEM REDE");
+  expect(erros).toEqual([]);
+});
+
+test("dois aparelhos não substituem silenciosamente a edição um do outro", async ({browser, page,context})=>{
+  const nuvem = nuvemSimulada();
+  const segundo = await browser.newContext({baseURL:origemLocal,serviceWorkers:"block"});
+  try {
+    await nuvem.conectar(context,origemLocal);
+    await nuvem.conectar(segundo,origemLocal);
+    await entrar(page);
+    await page.goto("/configuracoes");
+    await expect(page.locator("#concurso")).toBeVisible();
+    const outro = await segundo.newPage();
+    await entrar(outro);
+    await outro.goto("/configuracoes");
+    await expect(outro.locator("#concurso")).toBeVisible();
+    await alterarConcurso(page,"PMPE 2027");
+    await expect.poll(()=>nuvem.ler()?.configuracoes.concurso).toBe("PMPE 2027");
+    const total = nuvem.total();
+    await alterarConcurso(outro,"Outra meta");
+    await expect(nuvemBotao(outro)).toHaveClass(/cloud-status-conflito/);
+    expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE 2027");
+    expect(nuvem.total()).toBe(total);
+    await expect(outro.locator("#concurso")).toHaveValue("OUTRA META");
+  } finally {
+    await segundo.close();
+  }
+});
+
+test("materiais exibe o nome completo e só conclui após confirmar a biblioteca", async ({page,context}, info) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/estudos");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(page.locator(".conteudos-aviso")).toHaveText("Informe o nome da matéria.");
+  await page.getByPlaceholder("Ex.: Direito Administrativo").fill("História de Pernambuco");
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await page.getByRole("button", { name:"Adicionar primeiro assunto" }).click();
+  await expect(page.getByPlaceholder("Ex.: Artigo 5º")).toBeFocused();
+  await page.getByPlaceholder("Ex.: Artigo 5º").fill("Guerra dos Mascates");
+  await page.getByRole("button", { name: "Adicionar assunto", exact: true }).click();
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("GUERRA DOS MASCATES");
+
+  const nome = "MAPA MENTAL";
+  const arquivo = "História_de_Pernambuco_Guerra_dos_Mascates_1710_1711_versao_completa_para_revisao.pdf";
+  const lista: unknown[] = [];
+  let envios = 0;
+  let cadastros = 0;
+  const confirmar = Promise.withResolvers<void>();
+  await page.route("https://estudo-local.invalid/storage/v1/object/materiais/**", async rota => {
+    envios++;
+    await rota.fulfill({ json:{ Id:"simulado", Key:"materiais/mascates.pdf" } });
+  });
+  await page.route("https://estudo-local.invalid/rest/v1/materiais**", async rota => {
+    const req = rota.request();
+    if (req.method() === "GET") return rota.fulfill({json:lista});
+    cadastros++;
+    const registro = req.postDataJSON();
+    if (registro.tipo === "link") return rota.fulfill({status:400,json:{code:"22000",message:"Falha de teste"}});
+    await confirmar.promise;
+    lista.push(registro);
+    return rota.fulfill({status:201,json:registro});
+  });
+  await page.getByRole("button", {name:"Ver perfil", exact:true}).click();
+  const perfil = page.getByRole("dialog", {name:"GUERRA DOS MASCATES"});
+  await expect(perfil).toBeVisible();
+  await perfil.getByRole("button", {name:"Adicionar material"}).click();
+  await expect(page.locator(".materiais-cadastro")).toBeVisible();
+  const preenchidos = page.locator(".materiais-cadastro select option:checked");
+  await expect(preenchidos.nth(0)).toHaveText("HISTÓRIA DE PERNAMBUCO");
+  await expect(preenchidos.nth(2)).toHaveText("GUERRA DOS MASCATES");
+  const botao = page.locator(".materiais-salvar");
+  const cadastro = page.locator(".materiais-cadastro");
+  const campo = cadastro.getByPlaceholder("Ex.: Resumo Governo de Nassau");
+  async function preencher() {
+    await campo.fill("Mapa mental");
+    const selecoes = cadastro.locator("select");
+    await expect(selecoes.nth(0)).toContainText("HISTÓRIA DE PERNAMBUCO");
+    await selecoes.nth(0).selectOption({label:"HISTÓRIA DE PERNAMBUCO"});
+    await selecoes.nth(1).selectOption({index:1});
+    await selecoes.nth(2).selectOption({index:1});
+  }
+  await preencher();
+  await page.locator("#material-arquivo").setInputFiles({
+    name:arquivo,mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.5\n%%EOF"),
+  });
+  const selecionado = page.locator("#material-selecionado");
+  await expect(selecionado).toContainText(arquivo);
+  const tamanhos = info.project.name === "desktop"
+    ? [[1051,590],[1280,600],[1366,768],[1920,1080],[1366,660]] : [[320,620],[393,780]];
+  for (const [width,height] of tamanhos) {
+    await page.setViewportSize({width,height});
+    if (width<=1050) await botao.scrollIntoViewIfNeeded();
+    await expect(botao).toBeInViewport({ratio:1});
+    const medidas = await botao.evaluate(b => {
+      const {left,top,width,height}=b.getBoundingClientRect();
+      return [b.scrollHeight-b.clientHeight, document.elementFromPoint(left+width/2,top+height-3)===b];
+    });
+    expect(medidas, "botão inteiro em "+width).toEqual([0,true]);
+    expect(await selecionado.evaluate(e=>e.scrollWidth<=e.clientWidth+1), "nome em "+width).toBe(true);
+  }
+  const modal = page.getByRole("dialog");
+  const barra = modal.getByRole("progressbar");
+  try {
+    await botao.click();
+    await expect(modal).toBeVisible();
+    await expect(modal).toHaveAccessibleName("Carregando");
+    await expect(modal.locator(".materiais-giro")).toBeVisible();
+    expect(await modal.evaluate(e=>getComputedStyle(e,"::backdrop").backdropFilter)).toContain("blur");
+    await expect(barra).toHaveAttribute("aria-valuenow","90");
+    await expect.poll(()=>cadastros).toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeVisible();
+    await expect(botao).toBeDisabled();
+    const ocultar = modal.getByRole("button", {name:"Ocultar e continuar o envio"});
+    await ocultar.click({timeout:6500});
+    await expect(modal).toHaveCount(0);
+    const mini = page.getByRole("button", {name:/Reabrir envio de mapa mental/i});
+    await expect(mini).toBeInViewport();
+    await expect(mini.locator("progress")).toHaveAttribute("value","90");
+    await mini.click();
+    await expect(barra).toHaveAttribute("aria-valuenow","90");
+    await ocultar.click();
+    await expect(mini).toBeVisible();
+    expect(envios).toBe(1);
+    expect(lista).toHaveLength(0);
+  } finally {
+    confirmar.resolve();
+  }
+  await expect(barra).toHaveAttribute("aria-valuenow","100");
+  await expect(page.locator(".materiais-envio-compacto")).toHaveCount(0);
+  await expect(modal).toHaveAccessibleName("Concluído");
+  await expect(modal).toHaveAccessibleDescription(/Seu arquivo foi carregado na nuvem/);
+  await expect(modal).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
+  await expect(modal).toHaveCSS("box-shadow","none");
+  await expect(modal.locator(".materiais-confirmado")).toBeVisible();
+  await expect(modal.getByText("100%",{exact:true})).toBeVisible();
+  await expect(modal.locator(".materiais-etapa, h2, p")).toHaveCount(0);
+  await expect(modal.getByRole("button",{name:"OK"})).toBeFocused();
+  await modal.getByRole("button", {name:"OK",exact:true}).click();
+  await expect(perfil).toBeVisible();
+  await expect(perfil.locator(".materiais-assunto-info strong")).toHaveText(nome);
+  await expect(perfil.locator(".materiais-assunto-info span")).toContainText(arquivo);
+  await perfil.getByRole("button",{name:"Fechar perfil do assunto"}).click();
+  await page.goto("/materiais");
+  await expect(campo).toHaveValue("");
+  await expect(page.locator(".material-card")).toHaveCount(1);
+  await cadastro.getByRole("button",{name:/Link/}).click();
+  await preencher();
+  await cadastro.getByPlaceholder("https://...").fill("https://example.invalid/material");
+  await botao.click();
+  await expect(cadastro.getByRole("alert")).toContainText("Falha de teste");
+  await expect(modal).toHaveCount(0);
+  await expect(campo).toHaveValue(nome);
+  await expect(botao).toBeEnabled();
+  await expect(page.locator(".material-card")).toHaveCount(1);
+  expect(cadastros).toBe(2);
+  await page.reload();
+  await expect(page.locator(".material-info strong")).toHaveText(nome);
+  await expect(page.locator(".material-info span")).toContainText(arquivo);
+  expect(await page.locator(".material-info span").evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+});
+
+
+test("conta nova sem aceite só abre a área de estudos depois da leitura e da confirmação", async ({page,context}) => {
+  const nuvem = nuvemSimulada(true);
+  await nuvem.conectar(context,origemLocal);
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact:true }).fill("aluno@example.invalid");
+  await page.locator("#auth-senha").fill("Somente-teste-2026");
+  await page.getByRole("button",{name:"Entrar",exact:true}).click();
+  const confirmar = page.getByRole("button",{name:"Entrar no Study Pro"});
+  await expect(confirmar).toBeDisabled();
+  await expect(nuvemBotao(page)).toHaveCount(0);
+  await page.getByRole("button",{name:"Ler os Termos de Uso"}).click();
+  await page.getByRole("region",{name:"Texto dos termos"}).evaluate(el => el.scrollTop = el.scrollHeight);
+  await page.getByRole("button",{name:"Concluir leitura"}).click();
+  await page.getByRole("checkbox",{name:/Li e concordo/}).check();
+  await confirmar.click();
+  await expect(nuvemBotao(page)).toBeVisible();
+  await page.goto("/configuracoes#config-planejamento");
+  const edital = page.locator("#fonte-edital");
+  const curso = page.locator("#fonte-curso");
+  await expect(edital).toBeChecked();
+  await edital.uncheck();
+  await page.locator(".configuracoes-salvar").click();
+  await expect(page.locator("#erro-fontes")).toBeVisible();
+  await curso.check();
+  await edital.check();
+  await page.locator(".configuracoes-salvar").click();
+  await expect.poll(() => nuvem.ler()?.configuracoes.fontesModulos).toEqual({curso:true,edital:true});
+  await page.reload();
+  await expect(edital).toBeChecked();
+  await expect(curso).toBeChecked();
+});
+
+test("a loja aplica o fundo no perfil e explica a conquista exclusiva",async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  // A conta de teste só existe dentro do simulador da suíte.
+  const estado = nuvem.ler()!;
+  estado.configuracoes.economia = {moedas:500,recompensasRecebidas:[]};
+  estado.syncRevision++;
+  await page.goto("/loja");
+  const aco = page.locator(".loja-preview-moldura.moldura-aco");
+  const tatica = page.locator(".loja-preview-moldura.moldura-tatica");
+  await expect(aco).toHaveCSS("border-top-left-radius","15px");
+  await expect(tatica).toHaveCSS("border-top-left-radius","4px");
+  await expect(aco).toHaveCSS("border-left-color","rgb(56, 154, 239)");
+  await expect(tatica).toHaveCSS("border-left-color","rgb(83, 220, 149)");
+  const recife = page.locator(".loja-card").filter({hasText:"Recife ao Entardecer"});
+  await recife.getByRole("button",{name:"Comprar",exact:true}).click();
+  await recife.getByRole("button",{name:"Equipar",exact:true}).click();
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.configuracoes.economia)).toContain('"fundoPerfilEquipado":"fundo-recife"');
+  await page.goto("/perfil");
+  const faixa = page.locator(".id-card-brand.fundo-perfil-recife");
+  await expect(faixa).toBeVisible();
+  await expect(faixa).toHaveCSS("background-image", /radial-gradient/);
+  await expect(page.locator(".id-account-code")).toHaveText(/^SP-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+  await expect(page.locator(".id-information")).not.toContainText("00000000-0000-4000");
+  await expect(page.locator(".id-information")).toContainText("25/09/2026");
+  await expect(page.locator(".id-patente")).toContainText("Soldado");
+  await page.locator("summary").filter({hasText:"Segurança da conta"}).click();
+  await expect(page.getByRole("button",{name:"Esqueci minha senha"})).toBeVisible();
+  await page.locator("summary").filter({hasText:"Dados pessoais e objetivo"}).click();
+  await page.locator('input[name="nome"]').fill("  ");
+  await page.locator(".id-save").click();
+  await expect(page.locator(".id-feedback")).toContainText("Preencha seu nome");
+  await page.getByRole("link",{name:"Adicionar matéria",exact:true}).click();
+  await expect(page.locator("#nova-materia")).toBeFocused();
+  await page.getByPlaceholder("Pesquisar matéria, módulo ou assunto").fill("pesquisa anterior");
+  await page.locator("#nova-materia").fill("Direito Municipal");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("Lei orgânica");
+  await page.locator(".sp-nova-materia select").selectOption("alta");
+  await page.getByRole("button", {name:"Adicionar",exact:true}).click();
+  const novoCartao = page.locator(".sp-cartao").filter({hasText:"LEI ORGÂNICA"});
+  await expect(novoCartao).toContainText("Prioridade alta");
+  await expect(novoCartao).toBeInViewport();
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("LEI ORGÂNICA");
+  await page.reload();
+  await page.getByRole("button", {name:"Expandir Assuntos",exact:true}).click();
+  await novoCartao.getByRole("button",{name:"Adicionar material"}).click();
+  await expect(page.locator(".materiais-cadastro select option:checked").nth(2)).toHaveText("LEI ORGÂNICA");
+  await page.locator("#material-arquivo").setInputFiles({name:"Resumo.pdf", mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.5\n%%EOF")});
+  await expect(page.getByPlaceholder("Ex.: Resumo Governo de Nassau")).toHaveValue("Resumo");
+  await page.goto("/conquistas");
+  await expect(page.getByRole("heading",{name:"Ritmo de Prova",exact:true})).toBeVisible();
+  await expect(page.getByText(/Fundo exclusivo · Eclipse/)).toBeVisible();
+});
+
+test("amostra separa aulas de acertos e permite explorar o perfil sem conta", async ({page}) => {
+  const chamadas: string[] = [];
+  page.on("request", req => { if (/\/(auth|rest|storage)\/v1/.test(req.url())) chamadas.push(req.method()); });
+  await page.goto("/amostra-conteudos");
+  const cartao = page.locator(".sp-cartao");
+  await expect(cartao).toContainText("3h 13min");
+  await expect(cartao).toContainText("49%");
+  await expect(cartao).toContainText("0 de 1 aula");
+  await expect(cartao.getByRole("progressbar")).toHaveAttribute("value","0");
+  await expect(cartao.getByRole("button",{name:/Excluir Teoria/})).toBeVisible();
+  expect(await cartao.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await cartao.getByRole("button",{name:"Ver perfil"}).click();
+  const painel = page.getByRole("dialog");
+  await expect(painel.locator(".pa-legenda dd")).toHaveText(["54","38","19"]);
+  expect(await painel.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await painel.getByRole("button",{name:"Adicionar material"}).click();
+  await painel.getByLabel("Nome do material").fill("Resumo");
+  await painel.getByRole("button",{name:"Adicionar à amostra"}).click();
+  await expect(painel.getByRole("alert")).toContainText("Selecione o arquivo");
+  const arquivo = "Resumo_de_Direitos_Humanos.pdf";
+  await painel.locator('input[type="file"]').setInputFiles({name:arquivo,mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.5\n%%EOF")});
+  await painel.getByRole("button",{name:"Adicionar à amostra"}).click();
+  await expect(painel.getByText("RESUMO",{exact:true})).toBeVisible();
+  await expect(painel.getByRole("link",{name:"Baixar"})).toHaveAttribute("download",arquivo);
+  await expect(painel.getByRole("link",{name:"Baixar"})).toHaveAttribute("href",/^blob:/);
+  await painel.getByRole("button",{name:"Adicionar material"}).click();
+  await painel.getByRole("button",{name:"Link",exact:true}).click();
+  await painel.getByLabel("Endereço do link").fill("https://example.invalid/revisao");
+  await painel.getByRole("button",{name:"Adicionar à amostra"}).click();
+  await expect(painel.getByRole("link",{name:"Abrir"})).toHaveAttribute("href","https://example.invalid/revisao");
+  await painel.getByRole("button",{name:"Fechar perfil do assunto"}).click();
+  await cartao.getByRole("checkbox").check();
+  await expect(cartao.getByRole("progressbar")).toHaveAttribute("value","1");
+  await expect(cartao).toContainText("49%");
+  await page.getByRole("button",{name:"Meu perfil"}).click();
+  await expect(page.locator(".id-patente")).toHaveText("Cabo");
+  await expect(page.locator(".id-stats")).toContainText("Questões feitas");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.getByRole("button",{name:"Adicionar matéria",exact:true}).click();
+  await page.locator("#nova-materia").fill("História");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("Mascates");
+  await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+  const historia = page.getByRole("region",{name:"HISTÓRIA",exact:true});
+  await expect(historia).toContainText("MASCATES");
+  await historia.getByRole("button",{name:"Adicionar material"}).click();
+  await expect(painel.getByLabel("Nome do material")).toBeVisible();
+  await expect(painel.getByRole("link",{name:"Baixar"})).toHaveCount(0);
+  await painel.getByRole("button",{name:"Fechar perfil do assunto"}).click();
+  await page.getByRole("region",{name:"Direitos Humanos",exact:true}).getByRole("button",{name:"Ver perfil"}).click();
+  await expect(painel.getByRole("link",{name:"Baixar"})).toHaveAttribute("download",arquivo);
+  await page.reload();
+  await expect(page.getByRole("region",{name:"Direitos Humanos",exact:true})).toBeVisible();
+  await expect(historia).toHaveCount(0);
+  expect(chamadas).toEqual([]);
+});
+
+test("Notas acompanha o tema de Conteúdos e preserva aulas, tarefas e links", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/estudos");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await page.locator("#nova-materia").fill("Direito Constitucional");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("Princípios fundamentais");
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  const notas = page.getByRole("button", { name: "Notas", exact: true });
+  await notas.click();
+  const editor = page.getByRole("dialog", { name: "Anotações e materiais" });
+  await expect(editor).toBeVisible();
+  await expect(editor).toHaveCSS("background-color", "rgb(21, 21, 21)");
+  await expect(editor.locator("header small")).toHaveCSS("color", "rgb(255, 194, 14)");
+  await expect(editor.locator(".conteudos-editor-bloco").first()).toHaveCSS("background-color", "rgb(17, 17, 17)");
+  const salvar = editor.getByRole("button", { name: "Salvar alterações" });
+  await expect(salvar).toHaveCSS("background-color", "rgb(192, 35, 59)");
+  await editor.getByLabel("Resumo").fill("Fundamentos da República");
+  await expect(editor.getByLabel("Resumo")).toHaveValue("FUNDAMENTOS DA REPÚBLICA");
+  await editor.getByLabel("Bizus e anotações").fill("Revisar o art. 1º em https://example.invalid/Alt?x=aB");
+  await editor.getByPlaceholder("Nome da aula ou parte").fill("Princípios fundamentais");
+  await editor.getByRole("button", { name: "Adicionar aula" }).click();
+  await editor.getByPlaceholder("Nome da tarefa").fill("Resolver 10 questões");
+  await editor.getByRole("button", { name: "Adicionar tarefa" }).click();
+  await editor.getByPlaceholder("Nome do material").fill("Apostila");
+  await editor.getByPlaceholder("Link do PDF, imagem, vídeo ou site").fill("https://example.invalid/estudo.pdf");
+  await expect(editor.getByPlaceholder("Link do PDF, imagem, vídeo ou site")).toHaveValue("https://example.invalid/estudo.pdf");
+  await editor.getByRole("button", { name: "Adicionar link" }).click();
+  expect(await editor.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await salvar.click();
+  await expect(editor).toHaveCount(0);
+  await expect.poll(() => JSON.stringify(nuvem.ler()?.materias)).toContain("RESOLVER 10 QUESTÕES");
+  await notas.click();
+  await expect(editor.getByLabel("Resumo")).toHaveValue("FUNDAMENTOS DA REPÚBLICA");
+  await expect(editor.getByLabel("Bizus e anotações")).toHaveValue("REVISAR O ART. 1º EM https://example.invalid/Alt?x=aB");
+  await expect(editor.locator(".conteudos-editor-item")).toHaveCount(2);
+  await expect(editor.getByRole("link", { name: "APOSTILA" })).toBeVisible();
+  await editor.getByRole("button", { name: "Fechar anotações" }).click();
+  await expect(editor).toHaveCount(0);
+});
+
+test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincronizar", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/estudos");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await page.locator("#nova-materia").fill("DIREITO CONSTITUCIONAL");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("NACIONALIDADE");
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Concluir DIREITO DE NACIONALIDADE" }).check();
+  await expect.poll(() => nuvem.ler()?.revisoes?.length).toBe(1);
+  const agenda = structuredClone(nuvem.ler()!.revisoes);
+  const { assuntoId } = agenda[0] as { assuntoId: string };
+  expect(assuntoId).toBeTruthy();
+  await page.goto("/registrar-questoes");
+  await page.locator("#materia").selectOption({ label: "DIREITO CONSTITUCIONAL" });
+  await page.locator("#modulo").selectOption({ index: 1 });
+  await page.locator("#assunto").selectOption({ label: "NACIONALIDADE" });
+  await page.locator("#certas").fill("8");
+  await page.locator("#erradas").fill("7");
+  await page.getByRole("button", { name: "Salvar registro" }).click();
+  await expect.poll(() => nuvem.ler()?.questoes).toEqual([
+    expect.objectContaining({ assuntoId, certas: 8, erradas: 7 }),
+  ]);
+  expect(nuvem.ler()?.revisoes).toEqual(agenda);
+  await page.reload();
+  await expect(page.locator(".historico-item").first()).toContainText("53%");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  expect(nuvem.ler()?.revisoes).toEqual(agenda);
+});

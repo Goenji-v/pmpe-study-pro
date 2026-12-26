@@ -1,3 +1,4 @@
+import { FUNDOS_PERFIL } from "../../services/fundosPerfil";
 import { useMemo, useState } from "react";
 
 import { useApp } from "../../context/AppContext";
@@ -299,6 +300,7 @@ export default function Conquistas() {
 
       <div className="conquistas-grid">
         {conquistasFiltradas.map((conquista) => {
+          const fundo = FUNDOS_PERFIL.find(item => item.conquistaId === conquista.id);
           const exibindoNoPerfil = idsEquipadas.includes(conquista.id);
           return (
             <article
@@ -319,6 +321,7 @@ export default function Conquistas() {
                 </div>
                 <h2>{conquista.titulo}</h2>
                 <p>{conquista.descricao}</p>
+                {fundo && <p>{fundo.icone} {conquista.desbloqueada ? "Fundo liberado" : "Fundo exclusivo"} · {fundo.nome}</p>}
                 <div className="conquista-barra">
                   <div style={{ width: `${conquista.progresso}%` }} />
                 </div>

@@ -297,11 +297,6 @@
   font-size: 11px;
 }
 
-.loja-preview-moldura.moldura-tatica {
-  border-color: #6f8da9;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
 .loja-preview-moldura.moldura-elite {
   border-color: #d9a52f;
   box-shadow: 0 0 12px rgba(217, 165, 47, 0.18), inset 0 0 0 1px rgba(255, 235, 160, 0.12);
@@ -534,3 +529,14 @@
     min-height: 300px;
   }
 }
+
+.loja-preview-moldura.moldura-prisma {
+  border:2px solid #ab88fa; border-inline-end-color:#54dfed;
+  box-shadow:0 0 16px #8c4cfa4a,inset -3px 0 12px #54dfed40;
+}
+.loja-preview-moldura.moldura-brasa {
+  border:2px solid #f04b58; border-bottom-color:#ff923b;
+  box-shadow:0 0 16px #ed374357,inset 0 -4px 14px #ff923b4d;
+}
+.loja-preview-icones.icones-jade { --preview-icon:#65f3c2; }
+.loja-preview-icones.icones-cobre { --preview-icon:#ffb67e; }

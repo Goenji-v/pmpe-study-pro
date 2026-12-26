@@ -1,15 +1,25 @@
+import { useAuth } from "../../context/AuthContext";
+import { consultarUploadR2 } from "../../services/storageR2Service";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { modulosCadastro } from "../../utils/modulosCadastro";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
+import { Paperclip } from "lucide-react";
 import "./CentroMateriais.css";
+import { ProgressoCadastro } from "./ProgressoCadastro";
+import type { ProgressoMaterial } from "../../services/progressoMaterial";
 
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
+import { materiasVisiveisNosEstudos } from "../../utils/destinoMissaoVisivel";
+import { selecionarCadastroMaterial } from "../../utils/cadastroMaterialVisivel";
 
 import {
   abrirMaterial,
@@ -25,7 +35,17 @@ import {
 type ModoCadastro = "arquivo" | "link";
 
 export default function CentroMateriais() {
-  const { materias } = useApp();
+  const { materias, configuracoes } = useApp();
+  const navigate = useNavigate();
+  const origem = useLocation().state?.origemAssunto;
+  const destinoConfirmado = useRef<{ materiaId: string; assuntoId: string } | undefined>(undefined);
+  const { usuario } = useAuth();
+  const consultaIniciada = useRef<string | undefined>(undefined);
+  function anteciparConsulta() {
+    if (modo !== "arquivo" || !usuario || consultaIniciada.current === usuario.id) return;
+    consultaIniciada.current = usuario.id;
+    void consultarUploadR2(usuario.id);
+  }
 
   const [materiais, setMateriais] =
     useState<MaterialEstudo[]>([]);
@@ -55,6 +75,10 @@ export default function CentroMateriais() {
   const [assunto, setAssunto] =
     useState("");
 
+  const [materiaId, setMateriaId] = useState("");
+  const [moduloId, setModuloId] = useState("");
+  const [assuntoId, setAssuntoId] = useState("");
+
   const [observacao, setObservacao] =
     useState("");
 
@@ -73,20 +97,29 @@ export default function CentroMateriais() {
   const [filtroModulo, setFiltroModulo] =
     useState("");
 
-  const [salvando, setSalvando] =
-    useState(false);
-
-  const [mensagem, setMensagem] =
-    useState("");
+  const [progresso, setProgresso] = useState<ProgressoMaterial | null>(null);
+  const enviando = useRef(false);
+  const campoNome = useRef<HTMLInputElement>(null);
+  const campoArquivo = useRef<HTMLInputElement>(null);
+  const avisoCadastro = useRef<HTMLDivElement>(null);
+  const [erroCadastro, setErroCadastro] = useState("");
 
   const [erro, setErro] =
     useState("");
 
   useEffect(() => {
+    if (erroCadastro) avisoCadastro.current?.scrollIntoView({ block: "nearest" });
+  }, [erroCadastro]);
+
+  useEffect(() => {
     const salvo = sessionStorage.getItem("pmpe:materiais:prefill");
     if (!salvo) return;
     try {
-      const prefill = JSON.parse(salvo) as { materia?: string; modulo?: string; assunto?: string };
+      const prefill = JSON.parse(salvo) as { materia?: string; modulo?: string; assunto?: string; materiaId?: string; moduloId?: string; assuntoId?: string };
+      campoNome.current?.focus();
+      setMateriaId(prefill.materiaId ?? "");
+      setModuloId(prefill.moduloId ?? "");
+      setAssuntoId(prefill.assuntoId ?? "");
       if (prefill.materia) { setMateria(prefill.materia); setFiltroMateria(prefill.materia); }
       if (prefill.modulo) { setModulo(prefill.modulo); setFiltroModulo(prefill.modulo); }
       if (prefill.assunto) { setAssunto(prefill.assunto); setPesquisa(prefill.assunto); }
@@ -95,32 +128,21 @@ export default function CentroMateriais() {
     }
   }, []);
 
-  const materiaAtual = useMemo(
-    () =>
-      materias.find(
-        (item) => chaveDaMateria(item.nome) === chaveDaMateria(materia)
-      ),
-    [materias, materia]
+  // A seleção de novos materiais usa a mesma fonte visível da tela Estudos.
+  // A biblioteca abaixo continua consultando todos os registros históricos.
+  const materiasCadastro = useMemo(
+    () => modulosCadastro(
+      configuracoes.fontesModulos ? materias : materiasVisiveisNosEstudos(materias, configuracoes),
+      configuracoes.fontesModulos
+    ),
+    [materias, configuracoes]
   );
 
-  const modulosDisponiveis = useMemo(
-    () =>
-      materiaAtual
-        ? listarModulosDaMateria(materiaAtual)
-        : [],
-    [materiaAtual]
-  );
-
-  const moduloAtual = useMemo(
-    () =>
-      modulosDisponiveis.find(
-        (item) => item.nome === modulo
-      ),
-    [modulosDisponiveis, modulo]
-  );
-
-  const assuntosDisponiveis =
-    moduloAtual?.assuntos ?? [];
+  const materiaAtual = selecionarCadastroMaterial(materiasCadastro, materiaId, materia, chaveDaMateria);
+  const modulosDisponiveis = materiaAtual?.modulos ?? [];
+  const moduloAtual = selecionarCadastroMaterial(modulosDisponiveis, moduloId, modulo);
+  const assuntosDisponiveis = moduloAtual?.assuntos ?? [];
+  const assuntoAtual = selecionarCadastroMaterial(assuntosDisponiveis, assuntoId, assunto);
 
   const materiaisFiltrados = useMemo(() => {
     const termo = normalizar(pesquisa);
@@ -229,7 +251,11 @@ export default function CentroMateriais() {
       setErro("");
 
       const lista = await listarMateriais();
-      setMateriais(lista);
+      // A listagem inicial pode chegar depois de um cadastro mais recente.
+      setMateriais(atuais => {
+        const ids = new Set(atuais.map(item => item.id));
+        return [...atuais, ...lista.filter(item => !ids.has(item.id))];
+      });
     } catch (erroCarregamento) {
       setErro(obterMensagemErro(erroCarregamento));
     } finally {
@@ -252,96 +278,100 @@ export default function CentroMateriais() {
   }
 
   function alterarMateria(valor: string) {
-    setMateria(valor);
-    setModulo("");
+    setMateriaId(valor);
+    setMateria(materiasCadastro.find(item => item.id === valor)?.nome ?? "");
+    const opcoes = materiasCadastro.find(item => item.id === valor)?.modulos;
+    const unico = opcoes?.length === 1 ? opcoes[0] : undefined;
+    setModulo(unico?.nome ?? "");
+    setModuloId(unico?.id ?? "");
     setAssunto("");
+    setAssuntoId("");
   }
 
   function alterarModulo(valor: string) {
-    setModulo(valor);
+    setModuloId(valor);
+    setModulo(modulosDisponiveis.find(item => item.id === valor)?.nome ?? "");
     setAssunto("");
+    setAssuntoId("");
   }
 
   async function adicionarMaterial() {
+    if (enviando.current) return;
     setErro("");
-    setMensagem("");
+    setErroCadastro("");
 
     if (!nome.trim()) {
-      setErro("Informe o nome do material.");
+      setErroCadastro("Informe o nome do material.");
       return;
     }
 
     if (!materia.trim()) {
-      setErro("Selecione uma matéria.");
+      setErroCadastro("Selecione uma matéria.");
       return;
     }
 
-    if (!modulo.trim()) {
-      setErro("Selecione um módulo.");
+    if (!materiaAtual) {
+      setErroCadastro("Selecione novamente a matéria na fonte de estudo ativa.");
+      return;
+    }
+
+    if (!modulo.trim() || !moduloAtual) {
+      setErroCadastro(modulosDisponiveis.length ? "Selecione um módulo." : "Sem módulos nessa fonte. Confira as opções em Configurações → Planejamento.");
       return;
     }
 
     if (!assunto.trim()) {
-      setErro("Selecione ou informe um assunto.");
+      setErroCadastro("Selecione ou informe um assunto.");
+      return;
+    }
+
+    if ((assuntoId && !assuntoAtual) || (!assuntoAtual && assuntosDisponiveis.filter(item => item.nome === assunto).length > 1)) {
+      setErroCadastro("Selecione o assunto correto da lista antes de salvar.");
       return;
     }
 
     if (modo === "arquivo" && !arquivo) {
-      setErro("Selecione um arquivo.");
+      setErroCadastro("Selecione um arquivo.");
       return;
     }
 
     if (modo === "link" && !url.trim()) {
-      setErro("Informe o endereço do link.");
+      setErroCadastro("Informe o endereço do link.");
       return;
     }
 
+    enviando.current = true;
+    setProgresso({ percentual: 0, etapa: "Verificando acesso…" });
     try {
-      setSalvando(true);
+      const dados = {
+        nome,
+        materia: materiaAtual.nome,
+        materiaId: materiaAtual.id,
+        modulo: moduloAtual.nome,
+        moduloId: moduloAtual.id,
+        assunto: assuntoAtual?.nome ?? assunto,
+        assuntoId: assuntoAtual?.id,
+        observacao,
+      };
+      const novoMaterial = modo === "arquivo"
+        ? await salvarArquivoMaterial({ ...dados, arquivo: arquivo! }, setProgresso)
+        : await salvarLinkMaterial({ ...dados, url, categoriaLink }, setProgresso);
 
-      const novoMaterial =
-        modo === "arquivo"
-          ? await salvarArquivoMaterial({
-              nome,
-              materia,
-              materiaId: materiaAtual?.id,
-              modulo,
-              moduloId: moduloAtual?.id,
-              assunto,
-              assuntoId:
-                moduloAtual?.assuntos.find(
-                  (item) => item.nome === assunto
-                )?.id,
-              observacao,
-              arquivo: arquivo as File,
-            })
-          : await salvarLinkMaterial({
-              nome,
-              materia,
-              materiaId: materiaAtual?.id,
-              modulo,
-              moduloId: moduloAtual?.id,
-              assunto,
-              assuntoId:
-                moduloAtual?.assuntos.find(
-                  (item) => item.nome === assunto
-                )?.id,
-              observacao,
-              url,
-              categoriaLink,
-            });
-
-      setMateriais((anteriores) => [
-        novoMaterial,
-        ...anteriores,
+      if (origem && origem.materiaId === dados.materiaId && origem.moduloId === dados.moduloId &&
+          dados.assuntoId && origem.assuntoId === dados.assuntoId) {
+        destinoConfirmado.current = { materiaId: dados.materiaId, assuntoId: dados.assuntoId };
+      }
+      setMateriais(anteriores => [
+        novoMaterial, ...anteriores.filter(item => item.id !== novoMaterial.id),
       ]);
-
-      limparFormulario();
-      setMensagem("Material salvo com sucesso.");
+      setProgresso({
+        percentual: 100,
+        etapa: modo === "arquivo" ? "Seu arquivo foi carregado na nuvem." : "Seu link foi salvo na nuvem.",
+      });
     } catch (erroSalvamento) {
-      setErro(obterMensagemErro(erroSalvamento));
-    } finally {
-      setSalvando(false);
+      setErroCadastro(obterMensagemErro(erroSalvamento));
+      enviando.current = false;
+      setProgresso(null);
     }
   }
 
@@ -389,19 +419,16 @@ export default function CentroMateriais() {
     setNome("");
     setCategoriaLink("personalizado");
     setMateria("");
+    setMateriaId("");
     setModulo("");
+    setModuloId("");
     setAssunto("");
+    setAssuntoId("");
     setObservacao("");
     setUrl("");
     setArquivo(null);
 
-    const input = document.getElementById(
-      "material-arquivo"
-    ) as HTMLInputElement | null;
-
-    if (input) {
-      input.value = "";
-    }
+    if (campoArquivo.current) campoArquivo.current.value = "";
   }
 
   function selecionarCategoriaLink(
@@ -451,14 +478,20 @@ export default function CentroMateriais() {
         </div>
       )}
 
-      {mensagem && (
-        <div className="materiais-mensagem materiais-sucesso">
-          {mensagem}
-        </div>
-      )}
+      {progresso && <ProgressoCadastro progresso={progresso} nome={nome.trim()} aoConfirmar={() => {
+        if (destinoConfirmado.current) {
+          navigate("/estudos", { replace: true, state: { materialAdicionado: destinoConfirmado.current } });
+          return;
+        }
+        limparFormulario();
+        enviando.current = false;
+        setProgresso(null);
+      }} />}
 
       <div className="materiais-grid">
-        <div className="materiais-cadastro">
+        <fieldset className="materiais-cadastro" disabled={!!progresso} aria-label="Adicionar material" onFocusCapture={anteciparConsulta} onChange={() => {
+          setErroCadastro("");
+        }}>
           <h2>Adicionar material</h2>
 
           <div className="materiais-modos">
@@ -546,7 +579,8 @@ export default function CentroMateriais() {
                           evento.target.value
                         )
                       }
-                      placeholder="Ex.: Resumo Governo de Nassau"
+                      ref={campoNome}
+                  placeholder="Ex.: Resumo Governo de Nassau"
                     />
                   ) : (
                     <small>
@@ -562,14 +596,18 @@ export default function CentroMateriais() {
                   onChange={(evento) =>
                     setNome(evento.target.value)
                   }
+                  ref={campoNome}
                   placeholder="Ex.: Resumo Governo de Nassau"
                 />
               )}
             </Campo>
 
+            {assuntoId && !assuntoAtual && <p role="alert">
+              Este assunto não está disponível na fonte atual. Confira a matéria e o módulo antes de salvar.
+            </p>}
             <Campo label="Matéria">
               <select
-                value={materia}
+                value={materiaAtual?.id ?? ""}
                 onChange={(evento) =>
                   alterarMateria(evento.target.value)
                 }
@@ -578,10 +616,10 @@ export default function CentroMateriais() {
                   Selecione a matéria
                 </option>
 
-                {materias.map((item) => (
+                {materiasCadastro.map((item) => (
                   <option
                     key={item.id}
-                    value={item.nome}
+                    value={item.id}
                   >
                     {item.nome}
                   </option>
@@ -591,7 +629,7 @@ export default function CentroMateriais() {
 
             <Campo label="Módulo">
               <select
-                value={modulo}
+                value={moduloAtual?.id ?? ""}
                 onChange={(evento) =>
                   alterarModulo(evento.target.value)
                 }
@@ -606,26 +644,25 @@ export default function CentroMateriais() {
                 {modulosDisponiveis.map((item) => (
                   <option
                     key={item.id}
-                    value={item.nome}
+                    value={item.id}
                   >
                     {item.nome}
                   </option>
                 ))}
               </select>
+              {materiaAtual && !modulosDisponiveis.length && <small role="status">
+                Sem módulos para essa fonte. <Link to="/configuracoes#config-planejamento">Escolher fontes</Link>
+              </small>}
             </Campo>
 
             <Campo label="Assunto">
               <select
-                value={
-                  assuntosDisponiveis.some(
-                    (item) => item.nome === assunto
-                  )
-                    ? assunto
-                    : ""
-                }
-                onChange={(evento) =>
-                  setAssunto(evento.target.value)
-                }
+                value={assuntoAtual?.id ?? ""}
+                onChange={(evento) => {
+                  const id = evento.target.value;
+                  setAssuntoId(id);
+                  setAssunto(assuntosDisponiveis.find(item => item.id === id)?.nome ?? "");
+                }}
                 disabled={!modulo}
               >
                 <option value="">
@@ -637,7 +674,7 @@ export default function CentroMateriais() {
                 {assuntosDisponiveis.map((item) => (
                   <option
                     key={item.id}
-                    value={item.nome}
+                    value={item.id}
                   >
                     {item.nome}
                   </option>
@@ -646,37 +683,44 @@ export default function CentroMateriais() {
 
               <input
                 value={assunto}
-                onChange={(evento) =>
-                  setAssunto(evento.target.value)
-                }
+                onChange={(evento) => {
+                  setAssuntoId("");
+                  setAssunto(evento.target.value);
+                }}
                 placeholder="Ou digite um assunto"
               />
             </Campo>
 
             {modo === "arquivo" ? (
               <Campo label="Arquivo">
-                <input
-                  id="material-arquivo"
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp"
-                  onChange={(evento) =>
-                    setArquivo(
-                      evento.target.files?.[0] ?? null
-                    )
-                  }
-                />
-
+                <label className="materiais-escolher">
+                  <Paperclip size={16} aria-hidden="true" />
+                  {arquivo ? "Trocar arquivo" : "Escolher arquivo"}
+                  <input
+                    ref={campoArquivo}
+                    id="material-arquivo"
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp"
+                    aria-describedby={arquivo ? "material-selecionado" : undefined}
+                    onChange={(evento) => {
+                      const escolhido = evento.target.files?.[0] ?? null;
+                      if (escolhido && (!nome.trim() || nome === arquivo?.name.replace(/\.[^.]+$/, ""))) {
+                        setNome(escolhido.name.replace(/\.[^.]+$/, "") || escolhido.name);
+                      }
+                      setArquivo(escolhido);
+                    }}
+                  />
+                </label>
                 {arquivo && (
-                  <small>
-                    {arquivo.name} —{" "}
-                    {formatarTamanho(arquivo.size)}
+                  <small id="material-selecionado">
+                    {arquivo.name} — {formatarTamanho(arquivo.size)}
                   </small>
                 )}
               </Campo>
             ) : (
               <Campo label="Endereço do link">
                 <input
-                  value={url}
+                  inputMode="url" value={url}
                   onChange={(evento) =>
                     setUrl(evento.target.value)
                   }
@@ -696,17 +740,26 @@ export default function CentroMateriais() {
             </Campo>
           </div>
 
-          <button
-            type="button"
-            className="materiais-salvar"
-            onClick={adicionarMaterial}
-            disabled={salvando}
-          >
-            {salvando
-              ? "Salvando..."
-              : "+ Adicionar material"}
-          </button>
-        </div>
+          {erroCadastro && (
+            <div
+              ref={avisoCadastro}
+              className="materiais-mensagem materiais-erro"
+              role="alert"
+            >
+              {erroCadastro}
+            </div>
+          )}
+          <div className="materiais-rodape">
+            <button
+              type="button"
+              className="materiais-salvar"
+              onClick={adicionarMaterial}
+              disabled={!!progresso}
+            >
+              {progresso ? `Carregando · ${progresso.percentual}%` : "+ Adicionar material"}
+            </button>
+          </div>
+        </fieldset>
 
         <div className="materiais-biblioteca">
           <div className="materiais-filtros">
@@ -823,7 +876,7 @@ export default function CentroMateriais() {
                                     <div className="material-info">
                                       <strong>{material.nome}</strong>
 
-                                      <span>
+                                      <span className={material.tipo === "link" ? "material-url" : undefined}>
                                         {material.tipo === "arquivo"
                                           ? `${material.nomeArquivo ?? "Arquivo"} • ${formatarTamanho(material.tamanhoBytes ?? 0)}`
                                           : material.url}
@@ -947,6 +1000,9 @@ function formatarData(valor: string) {
 }
 
 function obterMensagemErro(erro: unknown) {
+  if (erro instanceof Error && (erro.name === "TimeoutError" || erro.message === "Failed to fetch")) {
+    return "Sem confirmação do servidor. Verifique a conexão e a biblioteca antes de repetir.";
+  }
   return erro instanceof Error
     ? erro.message
     : "Ocorreu um erro inesperado.";

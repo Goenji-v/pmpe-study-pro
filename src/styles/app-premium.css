@@ -410,10 +410,6 @@
   background: rgba(71, 85, 105, .34);
 }
 
-.page-interna .materiais-cadastro {
-  top: 82px;
-}
-
 /* Revisões */
 .page-interna .revisao-resumo-card {
   background: linear-gradient(145deg, rgba(18, 31, 50, .94), rgba(12, 23, 39, .96));
@@ -659,10 +655,6 @@
 
   .page-interna .inteligencia-container {
     padding: 0;
-  }
-
-  .page-interna .materiais-cadastro {
-    position: static;
   }
 }
 

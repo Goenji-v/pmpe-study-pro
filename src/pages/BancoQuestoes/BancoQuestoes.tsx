@@ -3,7 +3,7 @@ import { useEstadoNavegacao } from "../../hooks/useEstadoNavegacao";
 import { armazenamentoLocalDaConta as localStorage } from "../../services/armazenamentoConta";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { definirTipoSessaoQuestoesIAAtiva } from "../../services/cadernosSimuladosIAService";
+import { definirTipoSessaoQuestoesIAAtiva, limparCadernoSimuladoIAAtivo } from "../../services/cadernosSimuladosIAService";
 
 import "./BancoQuestoes.css";
 import "./BancoQuestoesBiblioteca.css";
@@ -479,6 +479,7 @@ export default function BancoQuestoes() {
     const questoesIA = sorteadas.map(converterParaQuestaoIA);
 
     localStorage.setItem(CHAVE_QUESTOES_IA, JSON.stringify(questoesIA));
+    limparCadernoSimuladoIAAtivo();
     definirTipoSessaoQuestoesIAAtiva("questoes");
     navigate("/resolver-simulado-ia/prova");
   }

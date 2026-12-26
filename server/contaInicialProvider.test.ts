@@ -13,28 +13,44 @@ test("Provider real cria vazio, troca conta sem herdar estado e descarta fila an
   // hooks React e fila offline são exatamente os usados pelo aplicativo.
   const nuvem = new Map<string, any>();
   const ambiente: any = { usuario: { id: "conta-a", user_metadata: { nome: "Ana" } } };
+  let perderRespostaAposCommit = false;
+  let chamadasCas = 0;
+  let antesDeResponder: (() => Promise<void>) | undefined;
+  let antesDeLer: (() => Promise<void>) | undefined;
   const supabase = {
-    rpc(nome: string, parametros: any) {
-      assert.equal(nome,"salvar_estado_app_cas");
-      const uid=ambiente.usuario.id;
-      const revisao=nuvem.get(uid)?.syncRevision ?? 0;
-      if (revisao !== parametros.p_expected_revision) return Promise.resolve({data:[{ok:false,revisao_atual:revisao}],error:null});
-      nuvem.set(uid,structuredClone(parametros.p_estado));
-      return Promise.resolve({data:[{ok:true,revisao_atual:revisao+1}],error:null});
+    async rpc(nome: string, args: { p_expected_revision: number; p_estado: any }) {
+      assert.equal(nome, "salvar_estado_app_cas");
+      chamadasCas++;
+      const uid = ambiente.usuario.id;
+      const revisaoAtual = nuvem.get(uid)?.syncRevision ?? 0;
+      if (revisaoAtual !== args.p_expected_revision) return { data: { ok: false, revisao_atual: revisaoAtual }, error: null };
+      const revisaoNova = revisaoAtual + 1;
+      nuvem.set(uid, structuredClone({ ...args.p_estado, syncRevision: revisaoNova }));
+      await antesDeResponder?.();
+      if (perderRespostaAposCommit) {
+        perderRespostaAposCommit = false;
+        return { data: null, error: { message: "resposta perdida após commit" } };
+      }
+      return { data: { ok: true, revisao_atual: revisaoNova }, error: null };
     },
     from(tabela: string) {
       let uid = "";
       const query: any = {
         select() { return query; }, eq(_campo: string, valor: string) { uid = valor; return query; },
-        order() { return query; }, in() { return query; }, limit() { return Promise.resolve({ data: [], error: null }); },
-        maybeSingle() { return Promise.resolve({ data: nuvem.has(uid) ? { user_id: uid, dados: { appState: structuredClone(nuvem.get(uid)) } } : null, error: null }); },
-        upsert(linha: any) { if(tabela === "configuracoes") nuvem.set(linha.user_id, structuredClone(linha.dados.appState)); else assert.equal(tabela,"backups"); return Promise.resolve({ error: null }); },
+        in() { return query; }, order() { return query; }, limit() { return Promise.resolve({ data: [], error: null }); },
+        abortSignal() { return query; },
+        async maybeSingle() {
+          const data = nuvem.has(uid) ? { user_id: uid, dados: { appState: structuredClone(nuvem.get(uid)) } } : null;
+          await antesDeLer?.();
+          return { data, error: null };
+        },
+        upsert() { assert.equal(tabela, "backups", "O cliente não deve fazer upsert de configuracoes"); return Promise.resolve({ error: null }); },
       };
       return query;
     },
   };
   const resultado = await build({
-    stdin: { contents: 'export * from "./src/context/AppContext"; export * from "./src/services/seguranca/protecaoSincronizacaoService";', resolveDir: process.cwd(), loader: "ts" },
+    stdin: { contents: 'export * from "./src/context/AppContext"; export * from "./src/services/seguranca/protecaoSincronizacaoService"; export * from "./src/services/sincronizacaoService";', resolveDir: process.cwd(), loader: "ts" },
     bundle: true, write: false, platform: "node", format: "cjs", packages: "external", jsx: "automatic",
     define: { "import.meta.env": "{}" },
     plugins: [{ name: "fronteira-teste", setup(builder) {
@@ -67,6 +83,65 @@ test("Provider real cria vazio, troca conta sem herdar estado e descarta fila an
     assert.equal(document.querySelector("output")?.textContent, "Ana:0");
     assert.equal(nuvem.get("conta-a").materias.length, 0);
     assert.equal(nuvem.get("conta-a").configuracoes.planoPadraoAtivo, false);
+    // Um retorno atrasado não pode confirmar ou apagar a edição seguinte.
+    const inicio = Promise.withResolvers<void>();
+    const resposta = Promise.withResolvers<void>();
+    antesDeResponder = () => { inicio.resolve(); return resposta.promise; };
+    const editar = async (meta: number) => {
+      await act(async () => {
+        atual.setConfiguracoes({ ...atual.configuracoes, metaQuestoesDiaria: meta });
+      });
+    };
+    const pendente = () => app.obterEstadoPendenteSincronizacao("conta-a");
+    await editar(40);
+    let entrega!: Promise<void>;
+    await act(async () => { entrega = atual.sincronizarAgora(); await inicio.promise; });
+    await editar(50);
+    await act(async () => { resposta.resolve(); await entrega; });
+    antesDeResponder = undefined;
+    assert.equal(atual.statusNuvem, "salvando");
+    assert.equal(atual.alteracoesPendentes, 1);
+    assert.equal(pendente().estado.configuracoes.metaQuestoesDiaria, 50);
+    assert.equal(pendente().baseRevision, nuvem.get("conta-a").syncRevision);
+    await act(async () => { await atual.sincronizarAgora(); });
+    assert.equal(atual.statusNuvem, "sincronizado");
+    assert.equal(pendente(), null);
+    assert.equal(nuvem.get("conta-a").configuracoes.metaQuestoesDiaria, 50);
+
+    // Uma consulta de retomada não substitui o que foi digitado durante o GET.
+    const leitura = Promise.withResolvers<void>();
+    const liberar = Promise.withResolvers<void>();
+    antesDeLer = () => { leitura.resolve(); return liberar.promise; };
+    await act(async () => { entrega = atual.sincronizarAgora(); await leitura.promise; });
+    await editar(60);
+    await act(async () => { liberar.resolve(); await entrega; });
+    antesDeLer = undefined;
+    assert.equal(atual.configuracoes.metaQuestoesDiaria, 60);
+    assert.equal(pendente().estado.configuracoes.metaQuestoesDiaria, 60);
+    // Desfazer antes do temporizador deve atualizar também a fila.
+    await editar(50);
+    assert.equal(pendente().estado.configuracoes.metaQuestoesDiaria, 50);
+    await act(async () => { await atual.sincronizarAgora(); });
+    assert.equal(atual.alteracoesPendentes, 0);
+    assert.equal(pendente(), null);
+    // A fronteira de rede simula um commit que ocorreu antes da resposta perdida.
+    // Exercita o serviço real, não apenas a implementação da RPC simulada.
+    const antes = structuredClone(nuvem.get("conta-a"));
+    const chamadasAntes = chamadasCas;
+    const candidato = { ...antes, missoesConcluidas: ["confirmado-sem-resposta"] };
+    perderRespostaAposCommit = true;
+    await assert.rejects(
+      app.salvarEstadoEstruturalComSeguranca("conta-a", antes, candidato),
+      /A nuvem não foi revertida automaticamente/
+    );
+    assert.equal(chamadasCas, chamadasAntes + 1);
+    assert.equal(nuvem.get("conta-a").syncRevision, antes.syncRevision + 1);
+    assert.deepEqual(nuvem.get("conta-a").missoesConcluidas, ["confirmado-sem-resposta"]);
+    await assert.rejects(
+      app.salvarEstadoEstruturalComSeguranca("conta-a", antes, antes),
+      /Conflito de sincronização/
+    );
+    assert.deepEqual(nuvem.get("conta-a").missoesConcluidas, ["confirmado-sem-resposta"]);
     const anterior = structuredClone(nuvem.get("conta-a"));
     anterior.materias = [{ id: "minha", nome: "Minha matéria", cor: "#123456", modulos: [{ id: "meu", nome: "Meu módulo", assuntos: [] }] }];
     nuvem.set("conta-a", anterior);

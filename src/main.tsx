@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import App from "./App";
+import { ativarMaiusculas } from "./utils/maiusculas";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { capturarErroFrontend } from "./lib/sentry";
 import {
@@ -145,6 +146,8 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
       });
   });
 }
+
+ativarMaiusculas();
 
 ReactDOM.createRoot(
   document.getElementById("root")!

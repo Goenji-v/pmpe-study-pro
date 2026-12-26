@@ -1,0 +1,49 @@
+.amostra-sp {
+  --study-text:#f7f7f7; --study-text-soft:#dedede; --study-accent:#ffc20e;
+  --study-surface:#171717; --study-surface-soft:#101010; --study-border:#393939; --study-muted:#bdbdbd;
+  color-scheme:dark; min-height:100dvh; background:#0b0b0b;
+  color:var(--study-text); padding:clamp(14px,4vw,44px) 14px;
+}
+.amostra-conteudo {margin:auto;max-width:990px}
+.amostra-marca,.amostra-sp nav,.amostra-acao,.amostra-arquivo {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.amostra-marca {font:600 14px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#cecece;margin-bottom:24px}
+.amostra-marca img {width:60px;height:40px;object-fit:contain}
+.amostra-sp nav {border-bottom:1px solid #383838;margin-bottom:24px}
+.amostra-sp nav button,.amostra-acao button {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  border:0;border-bottom:3px solid transparent;background:none;padding:12px 10px;
+  color:#dedede;font:600 17px Barlow,sans-serif;min-height:44px;
+}
+.amostra-sp nav button[aria-pressed=true] {color:#ffc20e;border-color:#ffc20e}
+.amostra-sp nav svg,.amostra-acao svg {width:20px}
+.amostra-sp h1 {font:700 clamp(30px,4vw,39px)/1.1 "Saira Condensed",sans-serif;margin:0 0 18px}
+.amostra-acao {margin-top:16px;padding:16px;background:#232323;border-radius:10px}
+.amostra-acao button {background:#9e1e31;color:white;border-radius:9px;border:none}
+.amostra-acao label {display:grid;gap:8px;flex:1 1 100%;min-width:0}
+.amostra-acao :is(textarea,input) {width:100%;padding:12px;border:1px solid #595959;border-radius:8px;background:#111;color:#fff;font:inherit}
+.amostra-aviso {margin:16px 0 20px;font-size:15px;color:var(--study-muted)}
+.amostra-arquivo {overflow-wrap:anywhere}
+@media(max-width:380px){.amostra-sp nav {gap:4px}.amostra-sp nav button {font-size:16px;padding:12px 6px}}
+.amostra-titulo,.amostra-anexo {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;
+}
+.amostra-titulo h1 {margin:0}
+.amostra-conteudo .amostra-titulo h2 {font:700 32px/1.2 "Saira Condensed",sans-serif;overflow-wrap:anywhere}
+.amostra-conteudo .sp-nova-materia {padding:20px;border:1px solid var(--study-border);border-radius:14px;background:var(--study-surface);margin-bottom:24px}
+.amostra-disciplina {margin-bottom:24px}
+.amostra-acao .amostra-tipo {display:flex;gap:10px;flex-basis:100%}
+.amostra-acao button[type=button] {background:#111;border:1px solid #555}
+.amostra-tipo button[aria-pressed=true] {color:#ffc20e;border-color:#ffc20e}
+.amostra-acao .amostra-escolher,.amostra-anexo a {
+  position:relative;display:inline-flex;flex:0 0 auto;align-items:center;gap:8px;overflow:hidden;
+  min-height:44px;padding:12px;border:1px solid #5d5d5d;border-radius:9px;cursor:pointer;color:#fff;text-decoration:none;
+}
+.amostra-acao .amostra-escolher input {position:absolute;inset:0;opacity:0;cursor:pointer}
+.amostra-acao .amostra-escolher:focus-within {outline:2px solid #ffc20e}
+.amostra-form-anexo>span {flex:1 1 150px}
+.amostra-form-anexo span,.amostra-anexo>div {min-width:0;overflow-wrap:anywhere}
+.amostra-form-anexo [role=alert] {flex-basis:100%;color:#ffafaf}
+.amostra-anexo {padding:12px 14px;border-radius:12px;background:#222;margin:0}
+.amostra-anexo>div {flex:1 1 190px}
+.amostra-anexo a {background:#141414}
+.amostra-form-anexo+p {color:#7edda2}

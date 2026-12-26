@@ -1,0 +1,45 @@
+.sp-assunto, dialog.perfil-assunto {
+  --painel:var(--study-surface,#171717);
+  --bloco:var(--study-surface-soft,#101010);
+  --linha:var(--study-border,#393939);
+  --texto:var(--study-text,#f7f7f7);
+  --apoio:var(--study-text-soft,#d2d2d2);
+  --ouro:var(--study-accent,#ffcb45);
+  --vermelho:#ff9599;
+  --verde:#67dfa5;
+  container-type:inline-size;
+  min-width:0;
+  color:var(--texto);
+  font:400 16px/1.4 Barlow, sans-serif;
+  overflow-wrap:anywhere;
+}
+html[data-study-base-theme="claro"][data-study-theme="padrao"] :is(.sp-assunto, dialog.perfil-assunto) {
+  --vermelho:#af1732; --verde:#087146; --ouro:#895500;
+}
+.sp-assunto .sp-resumo, dialog.perfil-assunto .sp-resumo {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px;
+  margin:0; background:var(--bloco); padding:16px; border-radius:12px;
+}
+.sp-resumo dt {display:flex;align-items:center;gap:7px;font:600 15px/1.3 Barlow,sans-serif;color:var(--apoio)}
+.sp-resumo dt svg {width:18px;height:18px;flex-shrink:0;color:var(--ouro)}
+.sp-resumo dd {font:700 26px/1.2 "Saira Condensed",sans-serif; font-variant-numeric:tabular-nums;margin:5px 0 0 25px;color:var(--texto)}
+.sp-resumo>div+div {border-left:1px solid var(--linha);padding-left:18px}
+:is(.sp-assunto,dialog.perfil-assunto) button.sp-acao {
+  display:inline-flex; justify-content:center; align-items:center; gap:8px;
+  background:var(--painel); color:var(--texto); border:1px solid var(--linha);
+  box-shadow:none; border-radius:10px; padding:10px 15px; min-height:44px;
+  font:600 16px/1.25 Barlow,sans-serif; cursor:pointer; white-space:normal;
+}
+:is(.sp-assunto,dialog.perfil-assunto) .sp-acao svg {width:19px;height:19px;flex-shrink:0}
+:is(.sp-assunto,dialog.perfil-assunto) button.sp-acao.sp-principal {color:#fff; background:#c0233b; border-color:#db4054}
+:is(.sp-assunto,dialog.perfil-assunto) button.sp-acao:hover {border-color:var(--ouro);filter:brightness(1.12)}
+:is(.sp-assunto,dialog.perfil-assunto) :is(button,a,input):focus-visible {outline:2px solid var(--ouro);outline-offset:3px}
+@container (max-width:735px) {
+  .sp-assunto .sp-resumo, dialog.perfil-assunto .sp-resumo {grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:16px 8px}
+  .sp-resumo>div+div {padding-left:0;border:0}
+}
+@container (max-width:355px) {
+  .sp-resumo dt {font-size:14px;gap:4px}
+  .sp-resumo dt svg {display:none}
+  .sp-resumo dd {margin-left:0;font-size:23px}
+}

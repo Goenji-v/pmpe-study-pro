@@ -559,7 +559,7 @@ export default function Cursos() {
             <div className="cursos-upload-card">
               <h2>2. Colar grade/cronograma</h2>
               <p>Útil quando o curso fornece a lista em PDF ou quando copiar e colar é mais simples.</p>
-              <textarea value={textoColado} onChange={(e) => setTextoColado(e.target.value)} placeholder={'Português\nMódulo 01 - Fonologia\nAula 01 - Fonema e letra\nAula 02 - Dígrafos\n\nRLM\nMódulo 01 - Proposições...'} />
+              <textarea data-manter-caixa value={textoColado} onChange={(e) => setTextoColado(e.target.value)} placeholder={'Português\nMódulo 01 - Fonologia\nAula 01 - Fonema e letra\nAula 02 - Dígrafos\n\nRLM\nMódulo 01 - Proposições...'} />
               <button type="button" onClick={analisarTexto} disabled={!textoColado.trim()}>Organizar texto</button>
             </div>
           </div>
@@ -661,7 +661,7 @@ export default function Cursos() {
                       {modulo.aulas.map((aula, indiceAula) => (
                         <div key={aula.id} className="curso-aula-edicao">
                           <input value={aula.nome} onChange={(e) => atualizarPreviewAula(preview, setPreview, indiceMateria, indiceModulo, indiceAula, "nome", e.target.value)} />
-                          <input value={aula.url ?? ""} onChange={(e) => atualizarPreviewAula(preview, setPreview, indiceMateria, indiceModulo, indiceAula, "url", e.target.value)} placeholder="Link da aula" />
+                          <input inputMode="url" value={aula.url ?? ""} onChange={(e) => atualizarPreviewAula(preview, setPreview, indiceMateria, indiceModulo, indiceAula, "url", e.target.value)} placeholder="Link da aula" />
                           <button type="button" onClick={() => removerPreviewAula(preview, setPreview, indiceMateria, indiceModulo, indiceAula)}>×</button>
                         </div>
                       ))}

@@ -74,7 +74,6 @@ import {
   obterRevisaoSincronizacao,
   salvarEstadoComControleDeRevisao,
   salvarEstadoEstruturalComSeguranca,
-  salvarEstadoNaNuvem,
   validarIntegridadeEstado,
   ConflitoSincronizacaoError,
   type EstadoAppNuvem,
@@ -102,6 +101,7 @@ import {
 } from "../utils/resultadoQuestoesIA";
 
 import {
+  atualizarBaseDaEdicaoSeguinte,
   limparEstadoPendenteSincronizacao,
   navegadorEstaOnline,
   obterEstadoPendenteSincronizacao,
@@ -126,6 +126,7 @@ import type {
 
 export type StatusNuvem =
   | "carregando"
+  | "verificando"
   | "sincronizado"
   | "salvando"
   | "offline"
@@ -706,7 +707,7 @@ function recuperarHistoricoPortugues(
   idsConcluidos.forEach((id) => registrarMissao(id));
 
   sessoes.forEach((sessao) => {
-    if (normalizarTexto(sessao.materia) !== "portugues") return;
+    if (sessao.tipo === "questoes" || normalizarTexto(sessao.materia) !== "portugues") return;
 
     if (sessao.missaoId) {
       registrarMissao(
@@ -1116,6 +1117,7 @@ function EstadoDaConta({
     useRef("");
 
   const revisaoBaseRef = useRef(0);
+  const edicaoRef = useRef(0);
   const conflitoRef = useRef(false);
 
   // A importação do histórico de questões IA deve acontecer apenas uma vez
@@ -1357,6 +1359,29 @@ function EstadoDaConta({
     );
   }
 
+  function confirmarEnvio(
+    idDaConta: string, salvo: EstadoAppNuvem, edicao: number, baseEnviada: number
+  ) {
+    if (edicao === edicaoRef.current) {
+      confirmarSincronizacaoLocal(idDaConta, salvo);
+      return;
+    }
+    // O retorno do servidor confirma a edição anterior, não a que está na tela.
+    const revisao = obterRevisaoSincronizacao(salvo);
+    const local = montarEstadoNuvem(dadosAtuaisRef.current);
+    if (!atualizarBaseDaEdicaoSeguinte(idDaConta, baseEnviada, revisao,
+      (pendente) => estadosEquivalentesParaSincronizacao(local, pendente))) {
+      marcarConflito(new ConflitoSincronizacaoError(revisao, baseEnviada));
+      return;
+    }
+    revisaoBaseRef.current = revisao;
+    ultimoEstadoSalvoRef.current = assinaturaEstado(salvo);
+    registrarSincronizacaoConfirmada(idDaConta, salvo);
+    setUltimaSincronizacao(salvo.atualizadoEm ?? salvo.salvoEm);
+    setAlteracoesPendentes(1);
+    setStatusNuvem(navegadorEstaOnline() ? "salvando" : "offline");
+  }
+
   function marcarConflito(
     erro: ConflitoSincronizacaoError
   ) {
@@ -1370,6 +1395,7 @@ function EstadoDaConta({
     idDaConta: string,
     estadoLocal?: EstadoAppNuvem
   ) {
+    const edicao = edicaoRef.current;
     const pendente =
       obterEstadoPendenteSincronizacao(idDaConta);
     const local =
@@ -1380,6 +1406,7 @@ function EstadoDaConta({
       await carregarEstadoDaNuvem(idDaConta);
 
     if (
+      edicao !== edicaoRef.current ||
       !nuvem ||
       !estadosEquivalentesParaSincronizacao(
         local,
@@ -1456,7 +1483,7 @@ function EstadoDaConta({
 
         const estadoNuvem =
           await carregarEstadoDaNuvem(
-            idDaConta
+            idDaConta, AbortSignal.timeout(30_000)
           );
 
         if (!ativo) return;
@@ -1586,7 +1613,7 @@ function EstadoDaConta({
               salvoEm: agora,
             };
 
-            await salvarEstadoEstruturalComSeguranca(
+            estadoFinal = await salvarEstadoEstruturalComSeguranca(
               idDaConta,
               estadoNuvem,
               estadoFinal
@@ -1606,17 +1633,18 @@ function EstadoDaConta({
             salvoEm: agora,
           };
 
-          await salvarEstadoNaNuvem(
+          // Se outra sessão criou a conta depois da consulta, o CAS de
+          // revisão zero recusa sobrescrever o estado dela.
+          const inicialConfirmado = await salvarEstadoComControleDeRevisao(
             idDaConta,
-            estadoInicial
+            estadoInicial,
+            0
           );
 
           if (!ativo) return;
 
-          aplicarEstadoDaNuvem(
-            estadoInicial
-          );
-          confirmarSincronizacaoLocal(idDaConta, estadoInicial);
+          aplicarEstadoDaNuvem(inicialConfirmado);
+          confirmarSincronizacaoLocal(idDaConta, inicialConfirmado);
         }
 
         nuvemInicializadaRef.current = true;
@@ -1711,12 +1739,13 @@ function EstadoDaConta({
       );
 
     if (
-      assinatura ===
-      ultimoEstadoSalvoRef.current
+      assinatura === ultimoEstadoSalvoRef.current &&
+      !obterEstadoPendenteSincronizacao(usuarioId)
     ) {
       return;
     }
 
+    const edicao = ++edicaoRef.current;
     try {
       registrarEstadoPendenteSincronizacao(
         usuarioId,
@@ -1762,7 +1791,7 @@ function EstadoDaConta({
         void salvarAlteracao(
           idDaConta,
           estadoAtual,
-          assinatura
+          edicao
         );
       }, 1200);
 
@@ -1785,10 +1814,12 @@ function EstadoDaConta({
   async function salvarAlteracao(
     idDaConta: string,
     estado: EstadoAppNuvem,
-    assinatura: string
+    edicao: number
   ) {
     return executarOperacaoNuvemSerializada(
       async () => {
+        // Um timer pode ter entrado na fila antes de uma edição mais recente.
+        if (edicao !== edicaoRef.current || !obterEstadoPendenteSincronizacao(idDaConta)) return;
         try {
           if (conflitoRef.current) {
             setStatusNuvem("conflito");
@@ -1808,6 +1839,7 @@ function EstadoDaConta({
             estado,
             revisaoBase
           );
+          setAlteracoesPendentes(1);
           registrarTentativaPendente(idDaConta);
 
           const salvo =
@@ -1817,13 +1849,7 @@ function EstadoDaConta({
               revisaoBase
             );
 
-          ultimoEstadoSalvoRef.current =
-            assinatura;
-
-          confirmarSincronizacaoLocal(
-            idDaConta,
-            salvo
-          );
+          confirmarEnvio(idDaConta, salvo, edicao, revisaoBase);
         } catch (erro) {
           if (
             erro instanceof
@@ -1888,17 +1914,21 @@ function EstadoDaConta({
       async () => {
   
       try {
-        setStatusNuvem("salvando");
+        // A retomada pode somente consultar a nuvem, sem gravar alterações.
+        setStatusNuvem("verificando");
+        setErroNuvem("");
   
         const estado =
           montarEstadoNuvem(
             dadosAtuaisRef.current
           );
+        const edicao = edicaoRef.current;
         const assinaturaAtual = assinaturaEstado(estado);
         let pendente = obterEstadoPendenteSincronizacao(usuario.id);
   
         if (pendente) {
           const estadoNuvem = await carregarEstadoDaNuvem(usuario.id);
+          if (edicao !== edicaoRef.current) return;
 
           if (
             estadoNuvem &&
@@ -1925,6 +1955,7 @@ function EstadoDaConta({
               estadoLocal: pendente.estado,
               estadoNuvem,
             });
+            if (edicao !== edicaoRef.current) return;
 
             aplicarEstadoDaNuvem(estadoNuvem);
             confirmarSincronizacaoLocal(usuario.id, estadoNuvem);
@@ -1947,11 +1978,13 @@ function EstadoDaConta({
         // Sem alteração local pendente, "sincronizar" significa primeiro
         // consultar a nuvem. Assim um aparelho que apenas voltou a ficar online
         // recebe uma revisão mais nova em vez de tentar sobrescrevê-la.
+        // Isso também vale se a primeira leitura falhou antes da hidratação.
         if (
           !pendente &&
-          assinaturaAtual === ultimoEstadoSalvoRef.current
+          (!ultimoEstadoSalvoRef.current || assinaturaAtual === ultimoEstadoSalvoRef.current)
         ) {
-          const estadoNuvem = await carregarEstadoDaNuvem(usuario.id);
+          const estadoNuvem = await carregarEstadoDaNuvem(usuario.id, AbortSignal.timeout(30_000));
+          if (edicao !== edicaoRef.current) return;
   
           if (estadoNuvem) {
             aplicarEstadoDaNuvem(estadoNuvem);
@@ -1969,6 +2002,7 @@ function EstadoDaConta({
         }
   
         setAlteracoesPendentes(1);
+        setStatusNuvem("salvando");
         registrarTentativaPendente(usuario.id);
   
         const salvo =
@@ -1978,7 +2012,7 @@ function EstadoDaConta({
             pendente.baseRevision
           );
   
-        confirmarSincronizacaoLocal(usuario.id, salvo);
+        confirmarEnvio(usuario.id, salvo, edicao, pendente.baseRevision);
       } catch (erro) {
         if (erro instanceof ConflitoSincronizacaoError) {
           try {
@@ -2182,17 +2216,17 @@ function EstadoDaConta({
 
       validarIntegridadeEstado(proximo);
 
-      await salvarEstadoEstruturalComSeguranca(
+      const confirmado = await salvarEstadoEstruturalComSeguranca(
         usuario.id,
         anterior,
         proximo,
         motivo
       );
 
-      aplicarEstadoDaNuvem(proximo);
+      aplicarEstadoDaNuvem(confirmado);
       confirmarSincronizacaoLocal(
         usuario.id,
-        proximo
+        confirmado
       );
     });
   }
@@ -2260,19 +2294,17 @@ function EstadoDaConta({
 
     validarIntegridadeEstado(restaurado);
 
-    if (estadoNuvem) {
-      await salvarEstadoEstruturalComSeguranca(
-        usuario.id,
-        estadoNuvem,
-        restaurado,
-        "antes_restauracao_manual"
-      );
-    } else {
-      await salvarEstadoNaNuvem(usuario.id, restaurado);
-    }
+    const confirmado = estadoNuvem
+      ? await salvarEstadoEstruturalComSeguranca(
+          usuario.id,
+          estadoNuvem,
+          restaurado,
+          "antes_restauracao_manual"
+        )
+      : await salvarEstadoComControleDeRevisao(usuario.id, restaurado, 0);
 
-    aplicarEstadoDaNuvem(restaurado);
-    confirmarSincronizacaoLocal(usuario.id, restaurado);
+    aplicarEstadoDaNuvem(confirmado);
+    confirmarSincronizacaoLocal(usuario.id, confirmado);
   }
 
   useEffect(() => {
@@ -2287,6 +2319,7 @@ function EstadoDaConta({
     }
 
     function voltouOnline() {
+      if (!nuvemInicializadaRef.current || hidratandoRef.current) return;
       if (conflitoRef.current) {
         setStatusNuvem("conflito");
         return;
@@ -2301,6 +2334,7 @@ function EstadoDaConta({
 
     function atualizarAoRetomar() {
       if (
+        !nuvemInicializadaRef.current || hidratandoRef.current ||
         document.visibilityState === "hidden" ||
         conflitoRef.current ||
         obterEstadoPendenteSincronizacao(idDaConta)

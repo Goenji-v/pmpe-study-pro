@@ -53,7 +53,7 @@ import { localizarProximaAula } from "../../services/conteudos/localizarConteudo
 import { resolverLinksAtividade } from "../../utils/linksAtividade";
 import { criarDadosSessaoDaMissao } from "../../services/conteudos/sincronizacaoCanonica";
 import { salvarArquivoMaterial } from "../../services/materiaisService";
-import { acumularArquivosFinalizacao } from "../../utils/anexosFinalizacao";
+import { acumularArquivosFinalizacao, criarArquivoTextoMaterial, observacaoComMaterialDeRecuperacao } from "../../utils/anexosFinalizacao";
 import { obterReferenciasDaMissao, planoPMPE } from "../../data/planoPMPE";
 
 type EstadoNavegacaoCentral = {
@@ -780,11 +780,7 @@ const [
       const nomeBase = `Anotações - ${assunto || "sessão"}`;
       itens.push({
         nome: nomeBase,
-        arquivo: new File(
-          [texto],
-          `${slugArquivo(nomeBase)}.txt`,
-          { type: "text/plain;charset=utf-8" }
-        ),
+        arquivo: criarArquivoTextoMaterial(`${slugArquivo(nomeBase)}.txt`, texto),
       });
     }
 
@@ -967,7 +963,7 @@ const [
           ),
 
         observacao:
-          observacaoFinalizacao,
+          observacaoComMaterialDeRecuperacao(observacaoFinalizacao, textoMaterialFinalizacao),
 
         quantidadeQuestoes:
           totalQuestoes,
@@ -1010,10 +1006,7 @@ const [
             ? duvidaFinalizacao.trim()
             : undefined,
 
-        concluirAssunto:
-          concluirAssunto &&
-          (estado.tipo === "aula" ||
-            estado.tipo === "questoes"),
+        concluirAssunto: concluirAssunto && estado.tipo === "aula",
       });
 
     if (!resultado) {
@@ -1041,6 +1034,8 @@ const [
           ? "Sessão salva. Aula concluída e dúvida registrada na revisão adaptativa."
           : estado.tipo === "simulado"
         ? "Simulado salvo no histórico."
+        : estado.tipo === "questoes"
+          ? "Treino salvo nas estatísticas. Agenda de revisões mantida."
         : resultado.revisaoConcluida
           ? resultado.proximaRevisao
             ? `Sessão salva e revisão concluída. ${descreverProximaRevisao(resultado.proximaRevisao)}`
@@ -1052,7 +1047,7 @@ const [
           : "Sessão salva sem duplicar o tempo.";
 
     const mensagemMateriais = materiais.falhas > 0
-      ? ` ${materiais.salvos} material(is) salvo(s), mas ${materiais.falhas} não puderam ser enviados. Você pode reenviá-los pelo Centro de Materiais.`
+      ? ` ${materiais.salvos} material(is) salvo(s), mas ${materiais.falhas} não puderam ser enviados. Você pode reenviá-los pelo Centro de Materiais. O texto digitado, se houver, está preservado na observação do histórico desta sessão.`
       : materiais.salvos > 0
         ? ` ${materiais.salvos} material(is) salvo(s) no Centro de Materiais.`
         : "";
@@ -1964,8 +1959,7 @@ const [
                 </label>
               )}
 
-              {(estado.tipo === "aula" ||
-                estado.tipo === "questoes") &&
+              {estado.tipo === "aula" &&
                 !sessaoVinculadaAConteudo && (
                 <label className="finalizacao-concluir finalizacao-campo-largo">
                   <input
@@ -1988,7 +1982,13 @@ const [
                 </label>
               )}
 
-              {(estado.tipo === "aula" || estado.tipo === "questoes") &&
+              {estado.tipo === "questoes" && (
+                <p className="finalizacao-campo-largo">
+                  Este treino entra nas estatísticas do assunto. Para atualizar a agenda, abra a atividade em Revisões.
+                </p>
+              )}
+
+              {estado.tipo === "aula" &&
                 sessaoVinculadaAConteudo && (
                   <div className="finalizacao-concluir finalizacao-campo-largo">
                     <span>
@@ -2034,8 +2034,11 @@ const [
                       "pmpe:materiais:prefill",
                       JSON.stringify({
                         materia: estado.materia,
+                        materiaId: materiaSelecionada?.id ?? estado.materiaId,
                         modulo: estado.modulo,
+                        moduloId: selecaoAssunto?.modulo.id ?? estado.moduloId,
                         assunto: estado.assunto,
+                        assuntoId: assuntoSelecionado?.id ?? estado.assuntoId,
                       })
                     );
                     navigate("/materiais");
@@ -2108,7 +2111,7 @@ const [
               </label>
 
               <small>
-                Os anexos são enviados quando você salva a sessão. Depois ficam disponíveis no Centro de Materiais e vinculados a este conteúdo no histórico.
+                Os anexos são enviados quando você salva a sessão. Depois ficam disponíveis no Centro de Materiais e vinculados a este conteúdo no histórico. O texto digitado também fica protegido na observação da sessão para recuperação em caso de falha no envio.
               </small>
             </div>
 

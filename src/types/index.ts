@@ -375,6 +375,7 @@ export type ConfiguracoesApp = {
   /** Escolhas do aluno para nomes ambíguos; a chave independe do curso/concurso. */
   associacoesConteudo?: Record<string, { destinoId: string | "proprio"; destinoNome: string; decididoEm: string }>;
   /** Escolha explícita da fonte que alimenta o plano; ausência conserva o modo legado. */
+  fontesModulos?: { curso: boolean; edital: boolean };
   fonteEstudo?: { tipo: "edital" } | { tipo: "curso"; cursoId: string };
   /** Novas contas não recebem o plano PMPE sem escolha explícita. */
   planoPadraoAtivo?: boolean;

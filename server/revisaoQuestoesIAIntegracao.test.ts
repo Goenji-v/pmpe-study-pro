@@ -50,7 +50,9 @@ test("revisão abre Questões IA já preenchidas e vinculadas à pendência", ()
   assert.match(fonteRevisoes, /✨ Questões IA/);
   assert.match(fonteRevisoes, /"pmpe:gerar-ia:modo"/);
   assert.match(fonteRevisoes, /"pmpe:gerar-ia:prefill"/);
-  assert.match(fonteRevisoes, /CHAVE_ORIGEM_REVISAO_QUESTOES/);
+  assert.match(fonteRevisoes, /origemRevisao: \{/);
+  assert.match(fonteGerador, /CHAVE_ORIGEM_REVISAO_QUESTOES/);
+  assert.match(fonteGerador, /cadernoId: caderno.id, geracaoId: operacao.id/);
   assert.match(fonteRevisoes, /revisaoId: revisao\.id/);
   assert.match(fonteRevisoes, /navigate\("\/gerar-simulado-ia"\)/);
 });

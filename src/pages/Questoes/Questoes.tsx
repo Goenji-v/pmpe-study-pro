@@ -5,14 +5,7 @@ import "./Questoes.css";
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
-import {
-  aplicarRevisaoAdaptativa,
-  diagnosticarRevisaoAdaptativa,
-  rotuloPrioridadeRevisaoAdaptativa,
-} from "../../utils/revisaoAdaptativa";
 import { BANCAS_CONCURSO } from "../../utils/bancasConcurso";
-import { existeEstudoConcluido } from "../../utils/elegibilidadeRevisao";
-
 import type {
   Assunto,
   Materia,
@@ -23,11 +16,7 @@ export default function Questoes() {
   const {
     materias,
     questoes,
-    revisoes,
-    sessoes,
-    configuracoes,
     setQuestoes,
-    setRevisoes,
   } = useApp();
   const { showToast } = useToast();
 
@@ -122,82 +111,11 @@ export default function Questoes() {
       ...registrosAnteriores,
     ]);
 
-    const diagnostico = diagnosticarRevisaoAdaptativa(
-      certas,
-      erradas
-    );
-
-    let mensagemSalvamento = "Registro salvo com sucesso.";
-    let tipoToast: "success" | "warning" = "success";
-
-    if (
-      materiaSelecionada?.id &&
-      assuntoSelecionado?.id
-    ) {
-      const resultadoRevisao =
-        aplicarRevisaoAdaptativa({
-          revisoes,
-          conteudoEstudado: existeEstudoConcluido({
-            materias, revisoes, sessoes,
-            materia: materiaSelecionada,
-            assunto: assuntoSelecionado,
-          }),
-          limiteDiario: configuracoes.metaRevisoesDiaria,
-          resultadoId: novoRegistro.id,
-          materiaId: materiaSelecionada.id,
-          moduloId: moduloSelecionado?.id,
-          assuntoId: assuntoSelecionado.id,
-          materia,
-          modulo,
-          assunto,
-          certas,
-          erradas,
-        });
-
-      if (resultadoRevisao.revisoes !== revisoes) {
-        setRevisoes((anteriores) => aplicarRevisaoAdaptativa({
-          revisoes: anteriores,
-          conteudoEstudado: existeEstudoConcluido({
-            materias, revisoes: anteriores, sessoes,
-            materia: materiaSelecionada,
-            assunto: assuntoSelecionado,
-          }),
-          limiteDiario: configuracoes.metaRevisoesDiaria,
-          resultadoId: novoRegistro.id,
-          materiaId: materiaSelecionada.id,
-          moduloId: moduloSelecionado?.id,
-          assuntoId: assuntoSelecionado.id,
-          materia, modulo, assunto, certas, erradas,
-        }).revisoes);
-      }
-
-      if (resultadoRevisao.acao === "diagnostico") {
-        mensagemSalvamento =
-          "Treino diagnóstico salvo em " + assunto +
-          ". Nenhuma revisão extra foi criada: a aula ainda não foi concluída, já existe um ciclo do assunto ou a agenda precisa de espaço. Sua nota continua no histórico de questões.";
-      } else if (diagnostico) {
-        const data = resultadoRevisao.dataAgendada
-          ? new Date(resultadoRevisao.dataAgendada).toLocaleDateString("pt-BR")
-          : null;
-        mensagemSalvamento =
-          resultadoRevisao.acao === "atualizada"
-            ? `Resultado registrado (${diagnostico.percentual}%). A revisão de ${assunto} continua na data original${data ? ": " + data : ""}, sem criar outro ciclo.${resultadoRevisao.teoriaRecomendada ? " Dois resultados baixos seguidos: revise a teoria e os erros antes do próximo treino." : ""}`
-            : resultadoRevisao.acao === "criada"
-              ? `${rotuloPrioridadeRevisaoAdaptativa(diagnostico.prioridade)} de ${assunto} agendada para ${data ?? "a próxima vaga"} (${diagnostico.percentual}% de acerto).${resultadoRevisao.adiadaPorCapacidade ? " O reforço foi distribuído para respeitar o limite diário e as revisões atrasadas." : ""}`
-              : `Resultado registrado em ${assunto}; nenhuma nova revisão foi necessária.`;
-      } else if (resultadoRevisao.acao === "registrada") {
-        mensagemSalvamento =
-          `Resultado registrado em ${assunto}. A revisão pendente continua aberta; para concluí-la, use Revisões → Revisar e finalize a sessão como Teoria ou Questões.`;
-      }
-    } else if (diagnostico) {
-      mensagemSalvamento =
-        "Registro salvo, mas não foi possível localizar o assunto para criar a revisão automática.";
-      tipoToast = "warning";
-    }
-
     limparFormulario();
-
-    showToast(mensagemSalvamento, tipoToast);
+    showToast(
+      `${certas} de ${certas + erradas} acertos em ${assunto}. Agenda de revisões mantida.`,
+      "success"
+    );
   }
 
   function limparFormulario() {
@@ -241,7 +159,7 @@ export default function Questoes() {
       <h1 className="questoes-title">📝 Questões</h1>
 
       <p className="questoes-subtitle">
-        Registre seus blocos de questões por matéria, assunto e banca.
+        Registre seu treino por matéria, assunto e banca. A nota entra nas estatísticas e mantém a agenda de revisões.
       </p>
 
       <div className="questoes-grid">
@@ -462,12 +380,6 @@ export default function Questoes() {
                       registro.certas,
                       registro.erradas
                     );
-                  const diagnostico =
-                    diagnosticarRevisaoAdaptativa(
-                      registro.certas,
-                      registro.erradas
-                    );
-
                   return (
                     <div
                       key={registro.id}
@@ -496,21 +408,6 @@ export default function Questoes() {
                         {registro.erradas} erradas •{" "}
                         {registro.minutos} min
                       </p>
-
-                      {diagnostico && (
-                        <p
-                          className="historico-info"
-                          style={{
-                            marginTop: 6,
-                            fontWeight: 700,
-                            color: corDoAproveitamento(percentual),
-                          }}
-                        >
-                          {rotuloPrioridadeRevisaoAdaptativa(
-                            diagnostico.prioridade
-                          )} automática
-                        </p>
-                      )}
 
                       <p
                         className="historico-info"

@@ -86,6 +86,16 @@ export function calcularConquistasPermanentes(
   const totalMaterias = entrada.materias.length;
   const polivalente = totalMaterias > 0 && materiasEstudadas >= totalMaterias;
   const diasMetaDupla = contarDiasMetaDupla(entrada);
+  const diasRevisao = new Set<string>();
+  for (const revisao of entrada.revisoes) {
+    if (revisao.concluida) adicionarData(diasRevisao, revisao.dataConclusao);
+  }
+  const simuladosLongos = entrada.simulados.filter(s => s.certas + s.erradas >= 20).length;
+  const precisao = entrada.questoes.filter(q => {
+    const total = q.certas + q.erradas + (q.emBranco ?? 0);
+    return total >= 10 && q.certas / total >= 0.9;
+  }).length;
+  const blocosFoco = entrada.sessoes.filter(s => s.minutos >= 25).length;
 
   const criarMeta = (config: {
     id: string;
@@ -374,6 +384,42 @@ export function calcularConquistasPermanentes(
       atual: totalMaterias
         ? `${Math.min(materiasEstudadas, totalMaterias)}/${totalMaterias} matérias`
         : "Cadastre matérias para iniciar",
+    }),
+    criarMeta({
+      id: "foco-blocos-10", icone: "⏱️", titulo: "Dez Rodadas",
+      descricao: "Conclua 10 sessões de pelo menos 25 minutos.",
+      raridade: "bronze", categoria: "foco", moedas: 5,
+      valor: blocosFoco, meta: 10, atual: `${blocosFoco}/10 sessões`,
+    }),
+    criarMeta({
+      id: "precisao-5", icone: "🏹", titulo: "Na Mosca",
+      descricao: "Acerte pelo menos 90% em 5 blocos com 10 ou mais questões cada.",
+      raridade: "prata", categoria: "questoes", moedas: 10,
+      valor: precisao, meta: 5, atual: `${precisao}/5 blocos`,
+    }),
+    criarMeta({
+      id: "simulados-5", icone: "🌘", titulo: "Ritmo de Prova",
+      descricao: "Responda a pelo menos 20 questões em cada um de 5 simulados.",
+      raridade: "ouro", categoria: "simulado", moedas: 20,
+      valor: simuladosLongos, meta: 5, atual: `${simuladosLongos}/5 simulados`,
+    }),
+    criarMeta({
+      id: "dias-revisao-15", icone: "🔦", titulo: "Memória de Longo Prazo",
+      descricao: "Conclua revisões em 15 dias diferentes, mesmo que não sejam consecutivos.",
+      raridade: "ouro", categoria: "revisao", moedas: 20,
+      valor: diasRevisao.size, meta: 15, atual: `${diasRevisao.size}/15 dias`,
+    }),
+    criarMeta({
+      id: "missoes-100", icone: "🚩", titulo: "Cem Missões",
+      descricao: "Conclua 100 missões diferentes do plano de estudos.",
+      raridade: "lendaria", categoria: "missao", moedas: 35,
+      valor: missoes, meta: 100, atual: `${missoes}/100 missões`,
+    }),
+    criarMeta({
+      id: "meta-dupla-7", icone: "⚡", titulo: "Dupla Jornada",
+      descricao: "Atinja as metas de tempo e de questões em 7 dias diferentes.",
+      raridade: "prata", categoria: "constancia", moedas: 10,
+      valor: diasMetaDupla, meta: 7, atual: `${diasMetaDupla}/7 dias`,
     }),
     criarMeta({
       id: "imparavel",

@@ -1,0 +1,18 @@
+.sp-nova-materia {display:grid;gap:12px;grid-template-columns:minmax(0,1fr);color:var(--study-text)}
+.sp-nova-materia label {display:grid;gap:6px;font:600 15px/1.4 Barlow,sans-serif;min-width:0}
+.sp-nova-materia :is(input,select) {color:var(--study-text);background:var(--study-surface-soft);border:1px solid var(--study-border);border-radius:9px;font:400 16px Barlow,sans-serif;min-height:44px;min-width:0;width:100%;padding:10px 12px}
+.sp-nova-materia p {font:400 15px/1.4 Barlow,sans-serif;color:var(--study-text-soft)}
+.sp-nova-materia p[role="alert"] {color:#ff99a2;background:#411520;padding:10px;border-radius:8px}
+.sp-nova-materia>div,.sp-vazio {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp-nova-materia button,.sp-vazio button,.amostra-sp button.sp-criar {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
+  padding:10px 16px;border:1px solid var(--study-border);border-radius:9px;
+  font:600 16px/1.25 Barlow,sans-serif;background:var(--study-surface);color:var(--study-text);cursor:pointer;
+}
+.sp-nova-materia button[type="submit"],.amostra-sp button.sp-criar {background:#bc2238;color:#fff;border-color:#d63b50}
+.sp-nova-materia button:hover,.sp-vazio button:hover,.amostra-sp button.sp-criar:hover {border-color:var(--study-accent)}
+.sp-vazio {padding:12px 0;justify-content:space-between;color:var(--study-text-soft)}
+.conteudos-container .conteudos-materia-card {scroll-margin-top:100px;overflow-wrap:anywhere;min-width:0}
+.conteudos-container .conteudos-materia-card:focus {outline:2px solid var(--study-accent);outline-offset:2px}
+.conteudos-container .conteudos-cadastros-3 {align-items:start}
+.conteudos-container .conteudos-cadastros-3 .conteudos-painel-form {min-width:0}

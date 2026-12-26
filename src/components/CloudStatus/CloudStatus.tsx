@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -8,17 +9,14 @@ import {
   useApp,
 } from "../../context/AppContext";
 import { useAuth } from "../../context/AuthContext";
+import { AlertTriangle, CloudAlert, CloudCheck, CloudOff, CloudUpload, RefreshCw } from "lucide-react";
 import { listarBackupsAutomaticosLocais } from "../../services/seguranca/backupAutomaticoService";
 
+import { consultarUltimoBackupNuvem } from "../../services/seguranca/backupHistoricoService";
+import { lerTextoLocalProtegido } from "../../services/seguranca/protecaoSincronizacaoService";
 import "./CloudStatus.css";
 
 const CHAVE_ULTIMO_BACKUP_MANUAL = "pmpe_ultimo_backup_schema18";
-
-function dataMaisRecente(datas: Array<string | null | undefined>) {
-  return datas
-    .filter((data): data is string => typeof data === "string" && data.length > 0)
-    .sort((a, b) => b.localeCompare(a))[0] ?? null;
-}
 
 function formatarDataHora(data: string | null) {
   if (!data) return "Ainda não registrado";
@@ -48,6 +46,27 @@ export default function CloudStatus() {
 
   const [executando, setExecutando] = useState(false);
   const [painelAberto, setPainelAberto] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!painelAberto) return;
+    function fecharFora(evento: Event) {
+      if (evento.target instanceof Node && !container.current?.contains(evento.target)) setPainelAberto(false);
+    }
+    function fecharTeclado(evento: KeyboardEvent) {
+      if (evento.key !== "Escape") return;
+      setPainelAberto(false);
+      container.current?.querySelector("button")?.focus();
+    }
+    document.addEventListener("pointerdown", fecharFora);
+    document.addEventListener("focusin", fecharFora);
+    document.addEventListener("keydown", fecharTeclado);
+    return () => {
+      document.removeEventListener("pointerdown", fecharFora);
+      document.removeEventListener("focusin", fecharFora);
+      document.removeEventListener("keydown", fecharTeclado);
+    };
+  }, [painelAberto]);
+
   const [versaoBackup, setVersaoBackup] = useState(0);
 
   useEffect(() => {
@@ -56,16 +75,32 @@ export default function CloudStatus() {
     return () => window.removeEventListener("pmpe-backup-atualizado", atualizar);
   }, []);
 
-  const ultimoBackup = useMemo(() => {
-    const manual = localStorage.getItem(CHAVE_ULTIMO_BACKUP_MANUAL);
+  const [backupNuvem, setBackupNuvem] = useState<{ usuarioId: string; data: string | null; status: "carregando" | "ok" | "erro" } | null>(null);
+  useEffect(() => {
+    if (!painelAberto || !usuarioId) return;
+    let ativo = true;
+    setBackupNuvem({ usuarioId, data: null, status: "carregando" });
+    void consultarUltimoBackupNuvem(usuarioId).then(data => {
+      if (ativo) setBackupNuvem({ usuarioId, data, status: "ok" });
+    }).catch(() => {
+      if (ativo) setBackupNuvem({ usuarioId, data: null, status: "erro" });
+    });
+    return () => { ativo = false; };
+    // A abertura do painel, a sincronização e o evento de backup atualizam a consulta.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [painelAberto, usuarioId, ultimaSincronizacao, versaoBackup]);
+
+  const backupLocal = useMemo(() => {
+    if (!painelAberto || !usuarioId) return { manual: null, automatico: null };
+    const manual = lerTextoLocalProtegido(`${CHAVE_ULTIMO_BACKUP_MANUAL}:${usuarioId}`);
     const automatico = usuarioId
       ? listarBackupsAutomaticosLocais(usuarioId)[0]?.criadoEm ?? null
       : null;
 
-    return dataMaisRecente([manual, automatico]);
+    return { manual, automatico };
     // versaoBackup e statusNuvem são gatilhos explícitos para reler o localStorage.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [usuarioId, versaoBackup, statusNuvem]);
+  }, [painelAberto, usuarioId, versaoBackup, statusNuvem]);
 
   async function sincronizar() {
     if (executando) return;
@@ -99,40 +134,69 @@ export default function CloudStatus() {
     }
   }
 
+  const confirmado = statusNuvem === "sincronizado" && alteracoesPendentes === 0 && Boolean(ultimaSincronizacao);
+  const statusVisual = statusNuvem === "sincronizado" && !confirmado
+    ? (alteracoesPendentes ? "salvando" : "verificando") : statusNuvem;
+  const curto = {
+    sincronizado: "Salvo", salvando: "Salvando", verificando: "Conferindo",
+    carregando: "Abrindo", erro: "Erro", offline: "Offline", conflito: "Conflito",
+  }[statusVisual];
+
   const texto =
-    statusNuvem === "carregando"
+    statusVisual === "carregando"
       ? "Carregando nuvem"
-      : statusNuvem === "salvando"
+      : statusVisual === "verificando"
+        ? "Verificando nuvem"
+        : statusVisual === "salvando"
         ? "Salvando"
-        : statusNuvem === "offline"
+        : statusVisual === "offline"
           ? alteracoesPendentes > 0
             ? `Offline · ${alteracoesPendentes} pendente${alteracoesPendentes > 1 ? "s" : ""}`
             : "Offline"
-          : statusNuvem === "conflito"
+          : statusVisual === "conflito"
             ? "Conflito de dados"
-            : statusNuvem === "erro"
+            : statusVisual === "erro"
               ? "Erro na nuvem"
-              : "Sincronizado";
+              : "Salvo na nuvem";
+
+  const IconeStatus = {
+    sincronizado: CloudCheck,
+    salvando: CloudUpload,
+    carregando: RefreshCw,
+    verificando: RefreshCw,
+    erro: CloudAlert,
+    offline: CloudOff,
+    conflito: AlertTriangle,
+  }[statusVisual];
 
   const detalheStatus =
     erroNuvem ||
-    (statusNuvem === "sincronizado"
-      ? "Dados confirmados no Supabase."
-      : "A sincronização está sendo acompanhada pelo Study Pro.");
+    (statusVisual === "sincronizado"
+      ? `Último salvamento confirmado em ${formatarDataHora(ultimaSincronizacao)}.`
+      : statusVisual === "verificando"
+        ? "Consultando a nuvem. Aguarde a confirmação dos dados."
+        : statusVisual === "salvando"
+          ? "Aguardando confirmação da nuvem. Mantenha esta página aberta."
+          : statusVisual === "offline"
+            ? "Sem conexão. Confira a sincronização quando a internet voltar."
+            : "Aguardando a confirmação dos seus dados.");
 
   return (
-    <div className="cloud-status-wrap">
+    <div ref={container} className="cloud-status-wrap">
       <button
         type="button"
-        className={`cloud-status cloud-status-${statusNuvem}`}
+        className={`cloud-status cloud-status-${statusVisual}`}
         onClick={() => setPainelAberto((aberto) => !aberto)}
         aria-expanded={painelAberto}
-        title={detalheStatus}
+        title={`${texto} — ${detalheStatus}`}
+        aria-label={`Segurança dos dados: ${texto}`}
       >
-        <span className="cloud-status-dot" />
+        <IconeStatus className="cloud-status-icon" size={20} strokeWidth={2} aria-hidden="true" />
         <strong>{texto}</strong>
+        <span className="cloud-status-curto" aria-hidden="true">{curto}</span>
         <span className="cloud-status-chevron" aria-hidden="true">⌄</span>
       </button>
+      <span className="cloud-status-anuncio" role="status" aria-live="polite" aria-atomic="true">{texto}</span>
 
       {painelAberto && (
         <div className="cloud-status-painel">
@@ -141,9 +205,9 @@ export default function CloudStatus() {
               <span>SEGURANÇA DOS DADOS</span>
               <strong>{texto}</strong>
             </div>
-            <span className={`cloud-status-badge cloud-status-badge-${statusNuvem}`}>
-              Schema 18
-            </span>
+            <button type="button" className="cloud-status-badge" onClick={() => setPainelAberto(false)}>
+              Fechar
+            </button>
           </div>
 
           <div className="cloud-status-metricas">
@@ -152,8 +216,16 @@ export default function CloudStatus() {
               <strong>{formatarDataHora(ultimaSincronizacao)}</strong>
             </div>
             <div>
-              <span>Último backup</span>
-              <strong>{formatarDataHora(ultimoBackup)}</strong>
+              <span>Último backup na nuvem</span>
+              <strong>{backupNuvem?.usuarioId !== usuarioId || backupNuvem?.status === "carregando" ? "Consultando..." : backupNuvem?.status === "erro" ? "Consulta indisponível" : formatarDataHora(backupNuvem?.data ?? null)}</strong>
+            </div>
+            <div>
+              <span>Última cópia automática local</span>
+              <strong>{formatarDataHora(backupLocal.automatico)}</strong>
+            </div>
+            <div>
+              <span>Última solicitação de download</span>
+              <strong>{formatarDataHora(backupLocal.manual)}</strong>
             </div>
             <div>
               <span>Alterações pendentes</span>

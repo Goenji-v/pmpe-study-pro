@@ -160,3 +160,12 @@ html[data-study-icon-theme="dourado-elite"] {
     transform: scale(1.03);
   }
 }
+
+html[data-study-icon-theme="jade"] {
+  --study-icon-base:#65f3c2; --study-icon-hot:#27e5ab; --study-icon-strong:#10b981;
+  --study-icon-border:#28d594a6; --study-icon-soft:#28d59433; --study-icon-bg:#07352d; --study-icon-glow:#2aebafaa;
+}
+html[data-study-icon-theme="cobre"] {
+  --study-icon-base:#ffb67e; --study-icon-hot:#ff9041; --study-icon-strong:#ef691c;
+  --study-icon-border:#ff9041a6; --study-icon-soft:#ff904133; --study-icon-bg:#452111; --study-icon-glow:#fc8233aa;
+}

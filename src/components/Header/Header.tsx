@@ -28,25 +28,11 @@ export default function Header() {
 
   return (
     <header className="header">
-      <div className="header-identidade">
-        <div className="header-brand">
-          <span
-            className="header-brand-mark-shell"
-            aria-hidden="true"
-          >
-            <img
-              className="header-brand-mark"
-              src="/assets/study-pro-sp-v8.svg"
-              alt=""
-              draggable={false}
-            />
-          </span>
-          <div className="header-brand-copy">
-            <strong>STUDY <span>PRO</span></strong>
-          </div>
+      {configuracoes.concurso && (
+        <div className="header-identidade">
+          <span className="header-concurso">{configuracoes.concurso}</span>
         </div>
-        <span className="header-concurso">{configuracoes.concurso}</span>
-      </div>
+      )}
 
       {resumoProva && (
         <button
