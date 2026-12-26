@@ -6,7 +6,7 @@ export type MetricasAssunto = Pick<ReturnType<typeof calcularMetricasDoAssunto>,
   "minutos" | "questoes" | "certas" | "erradas" | "emBranco" | "aproveitamento" |
   "revisoesConcluidas" | "revisoesPendentes">;
 
-export function tempoEstudado(minutos: number) {
+function tempoEstudado(minutos: number) {
   const total = Math.round(minutos);
   const horas = Math.floor(total / 60);
   if (!horas) return total + " min";
