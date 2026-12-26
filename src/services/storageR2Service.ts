@@ -1,13 +1,14 @@
+import { criarConsultaUpload } from "./disponibilidadeUpload";
 import type { InformarProgresso } from "./progressoMaterial";
 import { supabase, SUPABASE_PUBLIC_URL } from "../lib/supabase";
 import { criarUrlApi } from "../config/api";
 
 export const R2_OFICIAL = SUPABASE_PUBLIC_URL === "https://kibnmdwabpiwyprkrhvq.supabase.co";
 export const R2_LIMITE_PDF = 5 * 1024 * 1024;
-export async function requisitarR2(rota: string, init: RequestInit = {}) {
+export async function requisitarR2(rota: string, init: RequestInit = {}, usuarioId?: string) {
   if (!R2_OFICIAL) throw new Error("R2 não disponível neste ambiente.");
   const { data, error } = await supabase.auth.getSession();
-  if (error || !data.session) throw new Error("Entre novamente para acessar o material.");
+  if (error || !data.session || (usuarioId && usuarioId !== data.session.user.id)) throw new Error("Entre novamente para acessar o material.");
   const headers = new Headers(init.headers);
   headers.set("Authorization", "Bearer " + data.session.access_token);
   const resposta=await fetch(criarUrlApi("/api/storage-r2"+rota),{...init,headers,cache:"no-store",redirect:"error"});
@@ -17,11 +18,14 @@ export async function requisitarR2(rota: string, init: RequestInit = {}) {
   }
   return resposta;
 }
-export async function consultarUploadR2() {
+export const consultarUploadR2 = criarConsultaUpload(async usuarioId => {
   if (!R2_OFICIAL) return false;
-  try {const r=await requisitarR2("/status", {signal:AbortSignal.timeout(12_000)});const dados=await r.json() as {uploadAtivo?:boolean};return dados.uploadAtivo===true;} catch {return false;}
-}
-export async function enviarPdfR2(arquivo: File, meta: Record<string,unknown>, informar?: InformarProgresso): Promise<unknown> {
+  const resposta = await requisitarR2("/status", { signal: AbortSignal.timeout(12_000) }, usuarioId);
+  const dados = await resposta.json() as { uploadAtivo?: boolean };
+  return dados.uploadAtivo === true;
+});
+
+export async function enviarPdfR2(usuarioId: string, arquivo: File, meta: Record<string,unknown>, informar?: InformarProgresso): Promise<unknown> {
   if (arquivo.size>R2_LIMITE_PDF || !/\.pdf$/i.test(arquivo.name)) throw new Error("R2: somente PDF de até 5 MiB.");
   const base64 = await new Promise<string>((resolve,reject)=>{
     const leitor=new FileReader();
@@ -39,7 +43,7 @@ export async function enviarPdfR2(arquivo: File, meta: Record<string,unknown>, i
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({base64,meta:{...meta,nomeArquivo:arquivo.name}}),
     signal: AbortSignal.timeout(180_000),
-  });
+  }, usuarioId);
   informar?.({ percentual: 90, etapa: "Conferindo o registro na biblioteca…" });
   const dados=await resposta.json() as {material?:unknown};
   if(!dados.material)throw new Error("Envio não confirmado. Atualize a lista de materiais.");

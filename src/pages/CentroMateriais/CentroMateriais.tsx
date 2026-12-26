@@ -1,3 +1,5 @@
+import { useAuth } from "../../context/AuthContext";
+import { consultarUploadR2 } from "../../services/storageR2Service";
 import { Link } from "react-router-dom";
 import { modulosCadastro } from "../../utils/modulosCadastro";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
@@ -34,6 +36,13 @@ type ModoCadastro = "arquivo" | "link";
 
 export default function CentroMateriais() {
   const { materias, configuracoes } = useApp();
+  const { usuario } = useAuth();
+  const consultaIniciada = useRef<string | undefined>(undefined);
+  function anteciparConsulta() {
+    if (modo !== "arquivo" || !usuario || consultaIniciada.current === usuario.id) return;
+    consultaIniciada.current = usuario.id;
+    void consultarUploadR2(usuario.id);
+  }
 
   const [materiais, setMateriais] =
     useState<MaterialEstudo[]>([]);
@@ -472,7 +481,7 @@ export default function CentroMateriais() {
       }} />}
 
       <div className="materiais-grid">
-        <fieldset className="materiais-cadastro" disabled={!!progresso} aria-label="Adicionar material" onChange={() => {
+        <fieldset className="materiais-cadastro" disabled={!!progresso} aria-label="Adicionar material" onFocusCapture={anteciparConsulta} onChange={() => {
           setMensagem("");
           setErroCadastro("");
         }}>

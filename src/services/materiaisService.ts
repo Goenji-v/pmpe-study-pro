@@ -211,12 +211,12 @@ export async function salvarArquivoMaterial(
     dados.arquivo
   );
 
-  informar?.({ percentual: 10, etapa: "Preparando arquivo…" });
+  informar?.({ percentual: 10, etapa: "Verificando armazenamento…" });
 
   // Decide before uploading; never retry via Supabase after an ambiguous R2 POST.
-  if (/\.pdf$/i.test(dados.arquivo.name) && dados.arquivo.size <= R2_LIMITE_PDF && await consultarUploadR2()) {
+  if (/\.pdf$/i.test(dados.arquivo.name) && dados.arquivo.size <= R2_LIMITE_PDF && await consultarUploadR2(usuario.id)) {
     const { arquivo, ...meta } = dados;
-    const registro = await enviarPdfR2(arquivo, meta, informar);
+    const registro = await enviarPdfR2(usuario.id, arquivo, meta, informar);
     return materialConfirmado(registro as MaterialBanco, "arquivo");
   }
 
