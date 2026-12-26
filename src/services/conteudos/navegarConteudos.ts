@@ -74,9 +74,14 @@ export function listarAssuntosUnificadosComModulo(
           /^(curso:|curso-visao|curso-complementar)/.test(original.id) && !conhecidos.has(identidadeConteudo.id)) {
         identidadeConteudo = {...identidadeConteudo,status:"revisar"};
       }
+      // Ao expandir um nome digitado (ex.: NACIONALIDADE), mantenha a caixa
+      // do cadastro manual sem alterar o título no catálogo nem os seus IDs.
+      const titulo = identidadeConteudo.status === "identificado" ? identidadeConteudo.nome : original.nome;
+      const emMaiusculas = original.origemConteudo === "manual" &&
+        original.nome === original.nome.toLocaleUpperCase("pt-BR");
       const assunto: Assunto = {...original, identidadeConteudo,
         nomesAlternativos: [...new Set([original.nome,...(original.nomesAlternativos ?? [])])],
-        nome: identidadeConteudo.status === "identificado" ? identidadeConteudo.nome : original.nome,
+        nome: emMaiusculas ? titulo.toLocaleUpperCase("pt-BR") : titulo,
         origensUnificadas: [{moduloId:modulo.id,assuntoId:original.id}],
       };
       const indice = resultado.findIndex(({ assunto: existente }) =>

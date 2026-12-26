@@ -508,9 +508,11 @@ test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincro
   await page.locator("#nova-materia").fill("DIREITO CONSTITUCIONAL");
   await page.getByLabel("Primeiro assunto (opcional)").fill("NACIONALIDADE");
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Concluir NACIONALIDADE" }).check();
+  await page.getByRole("checkbox", { name: "Concluir DIREITO DE NACIONALIDADE" }).check();
   await expect.poll(() => nuvem.ler()?.revisoes?.length).toBe(1);
   const agenda = structuredClone(nuvem.ler()!.revisoes);
+  const { assuntoId } = agenda[0] as { assuntoId: string };
+  expect(assuntoId).toBeTruthy();
   await page.goto("/registrar-questoes");
   await page.locator("#materia").selectOption({ label: "DIREITO CONSTITUCIONAL" });
   await page.locator("#modulo").selectOption({ index: 1 });
@@ -519,7 +521,7 @@ test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincro
   await page.locator("#erradas").fill("7");
   await page.getByRole("button", { name: "Salvar registro" }).click();
   await expect.poll(() => nuvem.ler()?.questoes).toEqual([
-    expect.objectContaining({ assunto: "NACIONALIDADE", certas: 8, erradas: 7 }),
+    expect.objectContaining({ assuntoId, certas: 8, erradas: 7 }),
   ]);
   expect(nuvem.ler()?.revisoes).toEqual(agenda);
   await page.reload();
