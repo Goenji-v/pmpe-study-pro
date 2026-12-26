@@ -1,3 +1,4 @@
+import "../../styles/moldurasNivel.css";
 import { classeFundoPerfil } from "../../services/fundosPerfil";
 import "../Perfil/FundosPerfil.css";
 import { useMemo, useState } from "react";
