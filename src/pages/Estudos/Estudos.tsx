@@ -39,6 +39,7 @@ import { listarAssuntosUnificadosComModulo } from "../../services/conteudos/nave
 import { fonteEstudoAtiva } from "../../utils/fonteEstudo";
 
 import "./Estudos.css";
+import CartaoAssunto from "./CartaoAssunto";
 
 type EditorAssunto = {
   materiaId: string;
@@ -532,8 +533,8 @@ export default function Estudos() {
     <section className="conteudos-container">
       <header className="conteudos-cabecalho">
         <div>
-          <h1>📚 Conteúdos</h1>
-          <p>Organize o estudo em Matéria → Módulo → Assunto → Aulas e Tarefas, mantendo progresso, notas e materiais.</p>
+          <h1>Conteúdos</h1>
+          <p>Acompanhe suas aulas, questões e revisões por assunto.</p>
         </div>
         <input ref={buscaRef} type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
           placeholder="Pesquisar matéria, módulo ou assunto" />
@@ -651,7 +652,7 @@ export default function Estudos() {
                       </button>
                       <div className="conteudos-modulo-acoes">
                         {unificar || trilhaFixa || moduloCurso ? (
-                          <span className="conteudos-trilha-fixa">{trilhaFixa ? "Trilha oficial" : "Curso importado"}</span>
+                          (trilhaFixa || moduloCurso) && <span className="conteudos-trilha-fixa">{trilhaFixa ? "Trilha oficial" : "Curso importado"}</span>
                         ) : (
                           <>
                             {!fonte && <><button type="button" onClick={() => renomearModulo(materia, modulo)}>Editar</button>
@@ -689,20 +690,23 @@ export default function Estudos() {
                                 const moduloOrigem = modulosOriginais.find(m => m.assuntos.some(a => a.id === assunto.id));
                                 const modulo = moduloOrigem ?? modulosExibidos[0];
                                 const moduloCurso = moduloGerenciadoPorCurso(modulo);
+                                const urlAula = assunto.aulas?.find(a => !a.concluida)?.url ?? assunto.aulas?.[0]?.url ?? assunto.aula;
                                 return (
-                        <div key={assunto.id} id={"conteudo-missao-" + assunto.id} className="conteudos-assunto-item">
-                          <label className="conteudos-status-assunto" title={conteudoConcluido(assunto) ? "Reabrir o assunto inteiro" : "Marcar o assunto inteiro como concluído"}>
-                            <input
-                              type="checkbox"
-                              checked={conteudoConcluido(assunto)}
-                              onChange={() => definirConclusaoAssunto(materia.id, assunto.id, !conteudoConcluido(assunto), modulo.id)}
-                            />
-                          </label>
-
-                          <div className="conteudos-assunto-info">
-                            <div className="conteudos-assunto-titulo-linha">
-                              <button type="button" className="conteudos-nome-perfil" onClick={() => setPerfilAssunto({materia,modulo,assunto})}>{assunto.nome} <small>Ver perfil ↗</small></button>
-                              <StatusAssunto assunto={assunto} />
+                        <div key={assunto.id} id={"conteudo-missao-" + assunto.id} className="sp-assunto">
+                          <CartaoAssunto
+                            assunto={assunto}
+                            dados={metricasAssunto(materia, modulo, assunto)}
+                            expandido={Boolean(assuntosExpandidos[assunto.id])}
+                            subassuntos={historiaPernambuco}
+                            abrirPerfil={() => setPerfilAssunto({ materia, modulo, assunto })}
+                            concluir={() => definirConclusaoAssunto(materia.id, assunto.id, !conteudoConcluido(assunto), modulo.id)}
+                            alternar={() => alternarAssunto(assunto.id)}
+                            estudar={() => abrirCentral(materia, modulo, assunto)}
+                            proximaAula={urlAula ? () => window.open(urlAula, "_blank", "noopener,noreferrer") : undefined}
+                            notas={!moduloCurso ? () => setEditor({ materiaId: materia.id, moduloId: modulo.id, assuntoId: assunto.id }) : undefined}
+                            abrirIA={() => abrirIA(materia, modulo, assunto)}
+                            excluir={!fonte && !trilhaFixa && !moduloCurso ? () => excluirAssunto(materia, modulo, assunto) : undefined}
+                          >
                               {assunto.complementarAoEdital && (
                                 <span className="conteudos-origem-badge">
                                   {assunto.vinculoCurso?.status === "ambiguo"
@@ -719,77 +723,6 @@ export default function Estudos() {
                                   Revisar associação
                                 </button>
                               )}
-                            </div>
-                            {(() => {
-                              const totalAulas = assunto.aulas?.length ?? 0;
-                              const aulasConcluidas = assunto.aulas?.filter((aula) => aula.concluida).length ?? 0;
-                              const percentualAulas = totalAulas > 0
-                                ? Math.round((aulasConcluidas / totalAulas) * 100)
-                                : (assunto.concluido ? 100 : 0);
-                              return totalAulas > 0 ? (
-                                <div className="conteudos-progresso-assunto">
-                                  <div className="conteudos-progresso-assunto-topo">
-                                    <span>{aulasConcluidas} de {totalAulas} aulas</span>
-                                    <strong>{percentualAulas}%</strong>
-                                  </div>
-                                  <div className="conteudos-progresso-assunto-barra">
-                                    <div style={{ width: `${percentualAulas}%` }} />
-                                  </div>
-                                </div>
-                              ) : null;
-                            })()}
-                            {((assunto.aulas?.length ?? 0) > 0 || (assunto.tarefas?.length ?? 0) > 0) && (
-                              <button
-                                type="button"
-                                className="conteudos-detalhes-toggle"
-                                onClick={() => alternarAssunto(assunto.id)}
-                                aria-expanded={Boolean(assuntosExpandidos[assunto.id])}
-                              >
-                                {assuntosExpandidos[assunto.id]
-                                  ? "Ocultar etapas"
-                                  : historiaPernambuco
-                                    ? `Ver ${assunto.aulas?.length ?? 0} subassunto${assunto.aulas?.length === 1 ? "" : "s"} (aulas) e ${assunto.tarefas?.length ?? 0} tarefa${assunto.tarefas?.length === 1 ? "" : "s"}`
-                                    : `Ver ${assunto.aulas?.length ?? 0} aula${assunto.aulas?.length === 1 ? "" : "s"} e ${assunto.tarefas?.length ?? 0} tarefa${assunto.tarefas?.length === 1 ? "" : "s"}`}
-                              </button>
-                            )}
-                            {(() => {
-                              const m = metricasAssunto(materia, modulo, assunto);
-                              return (
-                                <div className="conteudos-metricas-aula">
-                                  <span>⏱ {m.minutos} min</span>
-                                  <span>❓ {m.totalQuestoes} questões</span>
-                                  {m.totalQuestoes > 0 && <span>◎ {m.aproveitamento}%</span>}
-                                  {m.revisoesPendentes > 0 && <span>↻ {m.revisoesPendentes} {m.revisoesPendentes === 1 ? "revisão" : "revisões"} pendente{m.revisoesPendentes === 1 ? "" : "s"}</span>}
-                                   {m.revisoesConcluidas > 0 && <span>✓ {m.revisoesConcluidas} {m.revisoesConcluidas === 1 ? "revisão" : "revisões"} concluída{m.revisoesConcluidas === 1 ? "" : "s"}</span>}
-                                </div>
-                              );
-                            })()}
-                          </div>
-
-                          <span className={`prioridade prioridade-${assunto.prioridade}`}>{assunto.prioridade}</span>
-
-                          <div className="conteudos-acoes-aula conteudos-acoes-unificadas">
-                            <button type="button" onClick={() => abrirCentral(materia, modulo, assunto)}>▶ Estudar</button>
-
-                            {(assunto.aulas?.[0]?.url || assunto.aula) && (
-                              <button type="button" onClick={() => window.open(
-                                assunto.aulas?.find((aula) => !aula.concluida)?.url ?? assunto.aulas?.[0]?.url ?? assunto.aula,
-                                "_blank",
-                                "noopener,noreferrer"
-                              )}>🎥 Próxima aula</button>
-                            )}
-
-                            {!moduloCurso && (
-                              <button
-                                type="button"
-                                onClick={() => setEditor({ materiaId: materia.id, moduloId: modulo.id, assuntoId: assunto.id })}
-                              >
-                                📝 Notas
-                              </button>
-                            )}
-
-                            <button type="button" onClick={() => abrirIA(materia, modulo, assunto)}>🤖 IA</button>
-
                             {!unificar && !fonte && !trilhaFixa && !moduloCurso && (materia.modulos ?? []).length > 1 && (
                               <select
                                 className="conteudos-mover conteudos-mover-compacto"
@@ -803,19 +736,7 @@ export default function Estudos() {
                               </select>
                             )}
 
-                            {!fonte && !trilhaFixa && !moduloCurso && (
-                              <button
-                                type="button"
-                                className="conteudos-excluir-compacto"
-                                title="Excluir assunto"
-                                aria-label={`Excluir ${assunto.nome}`}
-                                onClick={() => excluirAssunto(materia, modulo, assunto)}
-                              >
-                                🗑
-                              </button>
-                            )}
-                          </div>
-
+                          </CartaoAssunto>
                           {assuntosExpandidos[assunto.id] && (
                             <div className="conteudos-etapas-assunto">
                               {(assunto.aulas ?? []).length > 0 && (
@@ -953,24 +874,6 @@ function normalizarMateriaComModulos(materia: Materia): Materia {
     assuntos: materia.assuntos ?? [],
   };
   return { ...materia, modulos: [modulo], assuntos: modulo.assuntos };
-}
-
-function StatusAssunto({ assunto }: { assunto: Assunto }) {
-  const aulas = assunto.aulas ?? [];
-  const feitas = aulas.filter((aula) => aula.concluida).length;
-  const status = conteudoConcluido(assunto)
-    ? "concluido"
-    : feitas > 0
-      ? "andamento"
-      : "pendente";
-
-  const rotulo = status === "concluido"
-    ? "Concluído"
-    : status === "andamento"
-      ? "Em andamento"
-      : "Pendente";
-
-  return <span className={`conteudos-status-badge status-${status}`}>{rotulo}</span>;
 }
 
 function sincronizarEspelhoLegado(materia: Materia): Materia {

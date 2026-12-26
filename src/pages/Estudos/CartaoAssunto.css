@@ -1,0 +1,56 @@
+.conteudos-container .conteudos-modulo-card,
+.conteudos-container .conteudos-grupo-agregado,
+.conteudos-container .conteudos-etapas-assunto {
+  background:var(--study-surface-soft); border-color:var(--study-border);color:var(--study-text);
+}
+.conteudos-container .conteudos-grupo-cabecalho,
+.conteudos-container .conteudos-grupo-cabecalho[aria-expanded],
+.conteudos-container .conteudos-etapa-linha {
+  background:var(--study-surface);border-color:var(--study-border);color:var(--study-text);
+}
+.conteudos-container :is(.conteudos-modulo-toggle,.conteudos-modulo-toggle h3,.conteudos-grupo-titulo,.conteudos-etapas-assunto h4,.conteudos-check-aula span) {color:var(--study-text)}
+.conteudos-container :is(.conteudos-grupo-progresso,.conteudos-modulo-topo small,.conteudos-materia-topo p) {color:var(--study-text-soft);font-size:15px}
+.conteudos-container .conteudos-materia-acoes strong {color:var(--study-accent)}
+.conteudos-container .conteudos-progresso {background:var(--study-border)}
+.conteudos-container .conteudos-progresso div {background:var(--study-accent)}
+.conteudos-container .conteudos-assuntos {gap:16px}
+.sp-assunto {scroll-margin-top:110px;border:1px solid var(--linha);background:var(--painel);border-radius:16px;padding:clamp(14px,2vw,24px)}
+.sp-assunto+.sp-assunto {margin-top:14px}
+.sp-cartao {display:grid;gap:15px;grid-template-columns:minmax(0,1fr)}
+.sp-cartao :is(.sp-cabecalho,.sp-comandos,.sp-estado,.sp-prioridade,.sp-pendente,.sp-etapas,.sp-andamento) {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp-cartao .sp-cabecalho {color:var(--apoio);font-size:15px;column-gap:20px;font-weight:600}
+.sp-cartao .sp-estado {cursor:pointer;min-height:32px}
+.sp-estado input[type=checkbox] {width:21px;height:21px;accent-color:var(--verde);cursor:pointer;margin:0}
+.sp-cartao .sp-pendente {margin-left:auto;color:var(--ouro)}
+.sp-cartao h3 {margin:0;line-height:1.18}
+.sp-assunto .sp-cartao button.sp-nome {
+  text-align:left;color:var(--texto);font:700 27px/1.2 "Saira Condensed",sans-serif;cursor:pointer;
+  border:0;background:transparent;padding:0;box-shadow:none;overflow-wrap:anywhere;max-width:100%;
+}
+.sp-assunto .sp-cartao button.sp-nome:hover {color:var(--ouro)}
+.sp-cartao .sp-andamento {flex:1 1 225px;gap:12px;font-size:15px;color:var(--apoio)}
+.sp-cartao progress {appearance:none;border:none;flex:1;width:60px;height:7px;border-radius:9px;overflow:hidden;background:var(--linha);accent-color:var(--ouro)}
+.sp-cartao progress::-webkit-progress-bar {background:var(--linha)}
+.sp-cartao progress::-webkit-progress-value {background:var(--ouro)}
+.sp-cartao progress::-moz-progress-bar {background:var(--ouro)}
+.sp-cartao .sp-etapas button.sp-acao {background:none;border:0;padding:6px 0;color:var(--ouro);margin-right:12px}
+.sp-etapas button[aria-expanded=true] svg {transform:rotate(180deg)}
+.sp-cartao .sp-comandos {padding-top:16px;border-top:1px solid var(--linha)}
+.sp-cartao .sp-comandos button.sp-excluir {margin-left:auto;color:var(--vermelho);border-color:color-mix(in srgb,var(--vermelho) 42%,transparent)}
+.sp-assunto .conteudos-etapa-linha button {background:var(--painel);color:var(--texto);border:1px solid var(--linha);border-radius:9px;padding:10px;min-height:44px;cursor:pointer}
+@container (max-width:640px) {
+  .sp-cartao .sp-pendente {margin-left:0}
+  .sp-cartao .sp-comandos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sp-cartao .sp-comandos button.sp-acao {margin:0;padding:9px 5px;font-size:15px}
+  .sp-cartao .sp-etapas {gap:2px}
+  .sp-cartao .sp-andamento {flex-basis:100%}
+  .sp-assunto .sp-cartao button.sp-nome {font-size:24px}
+}
+@container (max-width:290px) {
+  .sp-cartao .sp-comandos {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px) {
+  .conteudos-container .conteudos-materia-card {padding:12px}
+  .conteudos-container :is(.conteudos-modulo-card,.conteudos-grupo-agregado) {padding:8px 0;border:none;background:transparent}
+  .conteudos-container .conteudos-assuntos {padding:0}
+}
