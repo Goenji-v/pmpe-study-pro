@@ -54,3 +54,7 @@
   .conteudos-container :is(.conteudos-modulo-card,.conteudos-grupo-agregado) {padding:8px 0;border:none;background:transparent}
   .conteudos-container .conteudos-assuntos {padding:0}
 }
+.sp-assunto:focus {outline:2px solid var(--ouro);outline-offset:2px}
+@container (max-width:640px) {
+  .sp-cartao .sp-comandos button:nth-child(3) {grid-column:1/-1}
+}

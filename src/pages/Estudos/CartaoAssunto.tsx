@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight, ChevronDown, Flag, NotebookPen, Play, RotateCcw, Sparkles, Trash2, Video } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Flag, NotebookPen, Paperclip, Play, RotateCcw, Sparkles, Trash2, Video } from "lucide-react";
 import { conteudoConcluido } from "../../services/conteudos/navegarConteudos";
 import type { Assunto } from "../../types";
 import ResumoAssunto, { type MetricasAssunto } from "../../components/PerfilAssunto/ResumoAssunto";
@@ -12,6 +12,7 @@ type Props = {
   expandido: boolean;
   subassuntos?: boolean;
   abrirPerfil: Acao;
+  adicionarMaterial: Acao;
   concluir: Acao;
   alternar: Acao;
   estudar: Acao;
@@ -61,6 +62,7 @@ export default function CartaoAssunto(p: Props) {
     <div className="sp-comandos">
       <button className="sp-acao sp-principal" type="button" onClick={p.estudar}><Play/>Estudar</button>
       <button className="sp-acao" type="button" onClick={p.abrirPerfil}>Ver perfil<ArrowUpRight/></button>
+      <button className="sp-acao" type="button" onClick={p.adicionarMaterial}><Paperclip/>Adicionar material</button>
       {p.proximaAula && <button className="sp-acao" type="button" onClick={p.proximaAula}><Video/>Próxima aula</button>}
       {p.notas && <button className="sp-acao" type="button" onClick={p.notas}><NotebookPen/>Notas</button>}
       <button className="sp-acao" type="button" onClick={p.abrirIA}><Sparkles/>IA</button>

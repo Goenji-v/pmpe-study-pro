@@ -1,3 +1,5 @@
+import { criarIdUnico, moduloPessoal, normalizarTexto, novoAssuntoManual } from "../../utils/materiaPessoal";
+import NovaMateria from "./NovaMateria";
 import { modulosCadastro } from "../../utils/modulosCadastro";
 import PerfilAssunto from "../../components/PerfilAssunto/PerfilAssunto";
 import { calcularMetricasDoAssunto } from "../../utils/metricasAssunto";
@@ -91,7 +93,11 @@ export default function Estudos() {
       }, 0);
     }
   }, [location.pathname, location.state]);
-  const [nomeMateria, setNomeMateria] = useState("");
+  const [cadastro, setCadastro] = useState<{materiaId: string; assuntoId?: string; abrirPerfil?: boolean} | undefined>(() => {
+    const retorno = location.state?.materialAdicionado;
+    if (retorno?.materiaId && retorno?.assuntoId) return { ...retorno, abrirPerfil: true };
+  });
+  const campoAssunto = useRef<HTMLInputElement>(null);
   const [materiaNovoModulo, setMateriaNovoModulo] = useState("");
   const [nomeModulo, setNomeModulo] = useState("");
   const [materiaNovoAssunto, setMateriaNovoAssunto] = useState("");
@@ -213,7 +219,9 @@ export default function Estudos() {
       showToast("Não foi possível abrir o cadastro. Verifique o armazenamento do navegador.", "error");
       return;
     }
-    navigate("/materiais");
+    navigate("/materiais", { state: { origemAssunto: {
+      materiaId: materia.id, moduloId: modulo.id, assuntoId: assunto.id,
+    } } });
   }
 
   function abrirCentral(materia: Materia, modulo: Modulo, assunto: Assunto) {
@@ -249,29 +257,63 @@ export default function Estudos() {
     );
   }
 
-  type Cadastro = "materia" | "modulo" | "assunto";
+  type Cadastro = "modulo" | "assunto";
   const [avisoCadastro, setAvisoCadastro] = useState<Partial<Record<Cadastro, string>>>({});
   function avisar(campo: Cadastro, texto = "") {
     setAvisoCadastro(atual => ({ ...atual, [campo]: texto }));
   }
 
-  function adicionarMateria() {
-    const nome = nomeMateria.trim();
-    if (!nome) return avisar("materia", "Informe o nome da matéria.");
-    if (materias.some((m) => normalizarTexto(m.nome) === normalizarTexto(nome))) {
-      return avisar("materia", "Essa matéria já existe.");
-    }
+  function revelarCadastro(materiaId: string, assuntoId?: string) {
+    setBusca("");
+    setFocoMissao(null);
+    setCadastro({ materiaId, assuntoId });
+  }
 
-    const id = criarIdUnico(nome);
-    const moduloGeral: Modulo = { id: `modulo-geral-${id}`, nome: "Geral", ordem: 0, assuntos: [] };
-    const novaMateria: Materia = { id, nome, modulos: [moduloGeral], assuntos: [] };
-    setMaterias((anteriores) => [...anteriores, novaMateria]);
-    setNomeMateria("");
-    setMateriaNovoModulo(id);
-    setMateriaNovoAssunto(id);
-    setModuloNovoAssunto(moduloGeral.id);
-    avisar("materia");
-    showToast("Matéria adicionada.", "success");
+  useEffect(() => {
+    if (!cadastro) return;
+    const materia = visiveis.find(item => item.id === cadastro.materiaId);
+    const modulo = materia?.modulos?.[0];
+    if (!materia || !modulo) {
+      showToast("Cadastro fora da fonte atual. Confira o curso ou edital selecionado.", "warning");
+      setCadastro(undefined);
+      return;
+    }
+    const chave = materia.id + ":" + modulo.id;
+    const entrada = listarAssuntosUnificadosComModulo(materias.find(m => m.id === materia.id) ?? materia);
+    const alvo = cadastro.assuntoId && entrada.find(({ assunto }) =>
+      assunto.id === cadastro.assuntoId || assunto.origensUnificadas?.some(o => o.assuntoId === cadastro.assuntoId)
+    )?.assunto;
+    const grupo = alvo && !trilhaRdcAtiva && agruparAssuntosParaExibicao(materia.nome, modulo.id,
+      entrada.map(item => item.assunto).filter(a => a.identidadeConteudo?.status !== "revisar"))
+      .find(g => g.tipo !== "unico" && g.assuntos.some(a => a.id === alvo.id));
+    setModulosFechados(anterior => ({ ...anterior, [chave]: false }));
+    if (grupo) setAssuntosExpandidos(anterior => ({ ...anterior, [grupo.chave]: true }));
+    const frame = requestAnimationFrame(() => {
+      const cartao = alvo && document.getElementById("conteudo-missao-" + alvo.id);
+      const elemento = cartao || document.getElementById("materia-" + materia.id);
+      elemento?.focus({ preventScroll: true });
+      elemento?.scrollIntoView({ block: "center" });
+      if (cadastro.abrirPerfil && alvo) {
+        const origem = entrada.find(item => item.assunto.id === alvo.id);
+        if (origem) setPerfilAssunto({ materia, ...origem });
+      }
+      setCadastro(undefined);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [cadastro, visiveis, materias, trilhaRdcAtiva, showToast]);
+
+  function prepararAssunto(materia: Materia, modulo: Modulo) {
+    setMateriaNovoAssunto(materia.id);
+    setModuloNovoAssunto(modulo.id);
+    avisar("assunto");
+  }
+
+  function adicionarMateria(materia: Materia, modulo: Modulo) {
+    setMaterias(anteriores => [...anteriores, materia]);
+    setMateriaNovoModulo(materia.id);
+    prepararAssunto(materia, modulo);
+    revelarCadastro(materia.id, modulo.assuntos[0]?.id);
+    showToast(modulo.assuntos.length ? "Matéria e primeiro assunto adicionados." : "Matéria adicionada.", "success");
   }
 
   function adicionarModulo() {
@@ -316,16 +358,7 @@ export default function Estudos() {
     if (modulo.assuntos.some((a) => normalizarTexto(a.nome) === normalizarTexto(nome))) {
       return avisar("assunto", "Esse assunto já existe nesse módulo.");
     }
-    const novoAssunto: Assunto = {
-      id: criarIdUnico(`${materia.nome}-${modulo.nome}-${nome}`),
-      nome,
-      concluido: false,
-      prioridade: prioridadeAssunto,
-      resumo: "",
-      anotacoes: "",
-      materiais: [],
-      atualizadoEm: new Date().toISOString(),
-    };
+    const novoAssunto = novoAssuntoManual(materia.nome, modulo.nome, nome, prioridadeAssunto);
     atualizarMateria(materia.id, (m) => ({
       ...m,
       modulos: (m.modulos ?? []).map((mod) =>
@@ -335,6 +368,7 @@ export default function Estudos() {
     setNomeAssunto("");
     setPrioridadeAssunto("media");
     avisar("assunto");
+    revelarCadastro(materia.id, novoAssunto.id);
     showToast("Assunto adicionado.", "success");
   }
 
@@ -563,14 +597,9 @@ export default function Estudos() {
       <FonteEstudoSelector />
       <AssociacoesConteudo />
       <div className="conteudos-cadastros conteudos-cadastros-3">
-        <article className="conteudos-painel-form" onChange={() => avisar("materia")}>
+        <article className="conteudos-painel-form">
           <h2>Nova matéria</h2>
-          <div className="conteudos-linha-form">
-            <input id="nova-materia" aria-label="Nome da nova matéria" value={nomeMateria} onChange={(e) => setNomeMateria(e.target.value)}
-              placeholder="Ex.: Direito Administrativo" />
-            <button type="button" onClick={adicionarMateria}>Adicionar</button>
-          </div>
-          {avisoCadastro.materia && <p className="conteudos-aviso" role="alert">{avisoCadastro.materia}</p>}
+          <NovaMateria nomes={materias.map(m => m.nome)} aoCriar={adicionarMateria}/>
         </article>
 
         <article className="conteudos-painel-form" onChange={() => avisar("modulo")}>
@@ -603,7 +632,7 @@ export default function Estudos() {
               {materiasCadastro.find((m) => m.id === materiaNovoAssunto)?.modulos?.map((mod) =>
                 <option key={mod.id} value={mod.id}>{mod.nome}</option>)}
             </select>
-            <input value={nomeAssunto} onChange={(e) => setNomeAssunto(e.target.value)} placeholder="Ex.: Artigo 5º" />
+            <input ref={campoAssunto} aria-label="Nome do novo assunto" value={nomeAssunto} onChange={(e) => setNomeAssunto(e.target.value)} placeholder="Ex.: Artigo 5º" />
             <select value={prioridadeAssunto} onChange={(e) => setPrioridadeAssunto(e.target.value as Prioridade)}>
               <option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option>
             </select>
@@ -622,6 +651,7 @@ export default function Estudos() {
           normalizarTexto(materia.nome)
         );
         const cursoImportado = materiaTemCursoImportado(materia);
+        const pessoal = moduloPessoal(materia);
         const modulosOriginais = materia.modulos ?? [];
         const unificar = true;
         const modulosExibidos = modulosOriginais.length ? [{ ...modulosOriginais[0], nome: "Assuntos",
@@ -631,7 +661,7 @@ export default function Estudos() {
         const concluidos = todos.filter(conteudoConcluido).length;
         const progresso = calcularProgressoAssuntos(todos).percentual;
         return (
-          <article key={materia.id} className="conteudos-materia-card">
+          <article key={materia.id} tabIndex={-1} id={"materia-" + materia.id} className="conteudos-materia-card">
             <div className="conteudos-materia-topo">
               <div><h2>{materia.nome}</h2><p>{concluidos} de {todos.length} assuntos concluídos · {progresso}% das aulas</p></div>
               <div className="conteudos-materia-acoes">
@@ -640,7 +670,7 @@ export default function Estudos() {
                 {trilhaFixa && (
                   <button type="button" className="conteudos-importar" onClick={() => abrirImportacao(materia)}>Importar progresso</button>
                 )}
-                {!fonte && !trilhaFixa && !cursoImportado && (
+                {(!fonte || (pessoal && !materia.assuntos.some(a => a.origemEditalId))) && !trilhaFixa && !cursoImportado && (
                   <button type="button" className="conteudos-excluir" onClick={() => excluirMateria(materia)}>Excluir matéria</button>
                 )}
               </div>
@@ -712,20 +742,21 @@ export default function Estudos() {
                                 const moduloCurso = moduloGerenciadoPorCurso(modulo);
                                 const urlAula = assunto.aulas?.find(a => !a.concluida)?.url ?? assunto.aulas?.[0]?.url ?? assunto.aula;
                                 return (
-                        <div key={assunto.id} id={"conteudo-missao-" + assunto.id} className="sp-assunto">
+                        <div key={assunto.id} id={"conteudo-missao-" + assunto.id} className="sp-assunto" tabIndex={-1}>
                           <CartaoAssunto
                             assunto={assunto}
                             dados={metricasAssunto(materia, modulo, assunto)}
                             expandido={Boolean(assuntosExpandidos[assunto.id])}
                             subassuntos={historiaPernambuco}
                             abrirPerfil={() => setPerfilAssunto({ materia, modulo, assunto })}
+                            adicionarMaterial={() => adicionarMaterial({ materia, modulo, assunto })}
                             concluir={() => definirConclusaoAssunto(materia.id, assunto.id, !conteudoConcluido(assunto), modulo.id)}
                             alternar={() => alternarAssunto(assunto.id)}
                             estudar={() => abrirCentral(materia, modulo, assunto)}
                             proximaAula={urlAula ? () => window.open(urlAula, "_blank", "noopener,noreferrer") : undefined}
                             notas={!moduloCurso ? () => setEditor({ materiaId: materia.id, moduloId: modulo.id, assuntoId: assunto.id }) : undefined}
                             abrirIA={() => abrirIA(materia, modulo, assunto)}
-                            excluir={!fonte && !trilhaFixa && !moduloCurso ? () => excluirAssunto(materia, modulo, assunto) : undefined}
+                            excluir={(!fonte || pessoal?.id === modulo.id) && !trilhaFixa && !moduloCurso ? () => excluirAssunto(materia, modulo, assunto) : undefined}
                           >
                               {assunto.complementarAoEdital && (
                                 <span className="conteudos-origem-badge">
@@ -802,7 +833,15 @@ export default function Estudos() {
                               ); })}
                             </div>
                           ))}
-                          {modulo.assuntos.length === 0 && <p className="conteudos-sem-assuntos">Módulo sem assuntos.</p>}
+                          {modulo.assuntos.length === 0 && (pessoal && !trilhaFixa ?
+                            <div className="sp-vazio">
+                              <span>Adicione seu primeiro assunto para estudar e anexar materiais.</span>
+                              <button type="button" onClick={() => {
+                                prepararAssunto(materia, pessoal);
+                                campoAssunto.current?.focus();
+                                campoAssunto.current?.scrollIntoView({ block: "center" });
+                              }}>Adicionar primeiro assunto</button>
+                            </div> : <p className="conteudos-sem-assuntos">Módulo sem assuntos.</p>)}
                         </div>
                       </>
                     )}
@@ -1137,21 +1176,4 @@ function rotuloTipoTarefa(tipo: TipoTarefaAssunto) {
     outra: "Outra",
   };
   return rotulos[tipo];
-}
-
-function criarIdUnico(texto: string) {
-  const base = normalizarTexto(texto)
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-  return `${base || "item"}-${crypto.randomUUID().slice(0, 8)}`;
-}
-
-function normalizarTexto(texto: string) {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, " ");
 }

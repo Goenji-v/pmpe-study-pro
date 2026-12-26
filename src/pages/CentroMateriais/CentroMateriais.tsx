@@ -1,6 +1,6 @@
 import { useAuth } from "../../context/AuthContext";
 import { consultarUploadR2 } from "../../services/storageR2Service";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { modulosCadastro } from "../../utils/modulosCadastro";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
@@ -36,6 +36,9 @@ type ModoCadastro = "arquivo" | "link";
 
 export default function CentroMateriais() {
   const { materias, configuracoes } = useApp();
+  const navigate = useNavigate();
+  const origem = useLocation().state?.origemAssunto;
+  const destinoConfirmado = useRef<{ materiaId: string; assuntoId: string } | undefined>(undefined);
   const { usuario } = useAuth();
   const consultaIniciada = useRef<string | undefined>(undefined);
   function anteciparConsulta() {
@@ -354,6 +357,10 @@ export default function CentroMateriais() {
         ? await salvarArquivoMaterial({ ...dados, arquivo: arquivo! }, setProgresso)
         : await salvarLinkMaterial({ ...dados, url, categoriaLink }, setProgresso);
 
+      if (origem && origem.materiaId === dados.materiaId && origem.moduloId === dados.moduloId &&
+          dados.assuntoId && origem.assuntoId === dados.assuntoId) {
+        destinoConfirmado.current = { materiaId: dados.materiaId, assuntoId: dados.assuntoId };
+      }
       setMateriais(anteriores => [
         novoMaterial, ...anteriores.filter(item => item.id !== novoMaterial.id),
       ]);
@@ -472,6 +479,10 @@ export default function CentroMateriais() {
       )}
 
       {progresso && <ProgressoCadastro progresso={progresso} nome={nome.trim()} aoConfirmar={() => {
+        if (destinoConfirmado.current) {
+          navigate("/estudos", { replace: true, state: { materialAdicionado: destinoConfirmado.current } });
+          return;
+        }
         limparFormulario();
         enviando.current = false;
         setProgresso(null);
@@ -691,7 +702,13 @@ export default function CentroMateriais() {
                     type="file"
                     accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp"
                     aria-describedby={arquivo ? "material-selecionado" : undefined}
-                    onChange={(evento) => setArquivo(evento.target.files?.[0] ?? null)}
+                    onChange={(evento) => {
+                      const escolhido = evento.target.files?.[0] ?? null;
+                      if (escolhido && (!nome.trim() || nome === arquivo?.name.replace(/\.[^.]+$/, ""))) {
+                        setNome(escolhido.name.replace(/\.[^.]+$/, "") || escolhido.name);
+                      }
+                      setArquivo(escolhido);
+                    }}
                   />
                 </label>
                 {arquivo && (

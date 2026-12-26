@@ -51,6 +51,7 @@ export default function AmostraConteudos() {
         </div> :
         <div className="sp-assunto">
           <CartaoAssunto assunto={assunto} dados={dados} expandido={modo === "aula"}
+            adicionarMaterial={() => {setPerfil(true);setAdicionar(true);}}
             abrirPerfil={() => setPerfil(true)} concluir={() => setFeito(!feito)}
             alternar={() => alternar("aula")} estudar={() => alternar("estudar")}
             proximaAula={() => alternar("aula")} notas={() => alternar("notas")}

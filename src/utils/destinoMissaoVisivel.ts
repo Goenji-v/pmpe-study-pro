@@ -3,6 +3,7 @@ import type { MissaoPlano } from "../data/planoPMPE";
 import { obterReferenciasDaMissao } from "../data/planoPMPE";
 import { chaveDaMateria } from "./desempenhoMaterias";
 import { correspondeAoHistoricoRdc } from "./historicoAssuntoEquivalente";
+import { moduloPessoal } from "./materiaPessoal";
 import { fonteEstudoAtiva, materiasDaFonte } from "./fonteEstudo";
 import { exibirTrilhaRdcEmConteudos } from "./completarConteudosSoldadoPMPE";
 import { listarModulosDaMateria } from "../services/conteudos/navegarConteudos";
@@ -13,7 +14,17 @@ export function materiasVisiveisNosEstudos(materias: Materia[], config: Configur
     const modulos = listarModulosDaMateria(materia);
     return { ...materia, modulos, assuntos: modulos.flatMap(m => m.assuntos) };
   });
-  return fonte ? base : exibirTrilhaRdcEmConteudos(base, config);
+  if (!fonte) return exibirTrilhaRdcEmConteudos(base, config);
+  // A coleção pessoal aparece em Conteúdos e Materiais, sem alterar o plano da fonte.
+  const visiveis = new Set(base.map(m => m.id));
+  for (const materia of materias) {
+    const pessoal = moduloPessoal(materia);
+    if (!pessoal || visiveis.has(materia.id)) continue;
+    const modulos = listarModulosDaMateria(materia).filter(m =>
+      m.id === pessoal.id || (!m.id.startsWith("curso") && m.assuntos.every(a => a.origemConteudo === "manual")));
+    base.push({ ...materia, modulos, assuntos: modulos.flatMap(m => m.assuntos) });
+  }
+  return base;
 }
 
 type Destino = { materia: Materia; modulo: Modulo; assunto: Assunto; aula?: AulaAssunto };
