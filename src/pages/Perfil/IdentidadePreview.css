@@ -11,3 +11,38 @@
   text-shadow:0 1px 5px #000;
   box-shadow:inset 0 0 0 200px #070d194d;
 }
+
+.id-preview .id-heading {flex-wrap:wrap}
+.id-heading a.id-adicionar {display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:16px;color:#fff;background:#c0233b;min-height:44px;padding:11px 16px;text-decoration:none;border-radius:10px}
+.id-heading a.id-adicionar:hover {background:#ac1f34}
+.id-preview .id-card-brand:not([class*="fundo-perfil-"]) {background:linear-gradient(112deg,#bc1c34 0%,#a41630 65%,#831128 100%)}
+.id-preview .id-card-brand>span {font-size:12px;font-weight:600}
+.id-preview .id-information dl {margin:0;gap:16px}
+.id-information dl>div {border-top:1px solid var(--id-border);padding-top:12px}
+.id-preview .id-information dt {font-size:13px}
+.id-preview .id-information dd {font:600 17px/1.4 Barlow,sans-serif}
+.id-preview .id-information .id-account-code {font:600 16px/1.5 ui-monospace,monospace}
+.id-patente {display:flex;align-items:center;gap:6px}
+.id-patente svg,.id-stats span svg {flex-shrink:0;color:var(--study-accent)}
+.id-preview .id-stats {grid-template-columns:repeat(4,minmax(0,1fr))}
+.id-preview .id-stats span {display:flex;align-items:center;gap:7px;font-size:15px;color:var(--study-text-soft);margin-bottom:5px}
+.id-preview .id-stats strong {overflow-wrap:anywhere}
+.id-preview .id-progress small,.id-preview .id-local-note {font-size:14px}
+.id-preview .id-upload {font-size:15px;font-weight:600;min-height:44px;display:grid;place-items:center}
+.id-preview .id-photo-column small {font-size:12px}
+@media(max-width:950px){
+  .id-preview .id-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .id-preview .id-card-body {grid-template-columns:1fr;gap:16px}
+  .id-preview .id-photo-column {display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center}
+  .id-preview .id-photo-column .id-photo {grid-row:1/5;width:94px;height:108px}
+  .id-preview .id-photo-column small {text-align:left}
+  .id-preview .id-photo-column .id-feedback {grid-column:1/-1}
+}
+@media(max-width:600px){
+  .id-preview .id-card-brand {gap:8px}
+  .id-preview .id-card-brand strong {font-size:21px}
+  .id-preview .id-card-brand>span {font-size:10px;max-width:95px}
+  .id-preview .id-progress>div {flex-wrap:wrap;gap:6px}
+  .id-preview .id-information dl {gap:12px}
+  .id-preview .id-stats span {font-size:14px}
+}

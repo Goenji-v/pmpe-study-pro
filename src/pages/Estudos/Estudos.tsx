@@ -63,6 +63,12 @@ export default function Estudos() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  useEffect(() => {
+    if (location.hash !== "#nova-materia") return;
+    const campo = document.getElementById("nova-materia");
+    campo?.focus();
+    campo?.scrollIntoView({ block: "center" });
+  }, [location.hash]);
   const buscaRef = useRef<HTMLInputElement>(null);
 
   const [busca, setBusca] = useState("");
@@ -560,7 +566,7 @@ export default function Estudos() {
         <article className="conteudos-painel-form" onChange={() => avisar("materia")}>
           <h2>Nova matéria</h2>
           <div className="conteudos-linha-form">
-            <input value={nomeMateria} onChange={(e) => setNomeMateria(e.target.value)}
+            <input id="nova-materia" aria-label="Nome da nova matéria" value={nomeMateria} onChange={(e) => setNomeMateria(e.target.value)}
               placeholder="Ex.: Direito Administrativo" />
             <button type="button" onClick={adicionarMateria}>Adicionar</button>
           </div>

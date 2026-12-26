@@ -175,7 +175,7 @@ export default function Perfil() {
 
   return (
     <section className="perfil-page">
-      <IdentidadePreview fundo={economia.fundoPerfilEquipado} gamificacao={gamificacao} titulo={tituloEquipado?.nome || gamificacao.tituloNivel} moedas={economia.moedas} conquistas={desbloqueadas}/>
+      <IdentidadePreview questoes={totalQuestoes} fundo={economia.fundoPerfilEquipado} gamificacao={gamificacao} titulo={tituloEquipado?.nome || gamificacao.tituloNivel} moedas={economia.moedas} conquistas={desbloqueadas}/>
       <div className="perfil-acoes"><Link to="/loja">Personalizar meu perfil</Link><Link to="/conquistas">Ver conquistas</Link>{tituloEquipado&&<button onClick={usarTituloPadrao}>Usar título do nível</button>}</div>
 
       <section className="perfil-secao perfil-insignias-destaque">
