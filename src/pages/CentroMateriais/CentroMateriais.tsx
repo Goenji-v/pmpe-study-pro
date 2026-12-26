@@ -96,6 +96,7 @@ export default function CentroMateriais() {
 
   const [progresso, setProgresso] = useState<ProgressoMaterial | null>(null);
   const enviando = useRef(false);
+  const campoNome = useRef<HTMLInputElement>(null);
   const campoArquivo = useRef<HTMLInputElement>(null);
   const avisoCadastro = useRef<HTMLDivElement>(null);
   const [erroCadastro, setErroCadastro] = useState("");
@@ -112,6 +113,7 @@ export default function CentroMateriais() {
     if (!salvo) return;
     try {
       const prefill = JSON.parse(salvo) as { materia?: string; modulo?: string; assunto?: string; materiaId?: string; moduloId?: string; assuntoId?: string };
+      campoNome.current?.focus();
       setMateriaId(prefill.materiaId ?? "");
       setModuloId(prefill.moduloId ?? "");
       setAssuntoId(prefill.assuntoId ?? "");
@@ -566,7 +568,8 @@ export default function CentroMateriais() {
                           evento.target.value
                         )
                       }
-                      placeholder="Ex.: Resumo Governo de Nassau"
+                      ref={campoNome}
+                  placeholder="Ex.: Resumo Governo de Nassau"
                     />
                   ) : (
                     <small>
@@ -582,11 +585,15 @@ export default function CentroMateriais() {
                   onChange={(evento) =>
                     setNome(evento.target.value)
                   }
+                  ref={campoNome}
                   placeholder="Ex.: Resumo Governo de Nassau"
                 />
               )}
             </Campo>
 
+            {assuntoId && !assuntoAtual && <p role="alert">
+              Este assunto não está disponível na fonte atual. Confira a matéria e o módulo antes de salvar.
+            </p>}
             <Campo label="Matéria">
               <select
                 value={materiaAtual?.id ?? ""}

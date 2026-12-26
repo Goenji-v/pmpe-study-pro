@@ -196,6 +196,20 @@ export default function Estudos() {
     return calcularMetricasDoAssunto({ materia, modulo, assunto, sessoes, questoes, revisoes });
   }
 
+  function adicionarMaterial({ materia, modulo, assunto }: NonNullable<typeof perfilAssunto>) {
+    try {
+      sessionStorage.setItem("pmpe:materiais:prefill", JSON.stringify({
+        materia: materia.nome, materiaId: materia.id, modulo: modulo.nome, moduloId: modulo.id,
+        assunto: assunto.nome, assuntoId: assunto.id,
+      }));
+    } catch {
+      setPerfilAssunto(null);
+      showToast("Não foi possível abrir o cadastro. Verifique o armazenamento do navegador.", "error");
+      return;
+    }
+    navigate("/materiais");
+  }
+
   function abrirCentral(materia: Materia, modulo: Modulo, assunto: Assunto) {
     const proximaAula = (assunto.aulas ?? [])
       .slice()
@@ -848,7 +862,7 @@ export default function Estudos() {
         );
       })()}
 
-      {perfilAssunto && <PerfilAssunto {...perfilAssunto} fechar={() => setPerfilAssunto(null)} />}
+      {perfilAssunto && <PerfilAssunto {...perfilAssunto} adicionarMaterial={() => adicionarMaterial(perfilAssunto)} fechar={() => setPerfilAssunto(null)} />}
       {assuntoEmEdicao && (
         <EditorAssuntoModal
           materia={assuntoEmEdicao.materia}
