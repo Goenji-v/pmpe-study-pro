@@ -638,6 +638,7 @@ export default function PlanoEstudos() {
                   itemSemana.numero
                 }
                 type="button"
+                aria-pressed={semanaSelecionada === itemSemana.numero}
                 className={
                   `plano-semana-botao ${
                     semanaSelecionada ===
@@ -698,6 +699,7 @@ export default function PlanoEstudos() {
               <button
                 key={itemDia.numero}
                 type="button"
+                aria-pressed={diaSelecionado === itemDia.numero}
                 className={
                   `plano-dia-botao ${
                     diaSelecionado ===
@@ -790,11 +792,12 @@ export default function PlanoEstudos() {
                     <strong>🎯 Missão 2 — Simulado</strong>
                     {simuladoDomingoConcluido && <span>✓ Concluído</span>}
                   </div>
-                  <div className="plano-domingo-form">
+                  <div className="plano-domingo-form plano-simulado-form">
                     <input
                       disabled={simuladoDomingoConcluido}
                       value={nomeSimulado}
                       onChange={(e) => setNomeSimulado(e.target.value)}
+                      aria-label="Nome do simulado"
                       placeholder="Nome do simulado"
                     />
                     <input
@@ -804,6 +807,7 @@ export default function PlanoEstudos() {
                       max="200"
                       value={totalSimulado}
                       onChange={(e) => setTotalSimulado(e.target.value)}
+                      aria-label="Quantidade de questões"
                       placeholder="Quantidade de questões · ex.: 60"
                     />
                     <small className="plano-domingo-ajuda">

@@ -35,10 +35,9 @@
 
 .plano-domingo-upload small {
   min-width: 0;
-  overflow: hidden;
   color: #94a3b8;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .plano-domingo-upload-desabilitado {

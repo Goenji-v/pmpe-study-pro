@@ -752,3 +752,52 @@ test("Calendário destaca hoje e a seleção separadamente e mantém a grade nos
     expect(medidas.pagina).toBeLessThanOrEqual(1);
   }
 });
+
+test("Plano de Estudos mantém o tema na semana, nos dias e no simulado de domingo", async ({page, context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  // Reproduz uma conta com plano PMPE e apenas o simulado no domingo.
+  const estado = nuvem.ler()!;
+  Object.assign(estado.configuracoes, {planoPadraoAtivo:true, redacaoIndependente:true, diaSimuladoSemanal:"dom"});
+  estado.syncRevision++;
+  await page.goto("/plano");
+  const plano = page.locator(".plano-container");
+  const ouro = "rgb(255, 194, 14)";
+  const grafite = "rgb(21, 21, 21)";
+  const semana = plano.locator(".plano-semana-botao").filter({hasText:"Semana 08"});
+  await semana.click();
+  await expect(semana).toHaveAttribute("aria-pressed", "true");
+  await expect(semana).toHaveCSS("border-top-color", ouro);
+  await expect(plano.locator(".plano-missao-card").first()).toHaveCSS("background-color", grafite);
+  const domingo = plano.locator(".plano-dia-botao").filter({hasText:"Domingo"});
+  await domingo.click();
+  await expect(domingo).toHaveAttribute("aria-pressed", "true");
+  await expect(domingo).toHaveCSS("color", ouro);
+  for (const seletor of [".plano-semana-botao", ".plano-dia-botao"]) {
+    const inativo = plano.locator(seletor + '[aria-pressed="false"]').first();
+    await expect(inativo).toHaveCSS("background-image", "none");
+    await expect(inativo).toHaveCSS("background-color", "rgb(17, 17, 17)");
+  }
+  const painel = plano.locator(".plano-rotina-domingo");
+  await expect(painel).toHaveCSS("background-image", "none");
+  await expect(painel).toHaveCSS("background-color", grafite);
+  await expect(painel.locator("article")).toHaveCount(1);
+  await expect(painel.locator("article")).toHaveCSS("background-color", "rgb(17, 17, 17)");
+  await expect(painel.getByLabel("Nome do simulado")).toHaveCSS("background-color", grafite);
+  await expect(painel.getByLabel("Quantidade de questões")).toHaveCSS("background-color", grafite);
+  await expect(painel.locator(".plano-domingo-upload")).toHaveCount(2);
+  await expect(painel.getByRole("button", {name:"Analisar e começar simulado"})).toHaveCSS("background-color", ouro);
+  for (const largura of [page.viewportSize()!.width, 320, 768, 1366]) {
+    await page.setViewportSize({width:largura, height:820});
+    const medidas = await painel.locator(".plano-rotina-blocos").evaluate(el => ({
+      sobra: el.clientWidth - el.querySelector("article")!.getBoundingClientRect().width,
+      excesso: el.scrollWidth - el.clientWidth,
+      pagina: document.documentElement.scrollWidth - innerWidth
+    }));
+    expect(Math.abs(medidas.sobra)).toBeLessThanOrEqual(1);
+    expect(medidas.excesso).toBeLessThanOrEqual(1);
+    expect(medidas.pagina).toBeLessThanOrEqual(1);
+  }
+});

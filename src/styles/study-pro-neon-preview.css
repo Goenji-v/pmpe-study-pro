@@ -152,7 +152,7 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout
 }
 
 html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),select,textarea) {
-  background-color:#111111 !important;
+  background-color:var(--study-field-bg, #111111) !important;
   color:var(--spn-white) !important;
   border-color:#555 !important;
   accent-color:var(--spn-gold);
@@ -615,4 +615,95 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]) .study-pro-
     text-shadow: none;
     &:hover:not(:disabled) { background: var(--study-accent-strong); }
   }
+}
+
+/* Plano de Estudos compartilhado pelo edital, pelo curso e pelo plano padrão. */
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]) .study-pro-neon .page-interna {
+  & :is(.plano-container, .plano-edital-wrapper) {
+    min-width: 0;
+    color: var(--study-text);
+  }
+  & :is(.plano-progresso-geral, .plano-pendencias-anteriores, .plano-edital-switch,
+        .plano-edital-dia-vazio, .plano-rotina-dia, .plano-extras div,
+        .plano-adaptacao-indices div, .plano-adaptacao-ranking article) {
+    background: var(--study-surface);
+    border-color: var(--study-border);
+    box-shadow: none;
+  }
+  & :is(.plano-semana-botao, .plano-dia-botao, .plano-pendencia-link,
+        .plano-rotina-blocos article, .plano-domingo-upload) {
+    background: var(--study-surface-soft);
+    color: var(--study-text);
+    border-color: var(--study-border);
+    box-shadow: none;
+  }
+  & :is(.plano-semana-botao, .plano-dia-botao, .plano-pendencia-link,
+        .plano-edital-switch button):hover:not([aria-pressed="true"]):not(.ativo) {
+    background: var(--study-surface-strong);
+    border-color: var(--study-accent-border);
+  }
+  & :is(.plano-semana-ativa, .plano-dia-ativo, .plano-edital-switch button.ativo) {
+    background: var(--study-accent-soft);
+    color: var(--study-accent);
+    border-color: var(--study-accent);
+    box-shadow: inset 0 -3px var(--study-accent);
+    font-weight: 700;
+  }
+  & :is(.plano-cabecalho p, .plano-progresso-geral span, .plano-semana-botao strong,
+        .plano-dia-botao small, .plano-resumo-semana p, .plano-titulo-dia span,
+        .plano-pendencias-anteriores > p, .plano-pendencia-assunto, .plano-domingo-ajuda,
+        .plano-domingo-upload small, .plano-rotina-blocos p, .plano-extras span,
+        .plano-missao-topo, .plano-unificado-aula, .plano-edital-dia-vazio span,
+        .plano-edital-switch button:not(.ativo)) { color: var(--study-muted); }
+  & :is(.plano-pendencia-link > strong,
+        .plano-missao-card p, .plano-domingo-upload strong, .plano-domingo-arquivo > span) {
+    color: var(--study-text-soft);
+  }
+  & :is(.plano-semana-ativa strong, .plano-dia-ativo small, .plano-resumo-semana > strong,
+        .plano-rotina-dia header small, .plano-pendencia-meta, .plano-pendencia-abrir,
+        .plano-modulo, .plano-domingo-rodape span, .plano-pendencias-anteriores summary) {
+    color: var(--study-accent);
+  }
+  & .plano-rotina-dia { border-color: var(--study-accent-border); }
+  & :is(.plano-rotina-dia header > span, .plano-tipo, .plano-adaptada-badge) {
+    background: var(--study-accent-soft);
+    color: var(--study-accent-strong);
+    border: 1px solid var(--study-accent-border);
+  }
+  & .plano-rotina-dia header > span { width: fit-content; }
+  & .plano-domingo-form input:not([type="file"]) {
+    --study-field-bg: var(--study-surface);
+    font-size: 15px;
+  }
+  & .plano-domingo-form input::placeholder { color: var(--study-muted); opacity: 1; }
+  & .plano-domingo-upload {
+    background: var(--study-surface-strong);
+    border-color: #666;
+  }
+  & .plano-domingo-upload:not(.plano-domingo-upload-desabilitado):hover {
+    background: var(--study-accent-soft);
+    border-color: var(--study-accent);
+  }
+  & :is(.plano-domingo-acao-missao button, .plano-pendencias-anteriores > button,
+        .plano-estudar):not(:disabled) {
+    background: var(--study-accent);
+    color: #151000;
+    border-radius: 10px;
+    padding: 11px 16px;
+    min-height: 44px;
+    font-weight: 800;
+    box-shadow: var(--spn-gold-glow);
+    cursor: pointer;
+  }
+  & :is(.plano-domingo-acao-missao button, .plano-pendencias-anteriores > button):hover:not(:disabled) {
+    background: var(--study-accent-strong);
+  }
+  & .plano-missao-card { border-left-color: var(--study-accent) !important; }
+  & .plano-missao-concluida { border-left-color: #4ade80 !important; }
+  & .plano-missao-acoes :is(.plano-aula, .plano-questoes, .plano-desmarcar) {
+    background: var(--spn-soft);
+    color: var(--study-text);
+    border: 1px solid #555;
+  }
+  & .plano-missao-acoes .plano-concluir { background: #136940; color: #fff; }
 }

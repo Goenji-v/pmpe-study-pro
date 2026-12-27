@@ -42,13 +42,16 @@
 
 .plano-semanas {
   display: grid;
-  grid-template-columns: repeat(8, minmax(105px, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 22px;
 }
 
 .plano-semana-botao,
 .plano-dia-botao {
+  min-width: 0;
+  min-height: 46px;
+  align-items: center;
   color: #ffffff;
   background: #1e293b;
   border: 1px solid #334155;
@@ -100,7 +103,7 @@
 
 .plano-dias {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 22px;
 }
@@ -108,7 +111,9 @@
 .plano-dia-botao {
   display: flex;
   justify-content: space-between;
-  padding: 12px 15px;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 12px;
 }
 
 .plano-dia-botao small {
@@ -140,7 +145,7 @@
 
 .plano-missoes-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 17px;
 }
 .plano-rotina-dia {
@@ -154,7 +159,29 @@
 .plano-rotina-dia header small { color:#93c5fd; font-weight:800; text-transform:uppercase; }
 .plano-rotina-dia header h3 { margin-top:4px; }
 .plano-rotina-dia header > span { padding:6px 10px; background:#1d4ed8; border-radius:999px; font-size:12px; font-weight:800; }
-.plano-rotina-blocos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.plano-rotina-blocos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.plano-rotina-blocos article:only-child { grid-column: 1 / -1; }
+.plano-rotina-blocos article,
+.plano-domingo-form,
+.plano-domingo-arquivo,
+.plano-domingo-upload,
+.plano-missao-card { min-width: 0; overflow-wrap: anywhere; }
+.plano-domingo-acao-missao button { min-height: 44px; white-space: normal; }
+.plano-domingo-form input:not([type="file"]) { min-height: 44px; }
+.plano-domingo-ajuda { line-height: 1.5; }
+@media (min-width: 1000px) {
+  .plano-rotina-blocos article:only-child .plano-simulado-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .plano-simulado-form .plano-domingo-ajuda { grid-column: 1 / -1; }
+  .plano-simulado-form .plano-domingo-arquivo { grid-template-rows: 1fr auto; }
+}
 .plano-rotina-blocos article { padding:15px; background:#0f172a; border:1px solid #334155; border-radius:12px; }
 .plano-rotina-blocos p { margin:7px 0 12px; color:#94a3b8; line-height:1.45; }
 .plano-rotina-blocos button { padding:9px 12px; border:0; border-radius:9px; background:#2563eb; color:#fff; font-weight:800; cursor:pointer; }
@@ -262,7 +289,7 @@
 
 .plano-extras {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 18px;
 }
@@ -311,7 +338,7 @@
 
   .plano-semanas,
   .plano-dias {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .plano-titulo-dia {

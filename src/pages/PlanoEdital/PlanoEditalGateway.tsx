@@ -468,6 +468,7 @@ export default function PlanoEditalGateway() {
               <button
                 key={itemSemana.numero}
                 type="button"
+                aria-pressed={semanaSelecionada === itemSemana.numero}
                 className={`plano-semana-botao ${
                   semanaSelecionada === itemSemana.numero
                     ? "plano-semana-ativa"
@@ -513,6 +514,7 @@ export default function PlanoEditalGateway() {
               <button
                 key={itemDia.id}
                 type="button"
+                aria-pressed={diaSelecionado === itemDia.diaSemana}
                 className={`plano-dia-botao ${
                   diaSelecionado === itemDia.diaSemana
                     ? "plano-dia-ativo"
