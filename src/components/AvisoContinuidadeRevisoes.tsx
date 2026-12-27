@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { useToast } from "../context/ToastContext";
@@ -9,11 +9,12 @@ export default function AvisoContinuidadeRevisoes() {
   const { materias, sessoes, questoes, revisoes, setRevisoes, configuracoes } = useApp();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [dispensado, setDispensado] = useState(false);
   const auditoria = useMemo(() => auditarContinuidadeRevisoes({ materias, sessoes, questoes, revisoes }),
     [materias, sessoes, questoes, revisoes]);
   const semIdentificacao = [...new Map(auditoria.semIdentificacao.map((r) =>
     [r.materia + ":" + r.assunto, r])).values()];
-  if (!auditoria.lacunas.length && !semIdentificacao.length) return null;
+  if (dispensado || (!auditoria.lacunas.length && !semIdentificacao.length)) return null;
 
   function recuperar() {
     setRevisoes((anteriores) => recuperarContinuidadeRevisoes({ materias, sessoes, questoes,
@@ -23,6 +24,7 @@ export default function AvisoContinuidadeRevisoes() {
   }
 
   return <aside className="aviso-continuidade" role="status" aria-label="Continuidade das revisões">
+    <button type="button" className="aviso-continuidade-fechar" aria-label="Dispensar aviso" title="Dispensar aviso" onClick={() => setDispensado(true)}>×</button>
     {auditoria.lacunas.length > 0 && <>
       <strong>{auditoria.lacunas.length} assunto(s) com estudo registrado e sem próximo retorno</strong>
       <p>Esses assuntos precisam voltar à agenda. A recuperação preserva as atividades anteriores e deixa os retornos vencidos disponíveis agora.</p>
