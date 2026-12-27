@@ -133,6 +133,8 @@ export default function GerarSimuladoIA() {
   const [salvarNoBanco, setSalvarNoBanco] = useState(true);
   const [preferenciaReuso, setPreferenciaReuso] =
     useState<PreferenciaReusoIA>("nao_respondidas");
+  const [falhaBanco, setFalhaBanco] = useState(false);
+  const [tentativaBanco, setTentativaBanco] = useState(0);
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
@@ -344,6 +346,11 @@ export default function GerarSimuladoIA() {
     [assuntosParaGerar.length, quantidade]
   );
 
+  const conteudosSemana = useMemo(
+    () => pegarAssuntosDaSemana(semanaSelecionada),
+    [semanaSelecionada]
+  );
+
   const quantidadeTotalPrevista =
     origem === "assunto"
       ? validacaoMultiAssunto.total
@@ -353,9 +360,7 @@ export default function GerarSimuladoIA() {
     let ativo = true;
 
     if (
-      origem !== "assunto" ||
-      !materiaSelecionada.trim() ||
-      assuntosParaGerar.length === 0 ||
+      (origem === "assunto" ? !materiaSelecionada.trim() || assuntosParaGerar.length === 0 : !conteudosSemana.length) ||
       !banca.trim()
     ) {
       setResumoBanco({
@@ -370,13 +375,23 @@ export default function GerarSimuladoIA() {
       };
     }
 
+    setCarregandoResumoBanco(true);
+    setFalhaBanco(false);
     const carregarResumo = async () => {
-      setCarregandoResumoBanco(true);
 
       try {
         const concursoAlvo =
           configuracoes.concurso || "PMPE";
 
+        if (origem === "semana") {
+          const semana = await selecionarDoCatalogoParaSimuladoIA({
+            conteudos: conteudosSemana, banca: banca.trim(), dificuldade, quantidade,
+            preferencia: preferenciaReuso, concursoAlvo,
+          });
+          if (ativo) setResumoBanco({totalCompativeis: semana.reutilizadas.length, naoRespondidas: 0,
+            disponiveisParaReuso: semana.reutilizadas.length, quantidadeGerar: semana.quantidadeGerar});
+          return;
+        }
         const resumos = await Promise.all(
           assuntosParaGerar.map((item) =>
             consultarResumoCatalogoIA({
@@ -428,6 +443,7 @@ export default function GerarSimuladoIA() {
         );
 
         if (ativo) {
+          setFalhaBanco(true);
           setResumoBanco({
             totalCompativeis: 0,
             naoRespondidas: 0,
@@ -442,12 +458,14 @@ export default function GerarSimuladoIA() {
       }
     };
 
-    void carregarResumo();
-
+    const timer = window.setTimeout(() => void carregarResumo(), 300);
     return () => {
       ativo = false;
+      window.clearTimeout(timer);
     };
   }, [
+    conteudosSemana,
+    tentativaBanco,
     assuntosParaGerar,
     banca,
     configuracoes.concurso,
@@ -458,11 +476,6 @@ export default function GerarSimuladoIA() {
     preferenciaReuso,
     quantidade,
   ]);
-
-  const conteudosSemana = useMemo(
-    () => pegarAssuntosDaSemana(semanaSelecionada),
-    [semanaSelecionada]
-  );
 
   const resumoPorMateria = useMemo(() => {
     const mapa = new Map<string, string[]>();
@@ -556,6 +569,10 @@ export default function GerarSimuladoIA() {
       };
     }
 
+    if (preferenciaReuso !== "completar") {
+      throw new Error("O banco tem " + selecaoCatalogo.reutilizadas.length + " questões para " + item.assunto +
+        ". Reduza a quantidade ou mude a seleção. Nenhuma questão foi gerada com IA.");
+    }
     const parametrosIA: ParametrosGeracaoIA = {
       origem: "assunto",
       materia: materiaSelecionada,
@@ -713,10 +730,14 @@ export default function GerarSimuladoIA() {
       return;
     }
 
-    const retomando = Boolean(operacaoExistente);
+    if (carregandoResumoBanco || falhaBanco || (faltam > 0 && !comIA)) {
+      setErro("Confira a disponibilidade do banco antes de montar o caderno.");
+      return;
+    }
+    const retomando = Boolean(operacaoExistente && operacaoExistente.preferenciaReuso === preferenciaReuso);
 
     const operacao: GeracaoPendente =
-      operacaoExistente ?? {
+      (retomando ? operacaoExistente : undefined) ?? {
         id: crypto.randomUUID(),
         criadaEm: new Date().toISOString(),
         origemRevisao,
@@ -825,6 +846,9 @@ export default function GerarSimuladoIA() {
 
         let novasQuestoes: QuestaoIA[] = [];
 
+        if (selecaoBanco.quantidadeGerar > 0 && preferenciaReuso !== "completar") {
+          throw new Error("Faltam questões compatíveis no banco. Ajuste a quantidade ou a seleção.");
+        }
         if (selecaoBanco.quantidadeGerar > 0) {
           const resposta = await gerarQuestoesIA({
             origem: "semana",
@@ -983,6 +1007,21 @@ export default function GerarSimuladoIA() {
     opcoesAssuntos.length > 0 &&
     opcoesAssuntos.every((item) => assuntosSelecionados.includes(item.chave));
 
+  const comIA = preferenciaReuso === "completar";
+  const faltam = resumoBanco.quantidadeGerar;
+  const temSelecao = origem === "assunto" ? assuntosParaGerar.length > 0 : conteudosSemana.length > 0;
+  const previaBanco = <div className="sp-banco-resumo" role="status">
+    {!temSelecao || !banca.trim() ? "Escolha o conteúdo e a banca para consultar o banco."
+      : carregandoResumoBanco ? "Consultando questões compatíveis…"
+      : falhaBanco ? <>Não foi possível consultar o banco. <button type="button" onClick={() => setTentativaBanco(i => i+1)}>Tentar novamente</button></>
+      : <>
+        <strong>{quantidadeTotalPrevista} questões · {banca} · {dificuldade}</strong>
+        <span>{origem === "semana" ? "Semana " + semanaSelecionada : assuntosParaGerar.map(a=>a.assunto).join(" · ")}</span>
+        <div><b>{quantidadeTotalPrevista - faltam} do banco</b> · {comIA ? faltam + " novas com IA" : "Sem IA"}</div>
+        {faltam > 0 && !comIA && <small>Faltam {faltam} para este pedido. Reduza a quantidade ou altere a seleção.</small>}
+        {preferenciaReuso === "misturar" && <small>Intercala inéditas e já respondidas quando há opções dos dois tipos.</small>}
+      </>}
+  </div>;
   return (
     <section className="gerar-ia-container">
       <div className="gerar-ia-cabecalho">
@@ -1001,40 +1040,9 @@ export default function GerarSimuladoIA() {
               : "Banco compartilhado"}
           </span>
 
-          {origem !== "assunto" ? (
-            <>
-              <strong>Simulado semanal</strong>
-              <small>
-                O banco é usado primeiro; a IA completa apenas o que faltar.
-              </small>
-            </>
-          ) : carregandoResumoBanco ? (
-            <>
-              <strong>Consultando...</strong>
-              <small>
-                Verificando questões compatíveis no catálogo.
-              </small>
-            </>
-          ) : assuntosParaGerar.length === 0 ? (
-            <>
-              <strong>Selecione um assunto</strong>
-              <small>
-                O Study Pro mostra aqui o que pode reaproveitar.
-              </small>
-            </>
-          ) : (
-            <>
-              <strong>
-                {resumoBanco.totalCompativeis} compatíveis
-              </strong>
-              <small>
-                {resumoBanco.naoRespondidas} não respondidas ·{" "}
-                {resumoBanco.quantidadeGerar > 0
-                  ? `IA cria ${resumoBanco.quantidadeGerar}`
-                  : "IA não precisa criar novas"}
-              </small>
-            </>
-          )}
+          <strong>{carregandoResumoBanco ? "Consultando…" : falhaBanco ? "Indisponível" : !temSelecao ? "Selecione o conteúdo" :
+            (quantidadeTotalPrevista - faltam) + " de " + quantidadeTotalPrevista + " disponíveis"}</strong>
+          <small>{comIA ? "A IA completa apenas o que faltar." : "Somente banco · sem geração por IA"}</small>
         </div>
       </div>
 
@@ -1347,15 +1355,18 @@ export default function GerarSimuladoIA() {
               onChange={(evento) =>
                 setPreferenciaReuso(evento.target.value as PreferenciaReusoIA)
               }
-              disabled={gerando || origem === "semana"}
+              disabled={gerando}
             >
-              <option value="nao_respondidas">Somente não respondidas</option>
-              <option value="misturar">Misturar com já respondidas</option>
+              <option value="banco">Somente banco · todas</option>
+              <option value="nao_respondidas">Somente inéditas do banco</option>
+              <option value="misturar">Misturar inéditas e já respondidas</option>
+              <option value="completar">Banco primeiro · completar com IA</option>
             </select>
           </div>
         </div>
 
-        <label className="gerar-ia-checkbox">
+        {previaBanco}
+        {comIA && <label className="gerar-ia-checkbox">
           <input
             type="checkbox"
             checked={salvarNoBanco}
@@ -1363,7 +1374,7 @@ export default function GerarSimuladoIA() {
             disabled={gerando}
           />
           <span>Enviar as novas para curadoria do banco compartilhado</span>
-        </label>
+        </label>}
 
         {gerando && (
           <div className="gerar-ia-carregando">
@@ -1394,13 +1405,13 @@ export default function GerarSimuladoIA() {
             className="gerar-ia-gerar"
             onClick={() => void gerarSimulado()}
             disabled={
-              gerando ||
+              gerando || falhaBanco || carregandoResumoBanco || (!comIA && faltam > 0) ||
               (origem === "assunto" && !validacaoMultiAssunto.valida)
             }
           >
             {gerando
-              ? "Gerando..."
-              : origem === "assunto"
+              ? "Montando..."
+              : !comIA ? "Montar caderno" : origem === "assunto"
                 ? `✨ Gerar ${quantidadeTotalPrevista || ""} questões`.trim()
                 : "✨ Gerar simulado"}
           </button>
@@ -1471,8 +1482,8 @@ function carregarGeracaoPendente(): GeracaoPendente | null {
       quantidade: Math.max(1, Number(valor.quantidade) || 5),
       salvarNoBanco: valor.salvarNoBanco !== false,
       preferenciaReuso:
-        valor.preferenciaReuso === "misturar"
-          ? "misturar"
+        valor.preferenciaReuso === "misturar" || valor.preferenciaReuso === "banco" || valor.preferenciaReuso === "completar"
+          ? valor.preferenciaReuso
           : "nao_respondidas",
     };
   } catch {

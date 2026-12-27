@@ -63,7 +63,7 @@ export async function selecionarDoCatalogoIA(
 ) {
   const questoes = await buscarCandidatas(filtros);
   const idsRespondidos =
-    filtros.preferencia === "nao_respondidas"
+    filtros.preferencia !== "banco"
       ? await listarIdsRespondidos()
       : new Set<string>();
 
@@ -117,7 +117,7 @@ export async function selecionarDoCatalogoParaSimuladoIA(
   }
 
   const idsRespondidos =
-    entrada.preferencia === "nao_respondidas"
+    entrada.preferencia !== "banco"
       ? await listarIdsRespondidos()
       : new Set<string>();
 

@@ -577,3 +577,9 @@
     min-height: 44px;
   }
 }
+
+.sp-banco-resumo {display:grid;gap:7px;border:1px solid #50452c;border-radius:15px;background:#1c1a16;padding:17px;color:#f7f4ee;overflow-wrap:anywhere}
+.sp-banco-resumo strong {font-size:1.08rem}
+.sp-banco-resumo span {color:#cec9c1}
+.sp-banco-resumo b {color:#54db9a}
+.sp-banco-resumo small,.sp-banco-resumo button {color:#ffd166}

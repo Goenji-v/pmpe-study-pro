@@ -136,3 +136,15 @@ test("caderno antigo perde itens indisponíveis e recebe gabarito atual sem muda
   assert.equal(local.length, 2);
   assert.deepEqual(reconciliarQuestoesComCatalogo(local, []), []);
 });
+
+test("os modos do banco priorizam inéditas, intercalam vistas e deduplicam IDs", () => {
+  const banco = ["a","b","c","d","d"].map(id => questao(id,"Português","Verbos","Questão "+id));
+  const vistos = new Set(["a","b"]);
+  const escolher = (modo: Parameters<typeof selecionarQuestoesParaReuso>[3], n = 2) =>
+    selecionarQuestoesParaReuso(banco, vistos, n, modo, () => 0.99);
+  assert.deepEqual(escolher("misturar").reutilizadas.map(q=>q.id),["c","a"]);
+  assert.deepEqual(escolher("completar").reutilizadas.map(q=>q.id),["c","d"]);
+  assert.equal(escolher("completar", 5).quantidadeGerar,1);
+  assert.equal(escolher("banco", 5).reutilizadas.length,4);
+  assert.equal(escolher("nao_respondidas", 5).reutilizadas.length,2);
+});
