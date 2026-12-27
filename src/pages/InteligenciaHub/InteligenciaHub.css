@@ -96,3 +96,21 @@
 .termometro-faixas>div:nth-child(2) .termometro-trilho div{background:#d99967}
 .termometro-faixas>div:nth-child(3) .termometro-trilho div{background:#46ce95}
 .inteligencia-opcional{display:block;margin:1.1rem auto;padding:.8rem 1.2rem;border:1px solid #ffce4555;border-radius:12px;background:#191919;color:#ffda72;cursor:pointer}
+
+/* Identidade visual atual do Study Pro: carvão, branco e dourado. */
+.inteligencia-hub-abas{border-color:#ffffff24;background:linear-gradient(145deg,#1c1c1c,#121212);box-shadow:0 12px 28px #0005}
+.inteligencia-hub-abas button{color:#b8b8b8}
+.inteligencia-hub-abas button:hover{background:#ffc20e12;color:#fff}
+.inteligencia-hub-abas button.ativo{border-color:#ffc20e75;background:linear-gradient(135deg,#ffc20e20,#ffc20e09);color:#fff;box-shadow:inset 3px 0 0 #ffc20e,0 0 14px #ffc20e10}
+.inteligencia-hub-abas span{color:#aaa}
+.inteligencia-container{--intel-accent:#ffc20e;--intel-panel:#191919;--intel-panel-soft:#222;--intel-border:#ffffff24}
+.inteligencia-container .inteligencia-etiqueta{border-color:#ffc20e55;background:#ffc20e12;color:#ffd65b}
+.inteligencia-container .inteligencia-indice,.inteligencia-container .inteligencia-tempo-missao{border-color:#ffc20e55;background:linear-gradient(145deg,#292313,#171717)}
+.inteligencia-container :is(.inteligencia-prontidao,.inteligencia-painel,.inteligencia-resumo-card){border-color:var(--intel-border);background:linear-gradient(150deg,#1d1d1d,#141414);box-shadow:0 10px 26px #0005}
+.inteligencia-container :is(.inteligencia-item-missao,.inteligencia-dado-semana,.inteligencia-alerta,.inteligencia-sem-alertas,.inteligencia-vazio,.inteligencia-assunto-card,.inteligencia-previsao-dados div){border-color:#ffffff20;background:#222}
+.inteligencia-container :is(.inteligencia-numero-missao,.inteligencia-item-missao button,.inteligencia-botao-ia){border-color:#ffc20e55;background:#ffc20e16;color:#ffda70}
+.inteligencia-container .inteligencia-botao-principal{background:linear-gradient(135deg,#d69e00,#ffc928);color:#17130a}
+.inteligencia-container :is(.inteligencia-prontidao-topo strong,.inteligencia-indice strong,.inteligencia-resumo-card strong,.inteligencia-previsao-dados strong){color:#fff}
+.inteligencia-container .inteligencia-linha-topo>span{color:#ffd45c}
+.inteligencia-container .inteligencia-tempo-missao span{color:#ffda70}
+@media(max-width:640px){.inteligencia-hub-abas{grid-template-columns:repeat(2,minmax(0,1fr))}.inteligencia-hub-abas button{min-height:52px}}
