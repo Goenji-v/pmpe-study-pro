@@ -640,3 +640,34 @@ test("termômetro sem tarefas adicionais, missões e uma única oferta semanal",
   await page.goto("/loja");
   await expect(page.locator(".loja-oferta")).toHaveCount(1);
 });
+
+test("ocultar e reativar o aviso de retornos preserva a agenda", async ({page, context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/estudos");
+  await page.locator("#nova-materia").fill("DIREITO CONSTITUCIONAL");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("NACIONALIDADE");
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Concluir DIREITO DE NACIONALIDADE" }).check();
+  await expect.poll(() => nuvem.ler()?.revisoes.length).toBe(1);
+  // Simula uma aula já concluída cuja próxima revisão está ausente.
+  const estado = nuvem.ler()!;
+  estado.revisoes = [];
+  estado.syncRevision++;
+  await page.goto("/");
+  const ocultar = page.getByRole("button", { name: "Ocultar aviso do Dashboard" });
+  await expect(page.locator(".aviso-continuidade")).toContainText("sem próximo retorno");
+  await ocultar.click();
+  await expect.poll(() => nuvem.ler()?.configuracoes.ocultarAvisoRetornosNoPainel).toBe(true);
+  await page.reload();
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await expect(ocultar).toHaveCount(0);
+  await page.goto("/revisoes");
+  await expect(page.getByRole("button", { name: "Recuperar revisões desses assuntos" })).toBeVisible();
+  await page.getByRole("button", { name: "Voltar a mostrar o aviso de retornos no Dashboard" }).click();
+  await expect.poll(() => nuvem.ler()?.configuracoes.ocultarAvisoRetornosNoPainel).toBe(false);
+  await page.goto("/");
+  await expect(ocultar).toBeVisible();
+  expect(nuvem.ler()?.revisoes).toEqual([]);
+});
