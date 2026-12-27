@@ -1,0 +1,6 @@
+.lixeira-page{width:100%;max-width:1180px;margin:0 auto;padding:clamp(16px,2.5vw,28px);color:var(--texto-principal,#f7f7f7)}
+.lixeira-page>header{margin-bottom:22px}.lixeira-page>header>span{color:#ffd45c;font-size:.72rem;font-weight:800;letter-spacing:.1em}
+.lixeira-page h1{margin:7px 0;font-size:clamp(1.8rem,3vw,2.4rem)}.lixeira-page>header p{color:#b8b8b8;line-height:1.55}
+.lixeira-page .sp-lixeira{margin:0}.lixeira-page .sp-lixeira>summary{display:none}
+.lixeira-page .sp-lixeira:not([open]){border:1px solid #ffffff24;background:#191919;padding:18px;border-radius:16px}
+.lixeira-page .sp-lixeira:not([open])>p:first-of-type{display:block}
