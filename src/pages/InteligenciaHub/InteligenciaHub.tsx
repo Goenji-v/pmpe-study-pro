@@ -1,5 +1,5 @@
-import { useEstadoNavegacao } from "../../hooks/useEstadoNavegacao";
-import { lazy, Suspense } from "react";
+import Termometro from "./Termometro";
+import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import "./InteligenciaHub.css";
@@ -24,7 +24,7 @@ const ABAS: Array<{
   {
     id: "visao-geral",
     titulo: "Visão geral",
-    descricao: "Desempenho e prioridades",
+    descricao: "Evolução e erros",
   },
   {
     id: "relatorio",
@@ -34,21 +34,21 @@ const ABAS: Array<{
   {
     id: "coach",
     titulo: "IA Coach",
-    descricao: "Próxima ação recomendada",
+    descricao: "Consulta opcional",
   },
 ];
 
 export default function InteligenciaHub() {
   const [parametros, setParametros] = useSearchParams();
-  const [abaSalva, salvarAba] = useEstadoNavegacao<AbaInteligencia>("inteligencia:aba", "visao-geral");
-  const valorAba = parametros.get("aba") ?? abaSalva;
+  const [detalhes,setDetalhes]=useState(false);
+  const valorAba = parametros.get("aba");
   const abaAtiva: AbaInteligencia =
     valorAba === "relatorio" || valorAba === "coach"
       ? valorAba
       : "visao-geral";
 
   function selecionarAba(aba: AbaInteligencia) {
-    salvarAba(aba);
+    setDetalhes(false);
     if (aba === "visao-geral") {
       setParametros({ aba: "visao-geral" });
       return;
@@ -76,7 +76,12 @@ export default function InteligenciaHub() {
 
       <div className="inteligencia-hub-conteudo">
         <Suspense fallback={<div className="inteligencia-hub-carregando">Carregando análise...</div>}>
-          {abaAtiva === "visao-geral" && <CentralInteligencia />}
+          {abaAtiva === "visao-geral" && <>
+            <Termometro/>
+            <button type="button" className="inteligencia-opcional" aria-expanded={detalhes}
+              onClick={()=>setDetalhes(!detalhes)}>{detalhes?"Ocultar análise":"Ver análise e sugestões opcionais"}</button>
+            {detalhes&&<CentralInteligencia/>}
+          </>}
           {abaAtiva === "relatorio" && <RelatorioInteligente />}
           {abaAtiva === "coach" && <IACoach />}
         </Suspense>

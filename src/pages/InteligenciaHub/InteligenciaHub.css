@@ -81,3 +81,18 @@
     display: none;
   }
 }
+.termometro-sp{width:min(100%,1100px);margin:auto;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);color:#f7f6f4;overflow-wrap:anywhere}
+.termometro-sp article,.termometro-sp header{background:#181818;border:1px solid #ffffff1c;border-radius:16px;padding:clamp(16px,3vw,26px)}
+.termometro-sp header{background:linear-gradient(110deg,#242119,#181818 75%)}
+.termometro-sp :is(h1,h2){margin:0;font-size:1.35rem;line-height:1.25}
+.termometro-sp h1{font-size:1.7rem}
+.termometro-sp p,.termometro-sp small{line-height:1.5;color:#cbc8c5;margin:.65rem 0;font-size:.94rem}
+.termometro-sp summary,.termometro-sp .termometro-atencao{cursor:pointer;color:#ffcf50;font-weight:600}
+.termometro-cab,.termometro-faixas span{display:flex;gap:.6rem;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.termometro-cab strong{font-size:1.3rem;color:#ffcf50}
+.termometro-faixas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:1rem;margin:18px 0}
+.termometro-trilho{overflow:hidden;background:#ffffff1f;border-radius:8px;margin:7px 0;height:7px}
+.termometro-trilho div{background:#ffcd41;height:100%;border-radius:8px}
+.termometro-faixas>div:nth-child(2) .termometro-trilho div{background:#d99967}
+.termometro-faixas>div:nth-child(3) .termometro-trilho div{background:#46ce95}
+.inteligencia-opcional{display:block;margin:1.1rem auto;padding:.8rem 1.2rem;border:1px solid #ffce4555;border-radius:12px;background:#191919;color:#ffda72;cursor:pointer}
