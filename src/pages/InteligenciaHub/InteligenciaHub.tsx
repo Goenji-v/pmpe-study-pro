@@ -14,7 +14,7 @@ const IACoach = lazy(
   () => import("../IACoach/IACoach")
 );
 
-type AbaInteligencia = "visao-geral" | "relatorio" | "coach";
+type AbaInteligencia = "visao-geral" | "central" | "relatorio" | "coach";
 
 const ABAS: Array<{
   id: AbaInteligencia;
@@ -27,9 +27,14 @@ const ABAS: Array<{
     descricao: "Evolução e erros",
   },
   {
+    id: "central",
+    titulo: "Central Inteligente",
+    descricao: "Bancas e desempenho",
+  },
+  {
     id: "relatorio",
-    titulo: "Relatório",
-    descricao: "Diagnóstico detalhado",
+    titulo: "Relatórios",
+    descricao: "Evolução e histórico",
   },
   {
     id: "coach",
@@ -40,15 +45,13 @@ const ABAS: Array<{
 
 export default function InteligenciaHub() {
   const [parametros, setParametros] = useSearchParams();
-  const [detalhes,setDetalhes]=useState(false);
   const valorAba = parametros.get("aba");
   const abaAtiva: AbaInteligencia =
-    valorAba === "relatorio" || valorAba === "coach"
+    valorAba === "central" || valorAba === "relatorio" || valorAba === "coach"
       ? valorAba
       : "visao-geral";
 
   function selecionarAba(aba: AbaInteligencia) {
-    setDetalhes(false);
     if (aba === "visao-geral") {
       setParametros({ aba: "visao-geral" });
       return;
@@ -76,12 +79,8 @@ export default function InteligenciaHub() {
 
       <div className="inteligencia-hub-conteudo">
         <Suspense fallback={<div className="inteligencia-hub-carregando">Carregando análise...</div>}>
-          {abaAtiva === "visao-geral" && <>
-            <Termometro/>
-            <button type="button" className="inteligencia-opcional" aria-expanded={detalhes}
-              onClick={()=>setDetalhes(!detalhes)}>{detalhes?"Ocultar análise":"Ver análise e sugestões opcionais"}</button>
-            {detalhes&&<CentralInteligencia/>}
-          </>}
+          {abaAtiva === "visao-geral" && <Termometro />}
+          {abaAtiva === "central" && <CentralInteligencia />}
           {abaAtiva === "relatorio" && <RelatorioInteligente />}
           {abaAtiva === "coach" && <IACoach />}
         </Suspense>
