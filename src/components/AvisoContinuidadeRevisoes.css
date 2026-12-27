@@ -3,3 +3,7 @@
 .aviso-continuidade summary{cursor:pointer;margin-top:10px}
 .aviso-continuidade ul{padding-left:22px;line-height:1.6}
 .aviso-continuidade button{padding:9px 12px;border:1px solid #aa7f32;border-radius:8px;background:transparent;color:inherit;cursor:pointer;white-space:normal}
+
+.aviso-continuidade{position:relative;padding-right:48px}
+.aviso-continuidade .aviso-continuidade-fechar{position:absolute;top:8px;right:8px;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid #ffffff30;border-radius:9px;background:#171717;color:#e8e8e8;font-size:22px;line-height:1}
+.aviso-continuidade .aviso-continuidade-fechar:hover{border-color:#ffc20e;color:#ffc20e}
