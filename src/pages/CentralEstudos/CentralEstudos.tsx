@@ -1,3 +1,4 @@
+import { Maximize2, Minimize2 } from "lucide-react";
 import { assuntoDaTrilhaRdc, ehGradeSoldadoPMPE } from "../../utils/completarConteudosSoldadoPMPE";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
@@ -151,6 +152,18 @@ const [
   modalFinalizacaoAberto,
   setModalFinalizacaoAberto,
 ] = useState(false);
+
+  const [modoFoco, setModoFoco] = useState(false);
+  const emFoco = modoFoco && cronometroAtivo;
+  useEffect(() => {
+    if (!cronometroAtivo) setModoFoco(false);
+    if (!emFoco || modalFinalizacaoAberto) return;
+    function sair(evento: KeyboardEvent) {
+      if (evento.key === "Escape" && !document.querySelector('[role="dialog"]')) setModoFoco(false);
+    }
+    window.addEventListener("keydown", sair);
+    return () => window.removeEventListener("keydown", sair);
+  }, [emFoco, cronometroAtivo, modalFinalizacaoAberto]);
 
 const [
   minutosFinalizacao,
@@ -1058,7 +1071,7 @@ const [
   }
 
   return (
-    <section className="central-estudos-container">
+    <section className="central-estudos-container" data-foco={emFoco}>
       <AssociacoesConteudo materiaId={materiaSelecionada?.id} />
       <div className="central-estudos-cabecalho">
         <div>
@@ -1456,6 +1469,11 @@ const [
         </div>
 
         <div className="central-estudos-cronometro">
+          {cronometroAtivo && <button type="button" className="central-alternar-foco" aria-pressed={emFoco}
+            onClick={()=>setModoFoco(!emFoco)}>
+            {emFoco?<Minimize2 size={17}/>:<Maximize2 size={17}/>}
+            {emFoco?"Sair do foco":"Modo foco"}
+          </button>}
           <div className="central-estudos-status">
             <span
               className={
@@ -1546,6 +1564,10 @@ const [
             </details>
           )}
 
+          {emFoco && <label className="central-foco-notas">Anotações da sessão
+            <textarea value={estado.observacao??""} rows={6} placeholder="Anote o que você quer lembrar…"
+              onChange={e=>alterarCampo("observacao",e.target.value)}/>
+          </label>}
           <div className="central-estudos-acoes">
             {urlAulaPrincipal && aulasParaRevisar.length <= 1 && (
               <button
@@ -1563,7 +1585,7 @@ const [
               </button>
             )}
 
-            {urlQuestoesPrincipal && (
+            {!emFoco && urlQuestoesPrincipal && (
               <button
                 type="button"
                 className="central-botao-questoes"

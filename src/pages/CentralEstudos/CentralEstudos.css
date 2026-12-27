@@ -634,3 +634,22 @@ border-color:#2563eb;
     width: 100%;
   }
 }
+
+.central-estudos-cronometro button.central-alternar-foco {
+  align-self:flex-end;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
+  padding:10px 16px;border-radius:100px;border:1px solid #ffc94c66;
+  color:#ffcf50;background:#ffc94c10;font-weight:700;cursor:pointer;margin-bottom:1rem
+}
+body:has(.central-estudos-container[data-foco=true]) :is(.layout>:not(.content),.layout>.content>:not(.page),.beta-feedback-gatilho),
+.central-estudos-container[data-foco=true] :is(.central-estudos-cabecalho,.central-estudos-configuracao,.associacoes-conteudo,.central-botao-cancelar){
+  display:none!important
+}
+body:has(.central-estudos-container[data-foco=true]) .layout>.content {
+  width:100%!important;max-width:none!important;margin:0!important;padding:0!important
+}
+body:has(.central-estudos-container[data-foco=true]) .layout{display:block!important}
+.central-estudos-container[data-foco=true] .central-estudos-grid{display:block!important;max-width:820px;margin:auto;width:100%}
+.central-estudos-container[data-foco=true] .central-estudos-cronometro{position:static;background:#161616!important;box-shadow:none;width:100%;border:1px solid #ffffff22}
+.central-estudos-container[data-foco=true] .central-estudos-tempo{font-variant-numeric:tabular-nums;color:#fbc944!important;font-size:clamp(2.1rem,9vw,5rem)}
+.central-foco-notas{width:100%;text-align:left;margin:1rem 0;font-weight:600}
+.central-foco-notas textarea{display:block;margin-top:.65rem;padding:1rem;resize:vertical;border:1px solid #ffffff26;border-radius:10px;width:100%;font:inherit;line-height:1.6;background:#0b0b0b;color:#fcfcfc}

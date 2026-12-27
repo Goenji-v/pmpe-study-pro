@@ -434,6 +434,11 @@ export function CronometroProvider({
     >
   ) {
     if (cronometroAtivo) {
+      // Durante a contagem só as notas podem mudar, nunca o vínculo da sessão.
+      const nota = dados.observacao;
+      if (typeof nota === "string" && Object.keys(dados).length === 1) {
+        setSessaoAtiva(anterior => ({ ...anterior, observacao: nota }));
+      }
       return;
     }
 
