@@ -673,3 +673,32 @@ test("ocultar e reativar o aviso de retornos preserva a agenda", async ({page, c
   await expect(ocultar).toBeVisible();
   expect(nuvem.ler()?.revisoes).toEqual([]);
 });
+
+test("Cronograma IA usa o tema grafite e dourado da missão ao histórico", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/cronograma-ia");
+  const tela = page.locator(".tatico-container");
+  const estrategia = tela.locator(".tatico-botao-estrategia");
+  await expect(estrategia).toBeVisible();
+  if (await estrategia.getAttribute("aria-expanded") === "false") await estrategia.click();
+  await expect(tela.locator(".tatico-estrategia")).toBeVisible();
+  for (const classe of ["missao-atual", "estrategia", "plano-semana", "diagnostico", "ajustes-ia", "historico"]) {
+    const painel = tela.locator(".tatico-" + classe);
+    await expect(painel).toHaveCSS("background-color", "rgb(21, 21, 21)");
+    await expect(painel).toHaveCSS("background-image", "none");
+  }
+  for (const campo of ["input", "select", "textarea"]) {
+    await expect(tela.locator(".tatico-estrategia-grid " + campo).first()).toHaveCSS("background-color", "rgb(17, 17, 17)");
+  }
+  for (const area of ["missao-acoes", "estrategia-acoes"]) {
+    const botao = tela.locator(".tatico-" + area + " .tatico-botao-principal");
+    await expect(botao).toHaveCSS("background-color", "rgb(255, 194, 14)");
+    await expect(botao).toHaveCSS("background-image", "none");
+    await expect(botao).toHaveCSS("color", "rgb(21, 16, 0)");
+  }
+  await tela.locator(".tatico-historico-toggle").click();
+  await expect(tela.locator(".tatico-relatorio-mensal")).toHaveCSS("background-color", "rgb(17, 17, 17)");
+  expect(await tela.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
