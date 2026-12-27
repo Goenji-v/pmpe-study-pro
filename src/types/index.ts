@@ -384,7 +384,10 @@ export type ItemLixeira = ConteudoExcluido & { chave:string; nome:string; exclui
 export type ConfiguracoesApp = {
   lixeira?: ItemLixeira[];
   /** Escolhas do aluno para nomes ambíguos; a chave independe do curso/concurso. */
-  associacoesConteudo?: Record<string, { destinoId: string | "proprio"; destinoNome: string; decididoEm: string }>;
+  associacoesConteudo?: Record<string, { destinoId: string; destinoNome: string; decididoEm: string;
+    origemId?: string; materiaId?: string; origemNome?: string;
+    modo?: "dividir" | "vincular";
+    distribuicao?: {id:string;nome:string;recursos:string[]}[]; }>;
   /** Escolha explícita da fonte que alimenta o plano; ausência conserva o modo legado. */
   fontesModulos?: { curso: boolean; edital: boolean };
   fonteEstudo?: { tipo: "edital" } | { tipo: "curso"; cursoId: string };

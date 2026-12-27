@@ -1,6 +1,7 @@
+import { buscarReferencias } from "../../utils/distribuirMateriais";
 import { useApp } from "../../context/AppContext";
 import {
-  useEffect,
+  useEffect, useMemo,
   useRef,
   useState,
 } from "react";
@@ -54,7 +55,10 @@ export default function MateriaisDoAssunto({
   pdfDoConteudo,
   onAtalhosCarregados,
 }: Props) {
-  const {configuracoes} = useApp();
+  const {configuracoes,materias} = useApp();
+  const referencias=useMemo(()=>buscarReferencias(materias,configuracoes.associacoesConteudo,
+    materiaId,assuntoId,assuntoIdsLegados),[materias,configuracoes.associacoesConteudo,materiaId,assuntoId,assuntoIdsLegados]);
+  const [extras,setExtras]=useState<MaterialEstudo[]>([]);
   const [
     materiais,
     setMateriais,
@@ -75,11 +79,12 @@ export default function MateriaisDoAssunto({
   useEffect(() => {
     void carregar();
     return () => { geracaoRequisicao.current += 1; };
-  }, [materia, materiaId, modulo, moduloId, assunto, assuntoId, assuntoIdsLegados,assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados, configuracoes.lixeira]);
+  }, [materia, materiaId, modulo, moduloId, assunto, assuntoId, assuntoIdsLegados,assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados, configuracoes.lixeira, referencias]);
   /* oxlint-enable react-hooks/exhaustive-deps */
 
   async function carregar() {
     const geracao = ++geracaoRequisicao.current;
+    setExtras([]);
     if (!materia.trim()) {
       setMateriais([]);
       setErro("");
@@ -114,6 +119,7 @@ export default function MateriaisDoAssunto({
         });
 
       setMateriais(lista);
+      setExtras(todos.filter(m=>referencias.nuvem.has(m.id) && !lista.some(l=>l.id===m.id)));
 
       const separados =
         separarMateriaisPorUso(lista);
@@ -161,11 +167,11 @@ export default function MateriaisDoAssunto({
 
   const assuntoSelecionado = Boolean(assunto.trim());
   const materiaisComuns = assuntoSelecionado
-    ? separarMateriaisPorUso(materiais).vinculados
+    ? [...separarMateriaisPorUso(materiais).vinculados,...extras]
     : materiais;
   const materiaisCurso = assuntoSelecionado
     ? listarMateriaisDaEstrutura({
-        materiais: materiaisDoConteudo,
+        materiais: [...(materiaisDoConteudo??[]),...referencias.links],
         pdf: pdfDoConteudo,
       }).filter((item) => !materiais.some((material) => material.url === item.url))
     : [];
