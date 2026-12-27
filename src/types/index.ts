@@ -371,7 +371,14 @@ export type SimuladoGerado = {
   erradas?: number;
 };
 
+export type ProgressoAnterior = {
+  tipo:"Conclusão"; materia:string; modulo:string;
+  dado: Pick<Assunto,"id"|"nome"|"concluido"|"concluidoEm"|"conclusaoOrigem"> & {
+    aulas: Pick<AulaAssunto,"id"|"concluida"|"concluidaEm">[];
+  };
+};
 export type ConteudoExcluido =
+  | ProgressoAnterior
   | {tipo:"Matéria"; dado:Materia}
   | {tipo:"Módulo"; materia:string; dado:Modulo}
   | {tipo:"Assunto"; materia:string; modulo:string; dado:Assunto}

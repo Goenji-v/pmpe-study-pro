@@ -1,4 +1,4 @@
-import type { Materia, ItemLixeira } from "../types";
+import type { Materia, ItemLixeira, Assunto, ProgressoAnterior } from "../types";
 import { normalizarTexto } from "./materiaPessoal";
 
 const prazo = 30 * 86400000;
@@ -13,7 +13,7 @@ export function restaurarArvore(materias: Materia[], item: ItemLixeira): Materia
     if (materias.some(m => m.id === item.dado.id || normalizarTexto(m.nome) === normalizarTexto(item.dado.nome))) return materias;
     return [...materias,item.dado];
   }
-  if (!("materia" in item)) return materias;
+  if (item.tipo==="Conclusão" || !("materia" in item)) return materias;
   const m = materias.find(m=>m.id === item.materia);
   if (!m) return materias;
   let modulos = m.modulos?.length ? m.modulos : [{id:"modulo-geral-"+m.id,nome:"Geral",ordem:0,assuntos:m.assuntos}];
@@ -31,4 +31,17 @@ export function restaurarArvore(materias: Materia[], item: ItemLixeira): Materia
       {...a,materiais:[...(a.materiais??[]),item.dado]} : a)}));
   }
   return materias.map(atual=>atual.id===m.id ? {...atual,modulos,assuntos:modulos.flatMap(mod=>mod.assuntos)} : atual);
+}
+
+export function progressoAnterior(materia:string,modulo:string,assunto:Assunto):ProgressoAnterior {
+  const {id,nome,concluido,concluidoEm,conclusaoOrigem}=assunto;
+  return {tipo:"Conclusão",materia,modulo,dado:{id,nome,concluido,concluidoEm,conclusaoOrigem,
+    aulas:(assunto.aulas??[]).map(({id,concluida,concluidaEm})=>({id,concluida,concluidaEm}))}};
+}
+export function restaurarProgresso(atual:Assunto,antes:ProgressoAnterior["dado"]):Assunto{
+  return {...atual,concluido:antes.concluido,concluidoEm:antes.concluidoEm,conclusaoOrigem:antes.conclusaoOrigem,
+    aulas:atual.aulas?.map(a=>{
+      const anterior=antes.aulas.find(l=>l.id===a.id);
+      return anterior?{...a,concluida:anterior.concluida,concluidaEm:anterior.concluidaEm}:a;
+    })};
 }

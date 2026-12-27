@@ -1,4 +1,5 @@
-import { useLixeira } from "../../hooks/useLixeira";
+import { progressoAnterior } from "../../utils/lixeira";
+import { useLixeira, useDesfazerConclusao } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
 import { criarIdUnico, moduloPessoal, normalizarTexto, novoAssuntoManual } from "../../utils/materiaPessoal";
 import NovaMateria from "./NovaMateria";
@@ -53,12 +54,13 @@ type EditorAssunto = {
 
 export default function Estudos() {
   const guardar = useLixeira();
-  const [ultima, setUltima] = useState<{materia:string; modulo:string; id:string; nome:string; antes:boolean}>();
+  const [chaveUltima, setUltima] = useState<string>();
+  const desfazer=useDesfazerConclusao();
   useEffect(()=>{
-    if (!ultima) return;
+    if (!chaveUltima) return;
     const timer = window.setTimeout(()=>setUltima(undefined), 15000);
     return ()=>window.clearTimeout(timer);
-  },[ultima]);
+  },[chaveUltima]);
   const {
     materias,
     setMaterias,
@@ -71,6 +73,7 @@ export default function Estudos() {
     configuracoes,
     setConfiguracoes,
   } = useApp();
+  const ultima=configuracoes.lixeira?.find(i=>i.tipo==="Conclusão"&&i.chave===chaveUltima);
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -615,9 +618,9 @@ export default function Estudos() {
       <FonteEstudoSelector />
       <Lixeira />
       {ultima && <div className="sp-desfazer" role="status">
-        <span>{ultima.antes ? "Reaberto" : "Concluído"} · {ultima.nome}<small>Desfazer preserva as revisões já agendadas.</small></span>
+        <span>Concluído · {ultima.nome}<small>Desfazer preserva as revisões já agendadas.</small></span>
         <button type="button" onClick={()=>{
-          definirConclusaoAssunto(ultima.materia, ultima.id, ultima.antes, ultima.modulo,"ja-estudado");
+          desfazer(ultima);
           setUltima(undefined);
         }}>Desfazer</button>
       </div>}
@@ -779,7 +782,11 @@ export default function Estudos() {
                             concluir={() => {
                               const antes=conteudoConcluido(assunto);
                               definirConclusaoAssunto(materia.id, assunto.id, !antes, modulo.id);
-                              setUltima({materia:materia.id,modulo:modulo.id,id:assunto.id,nome:assunto.nome,antes});
+                              if (!antes) setUltima(guardar(progressoAnterior(materia.id,modulo.id,assunto))?.chave);
+                              else {
+                                setUltima(undefined);
+                                setConfiguracoes(c=>({...c,lixeira:c.lixeira?.filter(i=>i.tipo!=="Conclusão" || i.dado.id!==assunto.id || i.materia!==materia.id)}));
+                              }
                             }}
                             alternar={() => alternarAssunto(assunto.id)}
                             estudar={() => abrirCentral(materia, modulo, assunto)}

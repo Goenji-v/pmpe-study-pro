@@ -1,3 +1,4 @@
+import { useDesfazerConclusao } from "../hooks/useLixeira";
 import { useState } from "react";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -8,6 +9,7 @@ import "./Lixeira.css";
 
 export default function Lixeira() {
   const {configuracoes,setConfiguracoes,materias,setMaterias,sessoes,setSessoes,questoes,setQuestoes} = useApp();
+  const desfazer=useDesfazerConclusao();
   const {showToast}=useToast();
   const [erro,setErro]=useState("");
   const itens=(configuracoes.lixeira??[]).filter(i=>restante(i)>0);
@@ -15,6 +17,7 @@ export default function Lixeira() {
     setErro("");
     if (!restante(item)) return setErro("O prazo para este item acabou.");
     const conflito="Já existe um registro com esse nome ou código. Nenhum dado foi substituído.";
+    if (item.tipo==="Conclusão") return desfazer(item);
     if (item.tipo==="Sessão") {
       if(sessoes.some(s=>s.id===item.dado.id)) return setErro(conflito);
       setSessoes(atuais=>[...atuais,item.dado].sort((a,b)=>Date.parse(b.data)-Date.parse(a.data)));
@@ -35,6 +38,6 @@ export default function Lixeira() {
     {!itens.length && <p>Nenhum item para restaurar.</p>}
     {itens.map(i=><div key={i.chave}><div><strong>{i.nome}</strong>
       <small>{i.tipo} · {new Date(i.excluido).toLocaleDateString("pt-BR")} · {restante(i)} d restantes</small></div>
-      <button type="button" onClick={()=>restaurar(i)}><RotateCcw size={15}/> Restaurar</button></div>)}
+      <button type="button" onClick={()=>restaurar(i)}><RotateCcw size={15}/> {i.tipo==="Conclusão"?"Desfazer conclusão":"Restaurar"}</button></div>)}
   </details>;
 }
