@@ -51,15 +51,6 @@ export default function InteligenciaHub() {
       ? valorAba
       : "visao-geral";
 
-  function selecionarAba(aba: AbaInteligencia) {
-    if (aba === "visao-geral") {
-      setParametros({ aba: "visao-geral" });
-      return;
-    }
-
-    setParametros({ aba });
-  }
-
   return (
     <section className="inteligencia-hub">
       <nav className="inteligencia-hub-abas" aria-label="Áreas da inteligência">
@@ -69,7 +60,7 @@ export default function InteligenciaHub() {
             type="button"
             className={abaAtiva === aba.id ? "ativo" : ""}
             aria-current={abaAtiva === aba.id ? "page" : undefined}
-            onClick={() => selecionarAba(aba.id)}
+            onClick={() => setParametros({ aba: aba.id })}
           >
             <strong>{aba.titulo}</strong>
             <span>{aba.descricao}</span>

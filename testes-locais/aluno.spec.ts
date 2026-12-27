@@ -615,7 +615,25 @@ test("termômetro sem tarefas adicionais, missões e uma única oferta semanal",
   await entrar(page);
   await page.goto("/inteligencia");
   await expect(page.getByRole("heading",{name:"Termômetro por matéria"})).toBeVisible();
-  await expect(page.locator(".inteligencia-opcional")).toHaveAttribute("aria-expanded","false");
+  await expect(page.locator(".inteligencia-opcional, .inteligencia-container")).toHaveCount(0);
+  const abas = page.locator(".inteligencia-hub-abas");
+  await expect(abas.getByRole("button")).toHaveCount(4);
+  const colunas = await abas.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  expect(colunas).toBe(page.viewportSize()!.width > 800 ? 4 : 2);
+  for (const [aba, titulo] of [
+    ["Central Inteligente", "Desempenho por banca"], ["Relatórios", "Resumo executivo"],
+    ["IA Coach", "Evolução recente"], ["Visão geral", "Termômetro por matéria"]
+  ]) {
+    const botao = abas.getByRole("button", { name: new RegExp(aba) });
+    await botao.click();
+    await expect(botao).toHaveAttribute("aria-current","page");
+    await expect(page.getByRole("heading", { name: new RegExp(titulo) })).toBeVisible();
+    await expect(page.locator(".inteligencia-hub-conteudo > section")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    if (aba === "Central Inteligente") {
+      await expect(page.getByRole("heading", { name: "Desempenho por matéria" })).toBeVisible();
+    }
+  }
   await page.goto("/conquistas");
   await expect(page.locator(".jornada-sp progress")).toHaveCount(4);
   await expect(page.locator(".jornada-sp li[aria-current=step]")).toHaveCount(1);
