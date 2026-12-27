@@ -574,7 +574,15 @@ test("dividir assuntos, desfazer vínculos e recuperar matéria depois de recarr
   await expect.poll(()=>nuvem.ler()?.materias.length).toBe(0);
   await page.reload();
   await page.locator(".sp-lixeira summary").click();
-  await page.locator(".sp-lixeira").getByRole("button",{name:"Restaurar"}).click();
+  await expect(page.locator(".sp-lixeira").getByRole("button",{name:"Restaurar"})).toBeVisible();
+  const menu = page.locator(".sidebar-mobile-toggle");
+  if (await menu.isVisible()) await menu.click();
+  await page.locator('.sidebar-menu > a[href="/lixeira"]').click();
+  await expect(page.getByRole("heading",{name:"Lixeira",exact:true})).toBeVisible();
+  await page.locator(".lixeira-page").getByRole("button",{name:"Restaurar"}).click();
+  await expect(page.locator(".lixeira-page")).toContainText("Nenhum item para restaurar");
+  await expect.poll(()=>nuvem.ler()?.materias.length).toBe(1);
+  await page.goto("/estudos");
   await page.getByRole("button",{name:"Expandir Assuntos",exact:true}).click();
   await expect(page.getByRole("button",{name:"Notas",exact:true})).toHaveCount(3);
   await expect.poll(()=>nuvem.ler()?.materias.length).toBe(1);

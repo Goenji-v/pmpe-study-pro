@@ -7,7 +7,7 @@ import type { ItemLixeira } from "../types";
 import { restante, restaurarArvore } from "../utils/lixeira";
 import "./Lixeira.css";
 
-export default function Lixeira({ defaultOpen = false }: { defaultOpen?: boolean }) {
+export default function Lixeira({ pagina = false }: { pagina?: boolean }) {
   const {configuracoes,setConfiguracoes,materias,setMaterias,sessoes,setSessoes,questoes,setQuestoes} = useApp();
   const desfazer=useDesfazerConclusao();
   const {showToast}=useToast();
@@ -31,13 +31,20 @@ export default function Lixeira({ defaultOpen = false }: { defaultOpen?: boolean
     setConfiguracoes(c=>({...c,lixeira:c.lixeira?.filter(i=>i.chave!==item.chave)}));
     showToast("Restaurado · "+item.nome,"success");
   }
-  return <details className="sp-lixeira" open={defaultOpen || undefined} onToggle={()=>setErro("")}>
-    <summary><Trash2 size={16}/> Lixeira <span>{itens.length}</span></summary>
+  const lista = <>
     <p>Restaure em até 30 dias. Arquivos continuam ocupando espaço na nuvem. O histórico e as revisões têm registros próprios.</p>
     {erro && <p role="alert">{erro}</p>}
     {!itens.length && <p>Nenhum item para restaurar.</p>}
     {itens.map(i=><div key={i.chave}><div><strong>{i.nome}</strong>
       <small>{i.tipo} · {new Date(i.excluido).toLocaleDateString("pt-BR")} · {restante(i)} d restantes</small></div>
       <button type="button" onClick={()=>restaurar(i)}><RotateCcw size={15}/> {i.tipo==="Conclusão"?"Desfazer conclusão":"Restaurar"}</button></div>)}
+  </>;
+  if (pagina) return <div className="sp-lixeira">
+    <strong>{itens.length} {itens.length === 1 ? "item disponível" : "itens disponíveis"}</strong>
+    {lista}
+  </div>;
+  return <details className="sp-lixeira" onToggle={() => setErro("")}>
+    <summary><Trash2 size={16}/> Lixeira <span>{itens.length}</span></summary>
+    {lista}
   </details>;
 }
