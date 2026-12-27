@@ -523,3 +523,96 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout
     scale:none !important;
   }
 }
+
+/* Inteligência e controles compartilhados das páginas de estudo. */
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]) .study-pro-neon .page-interna {
+  & .coach-container {
+    --coach-panel: var(--study-surface);
+    --coach-panel-strong: var(--study-surface-soft);
+    --coach-panel-soft: var(--spn-soft);
+    --coach-border: var(--study-border);
+    --coach-text: var(--study-text);
+    --coach-muted: var(--study-muted);
+    --coach-subtle: var(--study-muted);
+    --coach-blue: var(--study-accent);
+    --coach-purple: var(--study-accent-strong);
+  }
+
+  & :is(.inteligencia-container, .ri-container, .coach-container) {
+    color: var(--study-text);
+  }
+
+  & :is(.inteligencia-indice, .ri-indice, .coach-pontuacao, .coach-leitura-principal,
+        .materiais-total, .central-estudos-total) {
+    border-color: var(--study-accent-border);
+    background: linear-gradient(125deg, var(--study-accent-soft), transparent 80%), var(--study-surface);
+    box-shadow: 0 8px 22px #0003;
+  }
+
+  & :is(.inteligencia-prontidao, .inteligencia-resumo-card, .ri-card-comparacao,
+        .ri-resumo-executivo, .materiais-materia, .central-livre-topo, .central-estudos-revisoes-acesso,
+        .revisao-painel-compacto, .finalizacao-modal, .finalizacao-materiais, .cq-mensagem) {
+    background: var(--study-surface);
+    border-color: var(--study-border);
+    color: var(--study-text);
+  }
+
+  & :is(.inteligencia-item-missao, .inteligencia-dado-semana, .inteligencia-alerta,
+        .inteligencia-assunto-card, .inteligencia-previsao-dados div, .inteligencia-vazio,
+        .inteligencia-sem-alertas, .ri-recomendacao, .ri-diagnostico, .ri-resumo-icone,
+        .ri-vazio, .coach-recomendacao, .coach-materia, .material-card, .materiais-vazio,
+        .central-livre-info, .central-estudos-resumo, .finalizacao-arquivos-lista > div) {
+    background: var(--study-surface-soft);
+    border-block-color: var(--study-border);
+    border-right-color: var(--study-border);
+  }
+
+  & :is(.inteligencia-hub-abas button.ativo strong, .materiais-total strong, .ri-indice strong,
+        .inteligencia-indice strong, .coach-pontuacao strong, .material-info .material-url) {
+    color: var(--study-accent);
+  }
+
+  & :is(.inteligencia-cabecalho p, .inteligencia-indice span, .inteligencia-indice small,
+        .inteligencia-resumo-card span, .inteligencia-resumo-card small, .inteligencia-prontidao p,
+        .inteligencia-painel p, .inteligencia-painel small, .ri-cabecalho p, .ri-indice span,
+        .ri-indice small, .ri-resumo-executivo p, .ri-painel p, .ri-tabela th, .ri-diagnostico span,
+        .ri-card-comparacao > span, .ri-card-comparacao small, .materiais-total span,
+        .materiais-cabecalho p, .material-info small, .revisoes-subtitle, .revisao-conteudo p) {
+    color: var(--study-muted);
+  }
+
+  & :is(.ri-tabela th, .ri-tabela td, .coach-painel-ia) { border-color: var(--study-border); }
+  & .inteligencia-barra { background: var(--study-border); }
+  & .coach-barra > div { background: var(--study-accent); }
+
+  & :is(.materiais-modos button, .materiais-nome-opcoes button, .material-baixar, .central-tipo,
+        .central-revisao-opcoes button, .central-questoes-aba, .central-estudos-links button,
+        .central-materiais button, .revisao-opcoes-toggle, .revisao-questoes, .revisao-questoes-ia,
+        .revisao-painel-opcoes button:not(.revisao-excluir), .coach-botao-secundario,
+        .finalizacao-fechar, .finalizacao-cancelar) {
+    background: var(--spn-soft);
+    color: var(--study-text);
+    border: 1px solid var(--study-border) !important;
+  }
+
+  & :is(.inteligencia-etiqueta, .ri-etiqueta, .coach-etiqueta, .coach-ia-final,
+        .inteligencia-numero-missao, .inteligencia-tempo-missao, .inteligencia-conteudo-missao span,
+        .ri-recomendacao-numero, .coach-recomendacao-numero, .material-icone, .materiais-modos button.ativo,
+        .materiais-nome-opcoes button.ativo, .central-tipo-ativo, .central-livre-tipo.ativo,
+        .central-revisao-opcoes button.ativo, .central-questoes-aba-ativa, .revisao-opcoes-toggle.ativo) {
+    background: var(--study-accent-soft);
+    border-color: var(--study-accent-border) !important;
+    color: var(--study-accent-strong);
+  }
+
+  & :is(.inteligencia-botao-principal, .inteligencia-botao-ia, .inteligencia-item-missao button,
+        .ri-recomendacao button, .coach-botao-primario, .materiais-salvar, .material-abrir,
+        .revisao-iniciar, .finalizacao-confirmar, .central-livre-continuar) {
+    background: var(--study-accent);
+    color: #151000;
+    font-weight: 700;
+    border-color: var(--study-accent-strong) !important;
+    text-shadow: none;
+    &:hover:not(:disabled) { background: var(--study-accent-strong); }
+  }
+}
