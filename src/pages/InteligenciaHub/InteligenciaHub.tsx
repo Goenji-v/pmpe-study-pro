@@ -1,5 +1,5 @@
 import Termometro from "./Termometro";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import "./InteligenciaHub.css";
