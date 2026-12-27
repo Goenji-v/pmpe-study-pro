@@ -109,6 +109,7 @@ export async function selecionarDoCatalogoParaSimuladoIA(
   ) {
     return {
       reutilizadas: [] as QuestaoIA[],
+      totalCompativeis:0, naoRespondidas:0,
       quantidadeGerar: Math.max(
         0,
         entrada.quantidade
@@ -201,7 +202,10 @@ export async function selecionarDoCatalogoParaSimuladoIA(
     });
   }
 
+  const idsUnicos = [...new Set(lotes.flat().map(q=>q.id))];
   return {
+    totalCompativeis:idsUnicos.length,
+    naoRespondidas:idsUnicos.filter(id=>!idsRespondidos.has(id)).length,
     reutilizadas,
     quantidadeGerar: Math.max(
       0,
@@ -211,10 +215,11 @@ export async function selecionarDoCatalogoParaSimuladoIA(
 }
 
 export async function consultarResumoCatalogoIA(
-  filtros: FiltrosCatalogoIA
+  filtros: FiltrosCatalogoIA,
+  historico?: ReadonlySet<string>
 ) {
   const questoes = await buscarCandidatas(filtros);
-  const idsRespondidos = await listarIdsRespondidos();
+  const idsRespondidos = historico ?? await listarIdsRespondidos();
   const naoRespondidas = questoes.filter(
     (questao) => !idsRespondidos.has(questao.id)
   );
@@ -388,18 +393,15 @@ async function buscarCandidatas(filtros: FiltrosCatalogoIA) {
 }
 
 export async function listarIdsRespondidos() {
-  const { data, error } = await supabase
-    .from("respostas_questoes_ia")
-    .select("questao_id")
-    .limit(10000);
-
-  if (error) {
-    throw new Error(
-      `Não foi possível consultar seu histórico de questões: ${error.message}`
-    );
+  const resultado=new Set<string>();
+  const tamanho=500;
+  for(let inicio=0; ; inicio+=tamanho){
+    const {data,error}=await supabase.from("respostas_questoes_ia")
+      .select("questao_id").order("questao_id").range(inicio,inicio+tamanho-1);
+    if(error) throw new Error("Não foi possível consultar seu histórico de questões: "+error.message);
+    for(const linha of data??[]) resultado.add(String(linha.questao_id));
+    if(!data || data.length<tamanho) return resultado;
   }
-
-  return new Set((data ?? []).map((linha) => String(linha.questao_id)));
 }
 
 function converterLinha(linha: LinhaCatalogoIA): QuestaoIA {
