@@ -7,7 +7,7 @@ import type { ItemLixeira } from "../types";
 import { restante, restaurarArvore } from "../utils/lixeira";
 import "./Lixeira.css";
 
-export default function Lixeira() {
+export default function Lixeira({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const {configuracoes,setConfiguracoes,materias,setMaterias,sessoes,setSessoes,questoes,setQuestoes} = useApp();
   const desfazer=useDesfazerConclusao();
   const {showToast}=useToast();
@@ -31,7 +31,7 @@ export default function Lixeira() {
     setConfiguracoes(c=>({...c,lixeira:c.lixeira?.filter(i=>i.chave!==item.chave)}));
     showToast("Restaurado · "+item.nome,"success");
   }
-  return <details className="sp-lixeira" onToggle={()=>setErro("")}>
+  return <details className="sp-lixeira" open={defaultOpen || undefined} onToggle={()=>setErro("")}>
     <summary><Trash2 size={16}/> Lixeira <span>{itens.length}</span></summary>
     <p>Restaure em até 30 dias. Arquivos continuam ocupando espaço na nuvem. O histórico e as revisões têm registros próprios.</p>
     {erro && <p role="alert">{erro}</p>}
