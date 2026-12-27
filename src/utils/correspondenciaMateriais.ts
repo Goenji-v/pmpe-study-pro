@@ -45,6 +45,8 @@ export function materialCorrespondeAoAssunto(
 
   if (referencia.identidadeConteudoId) {
     if (material.assuntoId && [referencia.assuntoId,...(referencia.assuntoIdsLegados ?? [])].includes(material.assuntoId)) return true;
+    // Um vínculo explícito de assunto separado prevalece sobre o nome coletivo do edital.
+    if (material.assuntoId?.startsWith("individual:") || (material.assuntoId && referencia.assuntoId?.startsWith("individual:"))) return false;
     const identidade = identificarPastaConteudo(referencia.materia,material.assunto);
     if (identidade.status === "identificado" && identidade.id === referencia.identidadeConteudoId) return true;
     return [referencia.assunto,...(referencia.assuntoNomesAlternativos ?? [])]

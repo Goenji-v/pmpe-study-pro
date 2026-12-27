@@ -44,7 +44,7 @@ function normalizarTitulo(titulo: string) {
 /** Usa o catálogo conhecido, não correspondência aproximada de palavras.
  * Aulas isoladas de assuntos com várias partes não equivalem ao bloco inteiro. */
 export function chaveEquivalenciaRdc(ref: Referencia): string | null {
-  if (ref.escopoGrupo) return null;
+  if (ref.escopoGrupo || ref.assuntoId?.startsWith("individual:")) return null;
   const materia = textoIdentidadeCurso(ref.materia);
   const disciplina = CONTEUDOS_SOLDADO_PMPE.find(d =>
     [d.nome, ...d.aliases].some(n => textoIdentidadeCurso(n) === materia)
@@ -73,6 +73,9 @@ export function existeHistoricoDoAssunto(revisoes: readonly Revisao[], ref: Refe
   return revisoes.some(r => {
     if (revisaoOriginadaDeSimulado(r) || r.integradaEmId) return false;
     if (Boolean(r.escopoGrupo) !== Boolean(ref.escopoGrupo)) return false;
+    if (ref.assuntoId?.startsWith("individual:") || r.assuntoId?.startsWith("individual:")) {
+      return r.assuntoId===ref.assuntoId && r.materiaId===ref.materiaId;
+    }
     if (chave && chaveEquivalenciaRdc(r) === chave) return true;
     if (principal && chaveAssuntoPrincipal(r) === principal) return true;
     if (!ref.materiaId || r.materiaId !== ref.materiaId) return false;

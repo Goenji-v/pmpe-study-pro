@@ -77,11 +77,14 @@ function identidadeUnica(disciplinaId: string, id: string, nome: string): Identi
 }
 
 /** Não usa distância textual: uma palavra a mais pode ser outro conteúdo. */
-export function identificarPastaConteudo(materia: string, titulo: string, associacoes?: Associacoes, origem?: Pick<Assunto,"aula"|"aulas">): Identidade {
+export function identificarPastaConteudo(materia: string, titulo: string, associacoes?: Associacoes, origem?: Pick<Assunto,"aula"|"aulas"> & {id?:string}): Identidade {
   const disciplinaId = identidadeDaDisciplina(materia);
   const normal = limparTitulo(titulo);
   const proprio: Identidade = {id:`${disciplinaId}/nome/${normal}`,nome:titulo,status:"proprio",candidatos:[]};
   const manual = associacoes?.[chaveAssociacaoConteudo(materia,titulo)];
+  if (origem?.id?.startsWith("individual:") && (!manual || manual.destinoId==="proprio")) {
+    return {...proprio,id:disciplinaId+"/individual/"+origem.id,confirmada:true};
+  }
   if (manual?.destinoId === "proprio") return {...proprio,confirmada:true};
   // Uma escolha não pode atravessar disciplinas, mesmo em dados importados.
   if (manual?.destinoId.startsWith(disciplinaId + "/")) {

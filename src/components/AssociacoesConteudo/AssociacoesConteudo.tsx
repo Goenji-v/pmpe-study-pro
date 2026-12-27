@@ -3,10 +3,10 @@ import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import { listarAssuntosUnificadosComModulo } from "../../services/conteudos/navegarConteudos";
 import { listarMateriais, type MaterialEstudo } from "../../services/materiaisService";
-import { chaveAssociacaoConteudo, identificarPastaConteudo } from "../../utils/identidadeConteudo";
-import { acrescentarAssuntos, recursosDoAssunto } from "../../utils/distribuirMateriais";
+import { chaveAssociacaoConteudo } from "../../utils/identidadeConteudo";
+import { acrescentarAssuntos, recursosDoAssunto, criarDestino } from "../../utils/distribuirMateriais";
 import { correspondeAoAssunto } from "../../utils/metricasAssunto";
-import { normalizarTexto, novoAssuntoManual } from "../../utils/materiaPessoal";
+import { normalizarTexto } from "../../utils/materiaPessoal";
 import type { Assunto, Materia, Modulo } from "../../types";
 import "./AssociacoesConteudo.css";
 
@@ -78,13 +78,11 @@ function Editor({entrada,entradas,fechar}:{entrada:Entrada;entradas:Entrada[];fe
     ...(nuvem??[]).filter(m=>!configuracoes.lixeira?.some(i=>i.tipo==="Material"&&i.dado.id===m.id)
       && correspondeAoAssunto(m,materia,modulo,assunto)).map(m=>({id:"nuvem:"+m.id,nome:m.nome}))
   ];
-  const opcoes=entradas.filter(e=>e.materia.id===materia.id && e.assunto.id!==assunto.id).map(e=>e.assunto);
+  const opcoes=entradas.filter(e=>e.materia.id===materia.id && e.assunto.id!==assunto.id && e.assunto.identidadeConteudo?.status!=="revisar").map(e=>e.assunto);
   const destino=opcoes.find(o=>o.id===unico);
   const multi=modo==="vincular"||modo==="dividir";
   const titulo=nome.trim().toLocaleUpperCase("pt-BR");
-  const identidade=(n:string)=>identificarPastaConteudo(materia.nome,n,materia.associacoesConteudo).id;
-  const duplicado=titulo && [assunto,...opcoes,...novos].some(a=>normalizarTexto(a.nome)===normalizarTexto(titulo) ||
-    identidade(a.nome)===identidade(titulo));
+  const duplicado=titulo && [assunto,...opcoes,...novos].some(a=>normalizarTexto(a.nome)===normalizarTexto(titulo));
   const selecionados=[...opcoes.filter(a=>alvos.includes(a.id)),...novos];
   const distribuir=(id:string)=>recursos.filter(r=>itens[modo==="vincular"?"todos":id]?.includes(r.id));
   const distribuicao=selecionados.map(a=>({id:a.id,nome:a.nome,recursos:distribuir(a.id).map(r=>r.id)}));
@@ -117,13 +115,14 @@ function Editor({entrada,entradas,fechar}:{entrada:Entrada;entradas:Entrada[];fe
       {opcoes.filter(a=>a.identidadeConteudo && a.identidadeConteudo.status!=="revisar").map(a=><option key={a.id} value={a.id}>{a.nome}</option>)}
     </select></label>}
     {multi && <>
+      <p>Escolha um assunto já organizado ou inclua um novo para separar seu progresso.</p>
       <strong>Destinos {modo==="dividir"?"· escolha pelo menos dois":""}</strong>
       <div className="associacao-lista">{opcoes.map(o=><label key={o.id}>
         <input type="checkbox" checked={alvos.includes(o.id)} onChange={()=>setAlvos(a=>alternar(a,o.id))}/>{o.nome}
       </label>)}</div>
       <label>Novo assunto<input value={nome} maxLength={180} placeholder="Ex. INFERÊNCIAS" onChange={e=>setNome(e.target.value)}/></label>
       <button type="button" disabled={!titulo||!!duplicado} onClick={()=>{
-        setNovos([...novos,novoAssuntoManual(materia.nome,"Meus assuntos",titulo,"media")]);setNome("");
+        setNovos([...novos,criarDestino(materia.nome,titulo)]);setNome("");
       }}>Incluir na prévia</button>
       {duplicado && <p>Esse assunto já existe. Selecione-o na lista de destinos.</p>}
       {novos.map(a=><button type="button" key={a.id} onClick={()=>setNovos(novos.filter(o=>o.id!==a.id))}>{a.nome} ×</button>)}

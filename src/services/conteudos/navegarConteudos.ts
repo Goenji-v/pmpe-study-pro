@@ -88,7 +88,8 @@ export function listarAssuntosUnificadosComModulo(
         existente.id === assunto.id ||
         (identidadeConteudo.status !== "revisar" && existente.identidadeConteudo?.status !== "revisar" &&
           (existente.identidadeConteudo?.id === identidadeConteudo.id ||
-            assuntosEquivalentesParaNavegacao(existente.nome, assunto.nome)))
+            (!existente.id.startsWith("individual:") && !assunto.id.startsWith("individual:") &&
+              assuntosEquivalentesParaNavegacao(existente.nome, assunto.nome))))
       );
 
       if (indice < 0) {

@@ -5,7 +5,7 @@ import { materiaComRevisaoManual } from "./revisoesRegulares";
 import { identificarPastaConteudo, identidadeDaDisciplina } from "./identidadeConteudo";
 
 type Referencia = Pick<Revisao, "materia" | "assunto"> &
-  Partial<Pick<Revisao, "escopoGrupo" | "revisaoIndividualDoAssunto" | "origemSimulado" | "id" | "integradaEmId">>;
+  Partial<Pick<Revisao, "assuntoId" | "escopoGrupo" | "revisaoIndividualDoAssunto" | "origemSimulado" | "id" | "integradaEmId">>;
 
 /**
  * Chave estável do ASSUNTO principal, e não da aula ou do ID do conteúdo.
@@ -14,6 +14,7 @@ type Referencia = Pick<Revisao, "materia" | "assunto"> &
  * independentes quando não fizerem parte destas famílias.
  */
 export function chaveAssuntoPrincipal(revisao: Referencia): string | null {
+  if (revisao.assuntoId?.startsWith("individual:")) return null;
   if (!revisao.escopoGrupo && !revisao.origemSimulado && !revisao.integradaEmId && !revisao.id?.startsWith("ia-") &&
       identidadeDaDisciplina(revisao.materia) === "legislacao") {
     const identidade = identificarPastaConteudo(revisao.materia,revisao.assunto);

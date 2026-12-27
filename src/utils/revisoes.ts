@@ -86,6 +86,7 @@ export function criarPrimeiraRevisao(params: {
     materiaId: params.materiaId,
     moduloId: params.moduloId,
     assuntoId: params.assuntoId,
+    ...(params.assuntoId?.startsWith("individual:") ? {revisaoIndividualDoAssunto:true} : {}),
     materia: params.materia,
     modulo: params.modulo,
     assunto: params.assunto,

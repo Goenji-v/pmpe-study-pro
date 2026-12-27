@@ -13,7 +13,7 @@ export function planejarEscopoRevisao(params: {
   revisarAssuntoIndividual?: boolean;
 }) {
   const { materia, modulo, assunto, concluido } = params;
-  const grupos = params.revisarAssuntoIndividual
+  const grupos = params.revisarAssuntoIndividual || assunto.id.startsWith("individual:")
     ? []
     : agruparAssuntosParaExibicao(materia.nome, modulo.id, modulo.assuntos);
   const grupo = grupos.find((item) =>

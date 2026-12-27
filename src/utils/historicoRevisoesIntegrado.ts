@@ -26,6 +26,9 @@ function chaveHistoricoIntegrado(revisao: Revisao): string | null {
 
 export function pertenceAoMesmoHistorico(a: Revisao, b: Revisao): boolean {
   if (a.id === b.id) return true;
+  if (a.assuntoId?.startsWith("individual:") || b.assuntoId?.startsWith("individual:")) {
+    return a.materiaId===b.materiaId && a.assuntoId===b.assuntoId;
+  }
   const familiaA = chaveHistoricoIntegrado(a);
   const familiaB = chaveHistoricoIntegrado(b);
   if (familiaA && familiaB && familiaA === familiaB) return true;

@@ -1,3 +1,4 @@
+import { novoAssuntoManual } from "./materiaPessoal";
 import type { Assunto, ConfiguracoesApp, Materia, MaterialAssunto } from "../types";
 import { listarAssuntosUnificadosComModulo, listarModulosDaMateria } from "../services/conteudos/navegarConteudos";
 import { listarMateriaisDaEstrutura } from "./materiaisDoConteudo";
@@ -31,6 +32,12 @@ export function buscarReferencias(materias:Materia[], escolhas:ConfiguracoesApp[
     }
   }
   return {nuvem,links};
+}
+
+// Os destinos explícitos da divisão mantêm a identidade mesmo quando o edital usa um nome coletivo.
+export function criarDestino(materia:string, nome:string) {
+  const assunto=novoAssuntoManual(materia,"Meus assuntos",nome,"media");
+  return {...assunto,id:"individual:"+assunto.id};
 }
 
 export function acrescentarAssuntos(m:Materia, novos:Assunto[]) {
