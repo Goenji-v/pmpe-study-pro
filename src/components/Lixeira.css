@@ -1,0 +1,15 @@
+.sp-lixeira{margin:10px 0 16px;color:#cdc9c3;font-size:.92rem}
+.sp-lixeira summary,.sp-lixeira button{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:40px;font:inherit;border:1px solid #47433c;border-radius:10px;background:#1c1b19;color:#f4f2ee;padding:7px 13px}
+.sp-lixeira summary span{color:#ffcd41;font-variant-numeric:tabular-nums}
+.sp-lixeira[open]{border:1px solid #403d36;background:#141413;padding:16px;border-radius:16px}
+.sp-lixeira p{margin:12px 0;color:#ccc8c0}
+.sp-lixeira p[role=alert]{color:#ff9b9b}
+.sp-lixeira>div{padding:12px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid #353432}
+.sp-lixeira>div>div{min-width:0;overflow-wrap:anywhere}
+.sp-lixeira small{display:block;color:#bebbb5;margin-top:5px}
+.sp-lixeira button{color:#ffce54}
+.sp-lixeira summary:hover,.sp-lixeira button:hover{border-color:#ffce54}
+.sp-desfazer{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:3000;background:#1b1b1b;border:1px solid #54504a;color:#fff;box-shadow:0 10px 45px #0008;display:flex;align-items:center;gap:12px;border-radius:16px;padding:13px 16px;width:min(480px,94vw)}
+.sp-desfazer span{overflow-wrap:anywhere;flex:1}
+.sp-desfazer small{display:block;margin-top:4px;color:#ccc}
+.sp-desfazer button{background:#ffcc42;color:#17130c;padding:10px 13px;border:0;border-radius:9px;font-weight:700;cursor:pointer}

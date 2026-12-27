@@ -371,7 +371,18 @@ export type SimuladoGerado = {
   erradas?: number;
 };
 
+export type ConteudoExcluido =
+  | {tipo:"Matéria"; dado:Materia}
+  | {tipo:"Módulo"; materia:string; dado:Modulo}
+  | {tipo:"Assunto"; materia:string; modulo:string; dado:Assunto}
+  | {tipo:"Anexo"; materia:string; assunto:string; dado:MaterialAssunto}
+  | {tipo:"Sessão"; dado:SessaoEstudo}
+  | {tipo:"Questões"; dado:RegistroQuestao}
+  | {tipo:"Material"; dado:{id:string; nome:string}};
+export type ItemLixeira = ConteudoExcluido & { chave:string; nome:string; excluido:number };
+
 export type ConfiguracoesApp = {
+  lixeira?: ItemLixeira[];
   /** Escolhas do aluno para nomes ambíguos; a chave independe do curso/concurso. */
   associacoesConteudo?: Record<string, { destinoId: string | "proprio"; destinoNome: string; decididoEm: string }>;
   /** Escolha explícita da fonte que alimenta o plano; ausência conserva o modo legado. */

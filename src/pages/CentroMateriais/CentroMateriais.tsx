@@ -1,3 +1,6 @@
+import { useToast } from "../../context/ToastContext";
+import { useLixeira } from "../../hooks/useLixeira";
+import Lixeira from "../../components/Lixeira";
 import { useAuth } from "../../context/AuthContext";
 import { consultarUploadR2 } from "../../services/storageR2Service";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -24,7 +27,6 @@ import { selecionarCadastroMaterial } from "../../utils/cadastroMaterialVisivel"
 import {
   abrirMaterial,
   baixarMaterial,
-  excluirMaterial,
   listarMateriais,
   salvarArquivoMaterial,
   salvarLinkMaterial,
@@ -35,6 +37,8 @@ import {
 type ModoCadastro = "arquivo" | "link";
 
 export default function CentroMateriais() {
+  const guardar = useLixeira();
+  const {showToast} = useToast();
   const { materias, configuracoes } = useApp();
   const navigate = useNavigate();
   const origem = useLocation().state?.origemAssunto;
@@ -47,8 +51,9 @@ export default function CentroMateriais() {
     void consultarUploadR2(usuario.id);
   }
 
-  const [materiais, setMateriais] =
-    useState<MaterialEstudo[]>([]);
+  const [todosMateriais, setMateriais] = useState<MaterialEstudo[]>([]);
+  const materiais = useMemo(()=>todosMateriais.filter(m=>!configuracoes.lixeira?.some(
+    i=>i.tipo==="Material" && i.dado.id===m.id)),[todosMateriais,configuracoes.lixeira]);
 
   const [carregando, setCarregando] =
     useState(true);
@@ -394,25 +399,9 @@ export default function CentroMateriais() {
   }
 
   async function excluir(material: MaterialEstudo) {
-    const confirmar = window.confirm(
-      `Excluir "${material.nome}"?`
-    );
-
-    if (!confirmar) {
-      return;
-    }
-
-    try {
-      await excluirMaterial(material.id);
-
-      setMateriais((anteriores) =>
-        anteriores.filter(
-          (item) => item.id !== material.id
-        )
-      );
-    } catch (erroExclusao) {
-      setErro(obterMensagemErro(erroExclusao));
-    }
+    if (!window.confirm(`Mover "${material.nome}" para a lixeira por 30 dias?`)) return;
+    guardar({tipo:"Material",dado:{id:material.id,nome:material.nome}});
+    showToast("Material movido para a lixeira. Você pode restaurá-lo por 30 dias.", "success");
   }
 
   function limparFormulario() {
@@ -488,6 +477,7 @@ export default function CentroMateriais() {
         setProgresso(null);
       }} />}
 
+      <Lixeira />
       <div className="materiais-grid">
         <fieldset className="materiais-cadastro" disabled={!!progresso} aria-label="Adicionar material" onFocusCapture={anteciparConsulta} onChange={() => {
           setErroCadastro("");

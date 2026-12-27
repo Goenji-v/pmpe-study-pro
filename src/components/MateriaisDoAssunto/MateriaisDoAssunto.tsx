@@ -1,3 +1,4 @@
+import { useApp } from "../../context/AppContext";
 import {
   useEffect,
   useRef,
@@ -53,6 +54,7 @@ export default function MateriaisDoAssunto({
   pdfDoConteudo,
   onAtalhosCarregados,
 }: Props) {
+  const {configuracoes} = useApp();
   const [
     materiais,
     setMateriais,
@@ -73,7 +75,7 @@ export default function MateriaisDoAssunto({
   useEffect(() => {
     void carregar();
     return () => { geracaoRequisicao.current += 1; };
-  }, [materia, materiaId, modulo, moduloId, assunto, assuntoId, assuntoIdsLegados,assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados]);
+  }, [materia, materiaId, modulo, moduloId, assunto, assuntoId, assuntoIdsLegados,assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados, configuracoes.lixeira]);
   /* oxlint-enable react-hooks/exhaustive-deps */
 
   async function carregar() {
@@ -90,7 +92,7 @@ export default function MateriaisDoAssunto({
       setMateriais([]);
       setErro("");
 
-      const todos = await listarMateriais();
+      const todos = (await listarMateriais()).filter(m=>!configuracoes.lixeira?.some(i=>i.tipo==="Material" && i.dado.id===m.id));
       if (geracao !== geracaoRequisicao.current) return;
       if (!assunto.trim()) {
         // Somente a matéria foi selecionada: mostrar todo conteúdo dela,

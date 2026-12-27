@@ -1,3 +1,5 @@
+import { useLixeira } from "../../hooks/useLixeira";
+import Lixeira from "../../components/Lixeira";
 import { criarIdUnico, moduloPessoal, normalizarTexto, novoAssuntoManual } from "../../utils/materiaPessoal";
 import NovaMateria from "./NovaMateria";
 import { modulosCadastro } from "../../utils/modulosCadastro";
@@ -50,6 +52,13 @@ type EditorAssunto = {
 } | null;
 
 export default function Estudos() {
+  const guardar = useLixeira();
+  const [ultima, setUltima] = useState<{materia:string; modulo:string; id:string; nome:string; antes:boolean}>();
+  useEffect(()=>{
+    if (!ultima) return;
+    const timer = window.setTimeout(()=>setUltima(undefined), 15000);
+    return ()=>window.clearTimeout(timer);
+  },[ultima]);
   const {
     materias,
     setMaterias,
@@ -388,7 +397,8 @@ export default function Estudos() {
       showToast("Mova ou exclua os assuntos deste módulo antes de removê-lo.", "warning");
       return;
     }
-    if (!window.confirm(`Excluir o módulo "${modulo.nome}"?`)) return;
+    if (!window.confirm(`Mover o módulo "${modulo.nome}" para a lixeira?`)) return;
+    guardar({tipo:"Módulo",materia:materia.id,dado:original ?? modulo});
     atualizarMateria(materia.id, (m) => ({
       ...m,
       modulos: (m.modulos ?? []).filter((mod) => mod.id !== modulo.id),
@@ -410,14 +420,18 @@ export default function Estudos() {
   }
 
   function excluirMateria(materia: Materia) {
-    if (!window.confirm(`Excluir a matéria "${materia.nome}" e todo o conteúdo dela?`)) return;
+    if (!window.confirm(`Mover "${materia.nome}" e seu conteúdo para a lixeira por 30 dias?`)) return;
+    const original = materias.find(m=>m.id===materia.id);
+    if (!original) return;
+    guardar({tipo:"Matéria",dado:original});
     setMaterias((anteriores) => anteriores.filter((item) => item.id !== materia.id));
-    showToast("Matéria excluída.", "info");
+    showToast("Matéria movida para a lixeira.", "info");
   }
 
   function excluirAssunto(materia: Materia, modulo: Modulo, assunto: Assunto) {
-    if (!window.confirm(`Excluir o assunto "${assunto.nome}"?`)) return;
-    definirConclusaoAssunto(materia.id, assunto.id, false);
+    const original = materiasComModulos.find(m=>m.id===materia.id)?.modulos?.find(m=>m.id===modulo.id)?.assuntos.find(a=>a.id===assunto.id);
+    if (!original || !window.confirm(`Mover "${original.nome}" para a lixeira por 30 dias?`)) return;
+    guardar({tipo:"Assunto",materia:materia.id,modulo:modulo.id,dado:original});
     atualizarMateria(materia.id, (m) => ({
       ...m,
       modulos: (m.modulos ?? []).map((mod) =>
@@ -426,10 +440,14 @@ export default function Estudos() {
           : mod
       ),
     }));
-    showToast("Assunto excluído.", "info");
+    showToast("Assunto movido para a lixeira.", "info");
   }
 
   function salvarAssunto(materiaId: string, moduloId: string, assuntoId: string, alteracoes: Partial<Assunto>) {
+    const atual=materiasComModulos.find(m=>m.id===materiaId)?.modulos?.find(mod=>mod.id===moduloId)?.assuntos.find(a=>a.id===assuntoId);
+    if (alteracoes.materiais) for (const dado of atual?.materiais ?? []) {
+      if(!alteracoes.materiais.some(m=>m.id===dado.id)) guardar({tipo:"Anexo",materia:materiaId,assunto:assuntoId,dado});
+    }
     atualizarMateria(materiaId, (m) => ({
       ...m,
       modulos: (m.modulos ?? []).map((mod) =>
@@ -595,6 +613,14 @@ export default function Estudos() {
       </header>
 
       <FonteEstudoSelector />
+      <Lixeira />
+      {ultima && <div className="sp-desfazer" role="status">
+        <span>{ultima.antes ? "Reaberto" : "Concluído"} · {ultima.nome}<small>Desfazer preserva as revisões já agendadas.</small></span>
+        <button type="button" onClick={()=>{
+          definirConclusaoAssunto(ultima.materia, ultima.id, ultima.antes, ultima.modulo,"ja-estudado");
+          setUltima(undefined);
+        }}>Desfazer</button>
+      </div>}
       <AssociacoesConteudo />
       <div className="conteudos-cadastros conteudos-cadastros-3">
         <article className="conteudos-painel-form">
@@ -750,7 +776,11 @@ export default function Estudos() {
                             subassuntos={historiaPernambuco}
                             abrirPerfil={() => setPerfilAssunto({ materia, modulo, assunto })}
                             adicionarMaterial={() => adicionarMaterial({ materia, modulo, assunto })}
-                            concluir={() => definirConclusaoAssunto(materia.id, assunto.id, !conteudoConcluido(assunto), modulo.id)}
+                            concluir={() => {
+                              const antes=conteudoConcluido(assunto);
+                              definirConclusaoAssunto(materia.id, assunto.id, !antes, modulo.id);
+                              setUltima({materia:materia.id,modulo:modulo.id,id:assunto.id,nome:assunto.nome,antes});
+                            }}
                             alternar={() => alternarAssunto(assunto.id)}
                             estudar={() => abrirCentral(materia, modulo, assunto)}
                             proximaAula={urlAula ? () => window.open(urlAula, "_blank", "noopener,noreferrer") : undefined}

@@ -1,3 +1,5 @@
+import { useLixeira } from "../../hooks/useLixeira";
+import Lixeira from "../../components/Lixeira";
 import { useState } from "react";
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
@@ -5,6 +7,7 @@ import { BANCAS_CONCURSO, normalizarBancaConcurso } from "../../utils/bancasConc
 import type { RegistroQuestao } from "../../types";
 
 export default function Historico() {
+  const guardar = useLixeira();
   const { questoes, setQuestoes, materias } = useApp();
 
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -21,10 +24,13 @@ export default function Historico() {
 
   function excluirRegistro(id: string) {
     const confirmar = window.confirm(
-      "Tem certeza que deseja excluir este registro?"
+      "Mover este registro para a lixeira por 30 dias?"
     );
 
     if (!confirmar) return;
+    const registro = questoes.find(item=>item.id===id);
+    if (!registro) return;
+    guardar({tipo:"Questões",dado:registro});
 
     setQuestoes((registrosAnteriores) =>
       registrosAnteriores.filter((registro) => registro.id !== id)
@@ -126,6 +132,7 @@ export default function Historico() {
   return (
     <section>
       <h1 style={{ marginBottom: 8 }}>📋 Histórico</h1>
+      <Lixeira />
 
       <p
         style={{
