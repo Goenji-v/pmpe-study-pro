@@ -656,6 +656,8 @@ test("ocultar e reativar o aviso de retornos preserva a agenda", async ({page, c
   estado.revisoes = [];
   estado.syncRevision++;
   await page.goto("/");
+  const fecharPremio = page.getByRole("button", { name: "Fechar recompensa de login" });
+  await page.addLocatorHandler(fecharPremio, async () => { await fecharPremio.click(); });
   const ocultar = page.getByRole("button", { name: "Ocultar aviso do Dashboard" });
   await expect(page.locator(".aviso-continuidade")).toContainText("sem próximo retorno");
   await ocultar.click();
