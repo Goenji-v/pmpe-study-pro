@@ -529,3 +529,71 @@ test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincro
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
   expect(nuvem.ler()?.revisoes).toEqual(agenda);
 });
+
+test("dividir assuntos, desfazer vínculos e recuperar matéria depois de recarregar", async ({page,context})=>{
+  const nuvem=nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await page.goto("/estudos");
+  await page.locator("#nova-materia").fill("Lógica de teste");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("Bloco de lógica");
+  await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+  const painel=page.locator(".associacoes-conteudo");
+  await painel.locator("summary").first().click();
+  await painel.locator("select").first().selectOption({index:1});
+  await painel.getByLabel("Como organizar?").selectOption("dividir");
+  for (const nome of ["Analogias","Equivalências"]) {
+    await painel.getByLabel("Novo assunto").fill(nome);
+    await painel.getByRole("button",{name:"Incluir na prévia"}).click();
+  }
+  await expect(painel.locator(".associacao-previa")).toContainText("EQUIVALÊNCIAS");
+  await painel.getByRole("button",{name:"Salvar associação"}).click();
+  await expect.poll(()=>JSON.stringify(nuvem.ler()?.configuracoes.associacoesConteudo??{})).toContain("distribuicao");
+  await page.reload();
+  await painel.getByText(/Associações salvas/).click();
+  await painel.getByRole("button",{name:"Desfazer associação"}).click();
+  await expect(page.getByRole("button",{name:"Notas",exact:true})).toHaveCount(3);
+  page.once("dialog",dialog=>dialog.accept());
+  await page.getByRole("button",{name:"Excluir matéria",exact:true}).click();
+  await expect.poll(()=>nuvem.ler()?.materias.length).toBe(0);
+  await page.reload();
+  await page.locator(".sp-lixeira summary").click();
+  await page.locator(".sp-lixeira").getByRole("button",{name:"Restaurar"}).click();
+  await expect(page.getByRole("button",{name:"Notas",exact:true})).toHaveCount(3);
+  await expect.poll(()=>nuvem.ler()?.materias.length).toBe(1);
+});
+
+test("modo foco mantém o cronômetro, esconde o menu e leva as notas para a finalização",async ({page,context})=>{
+  const nuvem=nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await page.goto("/estudos");
+  await page.locator("#nova-materia").fill("Foco de teste");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("Aula de teste");
+  await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+  await page.getByRole("button",{name:"Estudar",exact:true}).click();
+  await page.locator(".central-botao-iniciar").click();
+  await page.getByRole("button",{name:"Modo foco"}).click();
+  await expect(page.locator(".header")).toBeHidden();
+  await page.locator(".central-foco-notas textarea").fill("DETALHE DA AULA");
+  await page.locator(".central-botao-pausar").click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".header")).toBeVisible();
+  await expect(page.locator(".central-botao-continuar")).toBeVisible();
+  await page.locator(".central-botao-finalizar").click();
+  await expect(page.locator(".finalizacao-overlay textarea").first()).toHaveValue("DETALHE DA AULA");
+});
+
+test("termômetro sem tarefas adicionais, missões e uma única oferta semanal",async ({page,context})=>{
+  const nuvem=nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await page.goto("/inteligencia");
+  await expect(page.getByRole("heading",{name:"Termômetro por matéria"})).toBeVisible();
+  await expect(page.locator(".inteligencia-opcional")).toHaveAttribute("aria-expanded","false");
+  await page.goto("/conquistas");
+  await expect(page.locator(".jornada-sp progress")).toHaveCount(4);
+  await expect(page.locator(".jornada-sp li[aria-current=step]")).toHaveCount(1);
+  await page.goto("/loja");
+  await expect(page.locator(".loja-oferta")).toHaveCount(1);
+});
