@@ -538,6 +538,12 @@ test("dividir assuntos, desfazer vínculos e recuperar matéria depois de recarr
   await page.locator("#nova-materia").fill("Lógica de teste");
   await page.getByLabel("Primeiro assunto (opcional)").fill("Bloco de lógica");
   await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+  await page.getByRole("button",{name:"Notas",exact:true}).click();
+  const editor=page.getByRole("dialog",{name:"Anotações e materiais"});
+  await editor.getByPlaceholder("Nome do material").fill("Apostila comum");
+  await editor.getByPlaceholder("Link do PDF, imagem, vídeo ou site").fill("https://example.invalid/guia.pdf");
+  await editor.getByRole("button",{name:"Adicionar link"}).click();
+  await editor.getByRole("button",{name:"Salvar alterações"}).click();
   const painel=page.locator(".associacoes-conteudo");
   await painel.locator("summary").first().click();
   await painel.locator("select").first().selectOption({index:1});
@@ -547,9 +553,19 @@ test("dividir assuntos, desfazer vínculos e recuperar matéria depois de recarr
     await painel.getByRole("button",{name:"Incluir na prévia"}).click();
   }
   await expect(painel.locator(".associacao-previa")).toContainText("EQUIVALÊNCIAS");
+  const opcoes=painel.getByRole("checkbox",{name:"APOSTILA COMUM"});
+  await expect(opcoes).toHaveCount(2);
+  await opcoes.nth(0).check();
+  await opcoes.nth(1).check();
   await painel.getByRole("button",{name:"Salvar associação"}).click();
   await expect.poll(()=>JSON.stringify(nuvem.ler()?.configuracoes.associacoesConteudo??{})).toContain("distribuicao");
   await page.reload();
+  await page.getByRole("button",{name:"Expandir Assuntos",exact:true}).click();
+  for(const nome of ["ANALOGIAS","EQUIVALÊNCIAS"]){
+    await page.getByRole("button",{name:nome,exact:true}).click();
+    await expect(page.locator("dialog .materiais-assunto-curso")).toContainText("APOSTILA COMUM");
+    await page.getByRole("button",{name:"Fechar perfil do assunto"}).click();
+  }
   await painel.getByText(/Associações salvas/).click();
   await painel.getByRole("button",{name:"Desfazer associação"}).click();
   await expect(page.getByRole("button",{name:"Notas",exact:true})).toHaveCount(3);
@@ -559,6 +575,7 @@ test("dividir assuntos, desfazer vínculos e recuperar matéria depois de recarr
   await page.reload();
   await page.locator(".sp-lixeira summary").click();
   await page.locator(".sp-lixeira").getByRole("button",{name:"Restaurar"}).click();
+  await page.getByRole("button",{name:"Expandir Assuntos",exact:true}).click();
   await expect(page.getByRole("button",{name:"Notas",exact:true})).toHaveCount(3);
   await expect.poll(()=>nuvem.ler()?.materias.length).toBe(1);
 });
