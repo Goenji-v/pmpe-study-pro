@@ -54,6 +54,7 @@ const RevisaoCadernoIA = lazy(() => import("./pages/RevisaoCadernoIA/RevisaoCade
 const CronogramaGateway = lazy(() => import("./pages/CronogramaIA/CronogramaGateway"));
 const GerarSimuladoIA = lazy(() => import("./pages/GerarSimuladoIA/GerarSimuladoIA"));
 const CentroMateriais = lazy(() => import("./pages/CentroMateriais/CentroMateriais"));
+const LixeiraPage = lazy(() => import("./pages/LixeiraPage/LixeiraPage"));
 
 const carregarDashboard = () => import("./pages/Dashboard/Dashboard");
 const Dashboard = lazy(carregarDashboard);
@@ -176,6 +177,7 @@ function ConteudoPrivado() {
                         <Route path="/cronograma-ia" element={<CronogramaGateway />} />
                         <Route path="/central-estudos" element={<CentralEstudosGateway />} />
                         <Route path="/materiais" element={<CentroMateriais />} />
+                        <Route path="/lixeira" element={<LixeiraPage />} />
                         <Route path="/inteligencia" element={<InteligenciaHub />} />
 
                         <Route path="/estudos" element={<Estudos />} />
