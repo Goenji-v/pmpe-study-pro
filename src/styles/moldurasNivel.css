@@ -34,3 +34,17 @@ html[data-study-frame="tatica"] .dashboard-xp-inline.dashboard-moldura-tatica {
     repeating-linear-gradient(115deg, #53dc95 0 4px, transparent 4px 7px) center top / 33px 4px;
   background-repeat: no-repeat;
 }
+
+.loja-oferta{color:#ffd568;font-size:.9rem}
+.loja-preview-moldura.moldura-aurora,html[data-study-frame="aurora"] .dashboard-xp-inline.dashboard-moldura-aurora{
+  background-image:linear-gradient(110deg,#15151e,#15151e),linear-gradient(115deg,#55fcca,#a476ff,#faf1ff,#55fcca,#a476ff)!important;background-origin:border-box!important;background-clip:padding-box,border-box!important;
+  background-size:100% 100%,300% 100%!important;border:3px solid transparent!important;
+  box-shadow:0 0 14px #8465ff55!important;border-radius:18px!important;animation:sp-aurora 5s ease-in-out infinite alternate
+}
+.loja-preview-moldura.moldura-eclipse,html[data-study-frame="eclipse"] .dashboard-xp-inline.dashboard-moldura-eclipse{
+  border:2px solid #ffbe39!important;border-radius:9px!important;background:linear-gradient(130deg,#332712,#151311 66%)!important;
+  box-shadow:0 0 12px #ffaf3855,inset 0 0 14px #ffa80025!important;animation:sp-eclipse 2.8s ease-in-out infinite alternate
+}
+@keyframes sp-aurora{from{background-position:0 0,0% 50%}to{background-position:0 0,100% 50%}}
+@keyframes sp-eclipse{from{filter:drop-shadow(0 0 1px #f6951510)}to{filter:drop-shadow(0 0 8px #ffb81faa)}}
+@media(prefers-reduced-motion:reduce){.moldura-aurora,.moldura-eclipse,.dashboard-moldura-aurora,.dashboard-moldura-eclipse{animation:none!important}}

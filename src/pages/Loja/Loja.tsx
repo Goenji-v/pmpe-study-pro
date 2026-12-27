@@ -1,3 +1,4 @@
+import { semanaEstudo } from "../../utils/semanaEstudo";
 import "../../styles/moldurasNivel.css";
 import { classeFundoPerfil } from "../../services/fundosPerfil";
 import "../Perfil/FundosPerfil.css";
@@ -18,7 +19,7 @@ import {
   type ConfiguracoesComEconomia,
 } from "../../services/economiaGamificacao";
 import {
-  CATALOGO_LOJA,
+  CATALOGO_LOJA, disponivelNaLoja,
   comprarItemLoja,
   desequiparTipoLoja,
   encontrarItemLoja,
@@ -52,7 +53,7 @@ export default function Loja() {
   const inventario = useMemo(() => itensDoInventario(economia), [economia]);
 
   const itensVisiveis = useMemo(() => {
-    const origem = aba === "loja" ? CATALOGO_LOJA.filter((item) => item.ativo !== false) : inventario;
+    const origem = aba === "loja" ? CATALOGO_LOJA.filter((item) => disponivelNaLoja(item)) : inventario;
     if (filtro === "todos") return origem;
     return origem.filter((item) => item.tipo === filtro);
   }, [aba, filtro, inventario]);
@@ -183,6 +184,9 @@ export default function Loja() {
                 <div className="loja-card-corpo">
                   <small>{nomeTipo(item.tipo)}</small>
                   <h2>{item.nome}</h2>
+                  {item.rodada!==undefined && <strong className="loja-oferta">
+                    {possui?"Edição semanal · permanente":"Disponível até "+semanaEstudo().domingo.toLocaleDateString("pt-BR")+" · sua para sempre"}
+                  </strong>}
                   <p>{item.descricao}</p>
                   <PreviewItem item={item} />
                 </div>

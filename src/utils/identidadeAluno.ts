@@ -7,7 +7,7 @@ export async function matriculaAluno(id: string) {
 }
 
 // Mesmas faixas dos títulos de nível. A escolha de um título na loja não muda a patente.
-const patentes = [
+export const patentes = [
   { nivel: 1, nome: "Soldado" },
   { nivel: 3, nome: "Cabo" },
   { nivel: 7, nome: "Sargento" },

@@ -1,3 +1,5 @@
+import { semanaEstudo } from "../utils/semanaEstudo";
+import { chaveDaMateria } from "../utils/desempenhoMaterias";
 import { FUNDOS_PERFIL } from "./fundosPerfil";
 import type {
   ConfiguracoesApp,
@@ -185,6 +187,13 @@ export function listarRecompensasConquistadas(
     });
 
   const dias = listarDiasComAtividade(entrada);
+  const jornada = jornadaSemanal(entrada,new Date(),dias);
+  for (const m of jornada.metas) {
+    if(m.concluida) recompensas.push({id:m.id,titulo:"Missão semanal · "+m.titulo,moedas:m.moedas,categoria:"missao"});
+  }
+  for (const m of jornada.segredos) {
+    if(m.concluida) recompensas.push({id:m.id,titulo:m.titulo,detalhe:m.detalhe,moedas:m.moedas,categoria:"conquista"});
+  }
   const metaMinutos = Math.max(
     30,
     Math.floor(Number(entrada.configuracoes.metaMinutosDiaria) || 0)
@@ -384,7 +393,7 @@ export function chaveDataLocal(data: Date) {
   return `${ano}-${mes}-${dia}`;
 }
 
-function listarDiasComAtividade(entrada: EntradaEconomia) {
+function listarDiasComAtividade(entrada: Atividade) {
   const chaves = new Set<string>();
 
   entrada.sessoes.forEach((item) => adicionarData(chaves, item.data));
@@ -490,4 +499,36 @@ function deslocarData(chave: string, dias: number) {
   const data = inicioDoDia(chave);
   data.setDate(data.getDate() + dias);
   return chaveDataLocal(data);
+}
+
+type Atividade = Pick<EntradaEconomia,"sessoes"|"questoes"|"revisoes"|"simulados">;
+export function jornadaSemanal(entrada:Atividade, agora=new Date(), dias=listarDiasComAtividade(entrada)){
+  const {segunda,domingo}=semanaEstudo(agora);
+  const inicio=chaveDataLocal(segunda);
+  const hoje=chaveDataLocal(agora);
+  const naSemana=(data:string)=>data>=inicio && data<=hoje;
+  const ativos=dias.filter(d=>naSemana(d.data));
+  const revisoes=entrada.revisoes.filter(r=>r.concluida && !r.integradaEmId && naSemana(chaveDataAtividade(r.dataConclusao)));
+  const sessoes=entrada.sessoes.filter(s=>s.minutos>0 && naSemana(chaveDataAtividade(s.data)));
+  const disciplinas=new Set(sessoes.map(s=>chaveDaMateria(s.materia)).filter(Boolean));
+  const combinado=sessoes.some(s=>!s.revisaoId && s.tipo!=="revisao" &&
+    revisoes.some(r=>chaveDataAtividade(s.data)===chaveDataAtividade(r.dataConclusao) &&
+      chaveDaMateria(s.materia)===chaveDaMateria(r.materia)));
+  let consecutivos=0,melhor=0,anterior="";
+  for(const dia of ativos){
+    consecutivos=anterior && deslocarData(anterior,1)===dia.data?consecutivos+1:1;
+    melhor=Math.max(melhor,consecutivos);
+    anterior=dia.data;
+  }
+  const metas=[
+    {id:"dias",titulo:"Dias de estudo",valor:ativos.length,meta:4,moedas:12},
+    {id:"questoes",titulo:"Questões",valor:ativos.reduce((s,d)=>s+d.questoes,0),meta:45,moedas:15},
+    {id:"revisoes",titulo:"Revisões concluídas",valor:revisoes.length,meta:3,moedas:12},
+    {id:"ritmo",titulo:"Dias seguidos",valor:melhor,meta:3,moedas:10},
+  ].map(m=>({...m,id:"semana:"+inicio+":"+m.id,concluida:m.valor>=m.meta}));
+  const segredos=[
+    {id:"segredo:trio",titulo:"Tripla fronteira",dica:"Alterne as disciplinas nesta semana.",detalhe:"Estudou três matérias na mesma semana.",concluida:disciplinas.size>=3,moedas:25},
+    {id:"segredo:dupla",titulo:"Dose dupla",dica:"Combine estudo e revisão de uma matéria.",detalhe:"Estudou e revisou a mesma matéria no mesmo dia.",concluida:combinado,moedas:20},
+  ];
+  return {metas,segredos,domingo};
 }

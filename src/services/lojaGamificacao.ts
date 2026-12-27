@@ -1,3 +1,4 @@
+import { semanaEstudo } from "../utils/semanaEstudo";
 import { FUNDOS_PERFIL } from "./fundosPerfil";
 import type { EstadoEconomia } from "./economiaGamificacao";
 
@@ -14,10 +15,25 @@ export type ItemLoja = {
   icone: string;
   valorVisual: string;
   ativo?: boolean;
+  rodada?: 0|1;
   conquistaId?: string;
 };
 
+export function disponivelNaLoja(item:ItemLoja, agora=new Date()){
+  return item.ativo!==false && (item.rodada===undefined || item.rodada===semanaEstudo(agora).rodada);
+}
+
 export const CATALOGO_LOJA: ItemLoja[] = [
+  {
+    id:"moldura-aurora",tipo:"moldura",nome:"Aurora",rodada:0,
+    descricao:"Feixes de luz verde e violeta atravessam o cartão de nível.",
+    preco:180,raridade:"lendario",icone:"✦",valorVisual:"aurora"
+  },
+  {
+    id:"moldura-eclipse",tipo:"moldura",nome:"Eclipse",rodada:1,
+    descricao:"Um anel de luz dourada pulsa na borda do cartão de nível.",
+    preco:180,raridade:"lendario",icone:"◉",valorVisual:"eclipse"
+  },
   ...FUNDOS_PERFIL.map(fundo => ({...fundo, tipo: "fundo-perfil" as const})),
   {
     id: "icones-prata-tatica",
@@ -238,7 +254,7 @@ export function comprarItemLoja(
 ): { estado: EstadoEconomia; item?: ItemLoja; erro?: string } {
   const item = encontrarItemLoja(itemId, catalogo);
   if (!item) return { estado, erro: "Item não encontrado." };
-  if (item.ativo === false) return { estado, item, erro: "Este item não está disponível para compra." };
+  if (!disponivelNaLoja(item, agora)) return { estado, item, erro: "Este item não está disponível para compra." };
 
   if (item.conquistaId) return { estado, item, erro: "Este fundo é desbloqueado por conquista." };
   const inventario = new Set(estado.inventario ?? []);

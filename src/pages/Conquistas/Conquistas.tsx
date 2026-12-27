@@ -1,10 +1,13 @@
+import { ShieldCheck, LockKeyhole, Sparkles } from "lucide-react";
+import { calcularGamificacao } from "../../services/gamificacaoService";
+import { patenteAluno, patentes } from "../../utils/identidadeAluno";
 import { FUNDOS_PERFIL } from "../../services/fundosPerfil";
 import { useMemo, useState } from "react";
 
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import {
-  obterEstadoEconomia,
+  obterEstadoEconomia, jornadaSemanal,
   type ConfiguracoesComEconomia,
 } from "../../services/economiaGamificacao";
 import {
@@ -57,6 +60,11 @@ export default function Conquistas() {
     [configuracoes]
   );
 
+  const {nivel,xpTotal,metas,segredos,domingo}=useMemo(()=>{
+    const atividade={sessoes,questoes,revisoes,simulados};
+    return {...calcularGamificacao(atividade),...jornadaSemanal(atividade)};
+  },[sessoes,questoes,revisoes,simulados]);
+  const {atual,proxima}=patenteAluno(nivel);
   const titulos = useMemo(
     () =>
       calcularTitulosConquista({
@@ -210,6 +218,31 @@ export default function Conquistas() {
           </div>
         </div>
       </header>
+
+      <section className="jornada-sp">
+        <h2>{atual.nome} · Nível {nivel} · {xpTotal} XP</h2>
+        <ol>{patentes.map(p=><li key={p.nome} data-ativa={nivel>=p.nivel} aria-current={p.nome===atual.nome?"step":undefined}>
+          <ShieldCheck size={24}/> {p.nome}<small>Nível {p.nivel}</small></li>)}</ol>
+        <p>{proxima?"Faltam "+((proxima.nivel-1)*250-xpTotal)+" XP para "+proxima.nome+".":"Patente máxima alcançada."}</p>
+        <h2>Missões semanais · até {domingo.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</h2>
+        <p>Você avança com o estudo que já faz. As moedas entram automaticamente.</p>
+        <div>{metas.map(m=>{
+          const pronta=m.concluida||economia.recompensasRecebidas.includes(m.id);
+          return <article key={m.id} data-pronta={pronta}>
+            <strong>{m.titulo}</strong>
+            <progress aria-label={m.titulo} value={pronta?m.meta:m.valor} max={m.meta}/>
+            <span>{pronta?"✓ Concluída":m.valor+" / "+m.meta} · +{m.moedas} moedas</span>
+          </article>;
+        })}</div>
+        <h2>Conquistas secretas</h2>
+        <div>{segredos.map(m=>{
+          const aberta=m.concluida||economia.recompensasRecebidas.includes(m.id);
+          return <article key={m.id} data-pronta={aberta}>
+            <strong>{aberta?<Sparkles size={18}/>:<LockKeyhole size={18}/>} {aberta?m.titulo:"Secreta"} · +{m.moedas} moedas</strong>
+            <span>{aberta?m.detalhe:m.dica}</span>
+          </article>;
+        })}</div>
+      </section>
 
       <section className="conquistas-titulos-cabecalho">
         <div>
