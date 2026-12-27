@@ -702,3 +702,53 @@ test("Cronograma IA usa o tema grafite e dourado da missão ao histórico", asyn
   await expect(tela.locator(".tatico-relatorio-mensal")).toHaveCSS("background-color", "rgb(17, 17, 17)");
   expect(await tela.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
+
+test("Calendário destaca hoje e a seleção separadamente e mantém a grade nos dois formatos", async ({page, context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/calendario");
+  const tela = page.locator(".calendario-container");
+  const grade = tela.locator(".calendario-grade");
+  const hoje = grade.locator('[aria-current="date"]');
+  const titulo = tela.locator(".calendario-detalhes-topo h2");
+  const mes = tela.locator(".calendario-controles strong");
+  const ouro = "rgb(255, 194, 14)";
+  await expect(hoje).toHaveAttribute("aria-pressed", "true");
+  const dataInicial = await titulo.innerText();
+  const mesInicial = await mes.innerText();
+  for (const classe of ["horizonte","painel","detalhes","resumo-card"]) {
+    const painel = tela.locator(".calendario-" + classe).first();
+    await expect(painel).toHaveCSS("background-color", "rgb(21, 21, 21)");
+    await expect(painel).toHaveCSS("background-image", "none");
+  }
+  const outro = grade.locator('.calendario-dia:not(.calendario-dia-fora):not([aria-current])').first();
+  await expect(outro).toHaveCSS("background-color", "rgb(17, 17, 17)");
+  await outro.click();
+  await expect(outro).toHaveAttribute("aria-pressed", "true");
+  await expect(outro).toHaveCSS("border-top-color", ouro);
+  await expect(outro).toHaveCSS("background-image", "none");
+  await expect(hoje).toHaveAttribute("aria-pressed", "false");
+  await expect(hoje.locator("strong")).toHaveCSS("background-color", ouro);
+  await expect(titulo).not.toHaveText(dataInicial);
+  await tela.getByRole("button",{name:"Próximo mês"}).click();
+  await expect(mes).not.toHaveText(mesInicial);
+  await tela.getByRole("button",{name:"Mês anterior"}).click();
+  await expect(mes).toHaveText(mesInicial);
+  const voltar = tela.getByRole("button",{name:"Hoje", exact:true});
+  await expect(voltar).toHaveCSS("background-color", ouro);
+  await voltar.click();
+  await expect(hoje).toHaveAttribute("aria-pressed", "true");
+  expect(await titulo.innerText()).toBe(dataInicial);
+  for (const largura of [page.viewportSize()!.width, 320, 768, 1366]) {
+    await page.setViewportSize({width:largura, height:820});
+    const medidas = await grade.evaluate(el => ({
+      colunas: getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      excesso: el.scrollWidth - el.clientWidth,
+      pagina: document.documentElement.scrollWidth - innerWidth
+    }));
+    expect(medidas.colunas).toBe(7);
+    expect(medidas.excesso).toBeLessThanOrEqual(1);
+    expect(medidas.pagina).toBeLessThanOrEqual(1);
+  }
+});

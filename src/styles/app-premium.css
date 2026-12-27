@@ -159,8 +159,6 @@
   .simulados-card,
   .materiais-cadastro,
   .materiais-biblioteca,
-  .calendario-painel,
-  .calendario-detalhes,
   .coach-painel,
   .ri-painel,
   .configuracoes-card,
@@ -186,9 +184,6 @@
   .simulado-item,
   .simulado-recomendacao,
   .materiais-materia,
-  .calendario-dia,
-  .calendario-mini-resumo,
-  .calendario-evento,
   .inteligencia-item-missao,
   .inteligencia-dado-semana,
   .inteligencia-alerta,
@@ -214,7 +209,6 @@
     .simulado-item,
     .simulados-central-acao,
     .materiais-materia,
-    .calendario-dia,
     .inteligencia-item-missao,
     .coach-recomendacao,
     .conquista-card
@@ -454,20 +448,6 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
 }
 
-/* Calendário */
-.page-interna .calendario-dia {
-  background: rgba(10, 20, 35, .76);
-}
-
-.page-interna .calendario-dia-selecionado {
-  background: linear-gradient(180deg, rgba(37, 99, 235, .20), rgba(22, 51, 94, .13));
-  border-color: rgba(96, 165, 250, .62);
-}
-
-.page-interna .calendario-dia-hoje {
-  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, .20), 0 0 0 2px rgba(37, 99, 235, .05);
-}
-
 /* Inteligência */
 .page-interna .inteligencia-container {
   max-width: 1500px;
@@ -531,7 +511,6 @@
 .page-interna :is(
   .revisoes-vazio,
   .materiais-vazio,
-  .calendario-vazio,
   .backup-empty,
   .cq-vazio,
   .admin-estado,

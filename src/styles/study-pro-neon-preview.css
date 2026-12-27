@@ -141,12 +141,12 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout
   border-color:#ffc20e55 !important;
 }
 
-html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-timer,.calendario-dia,.plano-edital-semanas-nav button,.plano-edital-dias-nav button,.central-livre-atalhos>button) {
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-timer,.plano-edital-semanas-nav button,.plano-edital-dias-nav button,.central-livre-atalhos>button) {
   background:#111111 !important;
   border-color:#444 !important;
 }
 
-html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-timer.active,.calendario-dia-hoje,.calendario-dia-selecionado,.plano-edital-semanas-nav button.ativo,.plano-edital-dias-nav button.ativo,.configuracoes-nav-item.ativo,.revisao-resumo-card[aria-pressed='true']) {
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) .study-pro-neon :is(.dashboard-pro-timer.active,.plano-edital-semanas-nav button.ativo,.plano-edital-dias-nav button.ativo,.configuracoes-nav-item.ativo,.revisao-resumo-card[aria-pressed='true']) {
   border-color:var(--spn-gold) !important;
   box-shadow:var(--spn-gold-glow) !important;
 }

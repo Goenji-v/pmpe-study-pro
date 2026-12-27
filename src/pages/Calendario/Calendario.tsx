@@ -256,7 +256,7 @@ export default function Calendario() {
           </span>
 
           <h1>
-            📅 Calendário de Estudos
+            Calendário de Estudos
           </h1>
 
           <p>
@@ -267,6 +267,7 @@ export default function Calendario() {
         <div className="calendario-controles">
           <button
             type="button"
+            aria-label="Mês anterior"
             onClick={() =>
               mudarMes(-1)
             }
@@ -274,7 +275,7 @@ export default function Calendario() {
             ‹
           </button>
 
-          <strong>
+          <strong aria-live="polite">
             {
               NOMES_MESES[
                 mesExibido.getMonth()
@@ -287,6 +288,7 @@ export default function Calendario() {
 
           <button
             type="button"
+            aria-label="Próximo mês"
             onClick={() =>
               mudarMes(1)
             }
@@ -377,6 +379,21 @@ export default function Calendario() {
                   dia.chave ===
                   diaSelecionado;
 
+                const missoes = programacao.get(dia.chave)?.missoes ?? [];
+                const concluidas = missoes.filter(m => missoesConcluidas.includes(m.id)).length;
+                const diaDaProva = configuracoes.dataProva === dia.chave;
+                const descricao = [
+                  formatarDataCompleta(dia.data),
+                  diaDaProva && "Dia da prova",
+                  missoes.length > 0 && `${concluidas} de ${missoes.length} missões concluídas`,
+                  dia.minutos > 0 && formatarMinutos(dia.minutos),
+                  dia.sessoes > 0 && `Sessões: ${dia.sessoes}`,
+                  dia.questoes > 0 && `Questões: ${dia.questoes}`,
+                  dia.revisoesConcluidas > 0 && `Revisões concluídas: ${dia.revisoesConcluidas}`,
+                  dia.simulados > 0 && `Simulados: ${dia.simulados}`,
+                  dia.revisoesPendentes > 0 && `Revisões pendentes: ${dia.revisoesPendentes}`,
+                ].filter(Boolean).join(", ");
+
                 const possuiAtividade =
                   dia.sessoes > 0 ||
                   dia.questoes > 0 ||
@@ -390,6 +407,10 @@ export default function Calendario() {
                       dia.chave
                     }
                     type="button"
+                    aria-current={ehHoje ? "date" : undefined}
+                    aria-pressed={selecionado}
+                    aria-label={descricao}
+                    title={descricao}
                     className={
                       `calendario-dia ${
                         pertenceAoMes
@@ -415,7 +436,6 @@ export default function Calendario() {
                       )
                     }
                   >
-                    {configuracoes.dataProva === dia.chave && <span className="calendario-prova-marca">DIA DA PROVA</span>}
                     <div className="calendario-dia-topo">
                       <strong>
                         {
@@ -433,12 +453,13 @@ export default function Calendario() {
                       )}
                     </div>
 
+                    {diaDaProva && <span className="calendario-prova-marca">Prova</span>}
+                    {missoes.length > 0 && (
+                      <span className="calendario-planejado-indicador">
+                        {concluidas}/{missoes.length}<span> do plano</span>
+                      </span>
+                    )}
                     <div className="calendario-indicadores">
-                      {(programacao.get(dia.chave)?.missoes.length ?? 0) > 0 && (
-                        <span className="calendario-planejado-indicador" title="Missões planejadas">
-                          {programacao.get(dia.chave)!.missoes.filter(m => missoesConcluidas.includes(m.id)).length}/{programacao.get(dia.chave)!.missoes.length} do plano
-                        </span>
-                      )}
                       {dia.sessoes >
                         0 && (
                         <i className="indicador-sessao">
@@ -474,19 +495,10 @@ export default function Calendario() {
                       )}
                     </div>
 
-                    {!!programacao.get(dia.chave)?.missoes.length && <span className="calendario-planejado">{programacao.get(dia.chave)!.missoes.filter(m => missoesConcluidas.includes(m.id)).length}/{programacao.get(dia.chave)!.missoes.length} missões concluídas</span>}
-                    {dia.revisoesPendentes >
-                      0 && (
-                      <small>
-                        {
-                          dia.revisoesPendentes
-                        }{" "}
-                        {dia.revisoesPendentes > 1 ? "revisões" : "revisão"}{" "}
-                        pendente
-                        {dia.revisoesPendentes >
-                        1
-                          ? "s"
-                          : ""}
+                    {dia.revisoesPendentes > 0 && (
+                      <small className="calendario-pendente">
+                        {dia.revisoesPendentes}
+                        <span> {dia.revisoesPendentes === 1 ? "revisão pendente" : "revisões pendentes"}</span>
                       </small>
                     )}
                   </button>
@@ -515,6 +527,7 @@ export default function Calendario() {
               <i className="indicador-simulado" />
               Simulados
             </span>
+            <span><i className="indicador-pendente" /> Revisões pendentes</span>
           </div>
         </div>
 
@@ -525,7 +538,7 @@ export default function Calendario() {
                 DIA SELECIONADO
               </span>
 
-              <h2>
+              <h2 aria-live="polite">
                 {detalheDia
                   ? formatarDataCompleta(
                       detalheDia.data
