@@ -511,7 +511,7 @@ function iniciarProximaAulaPortugues() {
 
   return (
     <section className="dashboard-container dashboard-pro-v3">
-      <AvisoContinuidadeRevisoes />
+      {!configuracoes.ocultarAvisoRetornosNoPainel && <AvisoContinuidadeRevisoes noPainel />}
       <header className="dashboard-pro-header">
         <div>
           <h1>{saudacao}, {nomeCurto}</h1>

@@ -390,6 +390,7 @@ export type ItemLixeira = ConteudoExcluido & { chave:string; nome:string; exclui
 
 export type ConfiguracoesApp = {
   lixeira?: ItemLixeira[];
+  ocultarAvisoRetornosNoPainel?: boolean;
   /** Escolhas do aluno para nomes ambíguos; a chave independe do curso/concurso. */
   associacoesConteudo?: Record<string, { destinoId: string; destinoNome: string; decididoEm: string;
     origemId?: string; materiaId?: string; origemNome?: string;
