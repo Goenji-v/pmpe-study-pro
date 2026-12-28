@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import {
-  enviarAviso, eventoPreferencia, permissaoDispositivo, preferenciaDispositivo, salvarPreferencia,
+  dispositivoMovel, enviarAviso, eventoPreferencia, permissaoDispositivo, preferenciaDispositivo, salvarPreferencia,
 } from "../../services/notificacoesDispositivo";
 import "./PermissaoNotificacoes.css";
 
@@ -22,12 +22,13 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
   const permissao = useSyncExternalStore(acompanhar, permissaoDispositivo);
   const escolha = useSyncExternalStore(acompanhar, () => preferenciaDispositivo(id));
   const [ocupado, setOcupado] = useState(false);
+  const [ajudaTeste, setAjudaTeste] = useState(false);
   const [mensagem, setMensagem] = useState("");
   const ativo = permissao === "granted" && escolha === "ativo";
   const podeAtivar = permissao === "default" || permissao === "granted";
 
   useEffect(() => {
-    const limpar = () => setMensagem("");
+    const limpar = () => { setMensagem(""); setAjudaTeste(false); };
     window.addEventListener(eventoPreferencia, limpar);
     window.addEventListener("storage", limpar);
     return () => {
@@ -65,14 +66,23 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
     }
   }
 
-  async function testar() {
+  async function testar(alternativo = false) {
     setOcupado(true);
+    setMensagem("Aguardando o navegador…");
+    setAjudaTeste(false);
     try {
-      if (!await enviarAviso(id, true)) throw new Error();
-      setMensagem("Teste enviado. Se não aparecer, confira as notificações nas configurações do aparelho.");
+      const resultado = await enviarAviso(id, true, alternativo);
+      const mensagens = {
+        exibido: "O navegador informou que exibiu o aviso.",
+        aceito: "O navegador aceitou o teste. Confira a central de notificações do aparelho.",
+        "sem-confirmacao": "O navegador não confirmou a exibição do aviso.",
+        inativo: "As notificações estão desativadas neste aparelho.",
+      };
+      setMensagem(mensagens[resultado]);
     } catch {
-      setMensagem("Não foi possível enviar o teste. Confira as permissões e recarregue a página.");
+      setMensagem("O navegador não conseguiu enviar o aviso. Confira a permissão deste site.");
     } finally {
+      setAjudaTeste(true);
       setOcupado(false);
     }
   }
@@ -95,10 +105,21 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
         <strong><Bell size={17} aria-hidden="true" />{ativo ? "Notificações ativas" : "Notificações neste aparelho"}</strong>
         <p>{descricao}</p>
         {mensagem && <p role="status">{mensagem}</p>}
+        {ativo && ajudaTeste && (
+          <details className="permissao-ajuda">
+            <summary>O aviso não apareceu?</summary>
+            <p>{/Windows/i.test(navigator.userAgent)
+              ? "No Windows, abra Configurações → Sistema → Notificações. Selecione o navegador, ative os banners e confira se o modo Não incomodar está desligado."
+              : "Confira se o aparelho permite alertas do navegador e se o modo Não incomodar está desligado."}</p>
+            {!dispositivoMovel() && navigator.serviceWorker && (
+              <button type="button" onClick={() => testar(true)}>Testar pelo serviço do navegador</button>
+            )}
+          </details>
+        )}
       </div>
       <div className="permissao-acoes">
         {ativo ? <>
-          <button type="button" disabled={ocupado} onClick={testar}>Enviar teste</button>
+          <button type="button" disabled={ocupado} onClick={() => testar()}>{ocupado ? "Testando…" : "Enviar teste"}</button>
           <button type="button" disabled={ocupado} onClick={pausar}>Desativar</button>
         </> : <>
           {podeAtivar && <button type="button" disabled={ocupado} onClick={ativar}>Ativar notificações</button>}

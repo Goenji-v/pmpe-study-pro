@@ -905,16 +905,23 @@ async function simularPermissao(page: Page, worker: boolean) {
         permissao = painel().resposta || "granted";
         return permissao;
       }
+      onshow?: () => void;
+      onerror?: () => void;
       constructor(_titulo: string, opcoes: NotificationOptions) {
-        avisos.push("direto-" + opcoes.tag);
+        const modo = painel().modo;
+        if (modo === "recusar") throw new TypeError("Sem suporte direto");
+        painel().gestoTeste = String(navigator.userActivation.isActive);
+        avisos.push("direto-" + (opcoes.tag ?? "sem-etiqueta"));
         painel().avisos = avisos.join(",");
+        if (modo !== "silencio") queueMicrotask(() => modo === "erro" ? this.onerror?.() : this.onshow?.());
       }
     }});
     Object.defineProperty(navigator.serviceWorker, "getRegistration", { value: async () =>
       worker ? {
         active: {},
         async showNotification(_titulo: string, opcoes: NotificationOptions) {
-          avisos.push("worker-" + opcoes.tag);
+          if (painel().modo === "falha-servico") throw new Error("Serviço indisponível");
+          avisos.push("worker-" + (opcoes.tag ?? "sem-etiqueta"));
           painel().avisos = avisos.join(",");
         },
       } : undefined
@@ -926,7 +933,7 @@ async function simularPermissao(page: Page, worker: boolean) {
 
 test("convite por aparelho, teste, avisos novos sem duplicação e pausa pelo sino", async ({ page, context, isMobile }) => {
   await nuvemSimulada().conectar(context, origemLocal);
-  await simularPermissao(page, isMobile);
+  await simularPermissao(page, true);
   let novo = false;
   await page.route("**/rest/v1/notificacoes?*", route => route.fulfill({json:
     (novo ? [2, 1] : [1]).map(n => ({
@@ -950,11 +957,15 @@ test("convite por aparelho, teste, avisos novos sem duplicação e pausa pelo si
   await expect(html).not.toHaveAttribute("data-avisos", /.+/);
   await painel.getByText("Enviar teste").click();
   const via = isMobile ? "worker-" : "direto-";
-  await expect(html).toHaveAttribute("data-avisos", via + "study-pro-teste");
+  await expect(html).toHaveAttribute("data-avisos", via + "sem-etiqueta");
+  if (!isMobile) await expect(html).toHaveAttribute("data-gesto-teste", "true");
+  await expect(painel.getByRole("status").filter({hasText: isMobile ? "aceitou o teste" : "informou que exibiu"})).toBeVisible();
+  await painel.getByText("Enviar teste").click();
+  await expect(html).toHaveAttribute("data-avisos", (via + "sem-etiqueta,").repeat(2).slice(0, -1));
   novo = true;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(painel).toContainText("Aviso local 2");
-  const esperado = via + "study-pro-teste," + via + "study-pro-central";
+  const esperado = (via + "sem-etiqueta,").repeat(2) + via + "study-pro-central";
   await expect(html).toHaveAttribute("data-avisos", esperado);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await painel.getByRole("button", {name:"Desativar", exact:true}).click();
@@ -984,4 +995,55 @@ test("adiar, fechar o pedido e reconhecer bloqueio sem insistir", async ({page, 
   await expect(painel).toContainText("Nas permissões deste site");
   await expect(ativar).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-pedidos", "2");
+});
+
+test("teste de aviso diferencia erro, falta de confirmação e envio alternativo", async ({page, context, isMobile}) => {
+  await nuvemSimulada().conectar(context, origemLocal);
+  await simularPermissao(page, true);
+  await entrar(page);
+  const convite = page.locator(".dashboard-pro-v3 .permissao-avisos");
+  await convite.getByText("Ativar notificações").click();
+  const enviar = convite.getByRole("button", { name: "Enviar teste" });
+  const modo = (valor: string) => page.evaluate(v => { document.documentElement.dataset.modo = v; }, valor);
+  const html = page.locator("html");
+  if (isMobile) {
+    await modo("falha-servico");
+    await enviar.click();
+    await expect(convite).toContainText("não conseguiu enviar");
+    await expect(html).not.toHaveAttribute("data-avisos", /.+/);
+    await modo("normal");
+    await enviar.click();
+    await expect(convite).toContainText("aceitou o teste");
+    await expect(html).toHaveAttribute("data-avisos", "worker-sem-etiqueta");
+    return;
+  }
+  await modo("silencio");
+  await enviar.click();
+  await expect(convite).toContainText("não confirmou a exibição");
+  await expect(html).toHaveAttribute("data-avisos", "direto-sem-etiqueta");
+  await convite.getByText("O aviso não apareceu?").click();
+  await convite.getByText("Testar pelo serviço do navegador").click();
+  await expect(convite).toContainText("aceitou o teste");
+  await expect(html).toHaveAttribute("data-avisos", "direto-sem-etiqueta,worker-sem-etiqueta");
+  await modo("recusar");
+  await enviar.click();
+  await expect(html).toHaveAttribute("data-avisos", "direto-sem-etiqueta,worker-sem-etiqueta,worker-sem-etiqueta");
+  await modo("erro");
+  await enviar.click();
+  await expect(html).toHaveAttribute("data-avisos", "direto-sem-etiqueta,worker-sem-etiqueta,worker-sem-etiqueta,direto-sem-etiqueta,worker-sem-etiqueta");
+});
+
+// Usa a permissão no perfil efêmero do Chromium. O sistema do usuário não é acessado.
+test("API nativa do Chromium com permissão concedida e sem serviço ativo", async ({page, context, isMobile}) => {
+  await nuvemSimulada().conectar(context, origemLocal);
+  await context.grantPermissions(["notifications"], {origin: origemLocal});
+  await entrar(page);
+  const convite = page.locator(".dashboard-pro-v3 .permissao-avisos");
+  await convite.getByText("Ativar notificações").click();
+  await expect(convite).toContainText("Notificações ativas");
+  await convite.getByText("Enviar teste").click();
+  const resposta = convite.getByRole("status");
+  if (isMobile) await expect(resposta).toHaveText(/não confirmou|não conseguiu/);
+  else await expect(resposta).toHaveText(/informou que exibiu|não confirmou a exibição/);
+  await expect(convite.getByText("Enviar teste")).toBeEnabled();
 });

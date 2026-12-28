@@ -41,3 +41,16 @@
 @media (max-width: 600px) {
   .permissao-acoes { width: 100%; }
 }
+.permissao-ajuda { margin-top: 10px; font-size: 14px; }
+.permissao-ajuda summary { cursor: pointer; font-weight: 700; color: var(--study-accent); }
+.permissao-ajuda button {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--study-accent-border);
+  border-radius: 10px;
+  background: var(--study-surface-soft);
+  color: var(--study-text);
+  font-weight: 700;
+  cursor: pointer;
+}
