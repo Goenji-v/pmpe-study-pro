@@ -1,12 +1,8 @@
+#inicio-primeiros-passos:empty { display: none; }
+
 .primeiros-passos {
-  position: fixed;
-  right: 18px;
-  bottom: 76px;
-  z-index: 940;
-  max-height: calc(100dvh - 150px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  width: min(420px, calc(100vw - 36px));
+  width: min(100%, 1600px);
+  margin: 0 auto 16px;
   padding: 16px;
   color: var(--spn-white,#eaf2ff);
   border: 1px solid var(--spn-edge,rgba(96, 165, 250, .34));
@@ -125,10 +121,6 @@
 
 @media (max-width: 600px) {
   .primeiros-passos {
-    right: 10px;
-    left: 10px;
-    bottom: 64px;
-    width: auto;
     padding: 14px;
   }
 

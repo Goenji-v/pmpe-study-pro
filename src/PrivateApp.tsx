@@ -150,6 +150,7 @@ function ConteudoPrivado() {
                 <AvisoArmazenamento />
 
                 <main className={`page ${paginaDashboard ? "page-dashboard" : "page-interna"}`}>
+                  <div id="inicio-primeiros-passos" />
                   {(geradorIAMontado || paginaGeradorIA) && (
                     <div hidden={!paginaGeradorIA}>
                       <Suspense fallback={<CarregandoRota />}>

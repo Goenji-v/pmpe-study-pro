@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { type ReactNode, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -18,7 +19,11 @@ export default function PrimeirosPassos({ totalAssuntos, children }: { totalAssu
     return null;
   }
 
-  return (
+  // O painel é montado antes dos extras. Deixe o guia no fluxo de leitura,
+  // sem cobrir as ações de notificação em janelas estreitas ou baixas.
+  const inicio = document.getElementById("inicio-primeiros-passos");
+  if (!inicio) return null;
+  return createPortal(
     <aside className="primeiros-passos" aria-label="Primeiros passos no Study Pro">
       <header>
         <div>
@@ -48,6 +53,7 @@ export default function PrimeirosPassos({ totalAssuntos, children }: { totalAssu
         <button type="button" onClick={() => navigate("/conteudos")}>Cadastrar manualmente</button>
       </div>
       {children}
-    </aside>
+    </aside>,
+    inicio
   );
 }
