@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { chromium, devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 test.use({ serviceWorkers: "block", trace: "off", screenshot: "off", video: "off" });
 
@@ -1033,17 +1033,35 @@ test("teste de aviso diferencia erro, falta de confirmação e envio alternativo
   await expect(html).toHaveAttribute("data-avisos", "direto-sem-etiqueta,worker-sem-etiqueta,worker-sem-etiqueta,direto-sem-etiqueta,worker-sem-etiqueta");
 });
 
-// Usa a permissão no perfil efêmero do Chromium. O sistema do usuário não é acessado.
-test("API nativa do Chromium com permissão concedida e sem serviço ativo", async ({page, context, isMobile}) => {
-  await nuvemSimulada().conectar(context, origemLocal);
-  await context.grantPermissions(["notifications"], {origin: origemLocal});
-  await entrar(page);
-  const convite = page.locator(".dashboard-pro-v3 .permissao-avisos");
-  await convite.getByText("Ativar notificações").click();
-  await expect(convite).toContainText("Notificações ativas");
-  await convite.getByText("Enviar teste").click();
-  const resposta = convite.getByRole("status");
-  if (isMobile) await expect(resposta).toHaveText(/não confirmou|não conseguiu/);
-  else await expect(resposta).toHaveText(/informou que exibiu|não confirmou a exibição/);
-  await expect(convite.getByText("Enviar teste")).toBeEnabled();
+// O Chrome completo inclui a integração com notificações que pode faltar no Headless Shell.
+test("API nativa do Chrome com permissão concedida e sem serviço ativo", async ({isMobile}) => {
+  const browser = await chromium.launch({channel: "chromium"});
+  try {
+    const context = await browser.newContext({
+      ...devices[isMobile ? "Pixel 5" : "Desktop Chrome"],
+      baseURL: origemLocal, serviceWorkers: "block",
+    });
+    await nuvemSimulada().conectar(context, origemLocal);
+    await context.grantPermissions(["notifications"], {origin: origemLocal});
+    const page = await context.newPage();
+    await entrar(page);
+    const capacidades = await page.evaluate(() => ({
+      seguro: isSecureContext, api: typeof Notification,
+      permissao: window.Notification?.permission, pedido: typeof window.Notification?.requestPermission,
+    }));
+    console.log("API de avisos", JSON.stringify(capacidades));
+    expect(capacidades).toEqual({seguro:true, api:"function", permissao:"granted", pedido:"function"});
+    const convite = page.locator(".dashboard-pro-v3 .permissao-avisos");
+    await expect(convite).toBeVisible();
+    await convite.getByText("Ativar notificações").click();
+    await expect(convite).toContainText("Notificações ativas");
+    await convite.getByText("Enviar teste").click();
+    const resposta = convite.getByRole("status");
+    if (isMobile) await expect(resposta).toHaveText(/não confirmou|não conseguiu/);
+    else await expect(resposta).toHaveText(/informou que exibiu|não confirmou a exibição/);
+    console.log("Retorno do aviso", await resposta.textContent());
+    await expect(convite.getByText("Enviar teste")).toBeEnabled();
+  } finally {
+    await browser.close();
+  }
 });
