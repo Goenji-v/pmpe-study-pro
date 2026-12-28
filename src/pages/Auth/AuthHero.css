@@ -31,15 +31,15 @@
   z-index: 1;
   background:
     linear-gradient(90deg,
-      var(--spn-bg,rgba(2, 12, 24, .90)) 0%,
-      var(--spn-scrim,rgba(2, 12, 24, .78)) 28%,
-      var(--spn-scrim,rgba(2, 12, 24, .58)) 48%,
-      var(--spn-scrim,rgba(2, 12, 24, .24)) 72%,
-      var(--spn-scrim,rgba(2, 12, 24, .11)) 100%),
+      rgba(0, 0, 0, .90) 0%,
+      rgba(0, 0, 0, .78) 28%,
+      rgba(0, 0, 0, .58) 48%,
+      rgba(0, 0, 0, .24) 72%,
+      rgba(0, 0, 0, .11) 100%),
     linear-gradient(180deg,
-      var(--spn-scrim,rgba(2, 10, 20, .18)) 0%,
-      var(--spn-scrim,rgba(2, 10, 20, .04)) 44%,
-      var(--spn-scrim,rgba(2, 10, 20, .44)) 100%);
+      rgba(0, 0, 0, .18) 0%,
+      rgba(0, 0, 0, .04) 44%,
+      rgba(0, 0, 0, .44) 100%);
   pointer-events: none;
 }
 
@@ -216,8 +216,8 @@
 
   .auth-hero-overlay {
     background:
-      linear-gradient(90deg, var(--spn-bg,rgba(2,12,24,.92)) 0%, var(--spn-scrim,rgba(2,12,24,.80)) 46%, var(--spn-scrim,rgba(2,12,24,.30)) 78%, var(--spn-scrim,rgba(2,12,24,.15)) 100%),
-      linear-gradient(180deg, var(--spn-scrim,rgba(2,10,20,.18)), var(--spn-scrim,rgba(2,10,20,.38)));
+      linear-gradient(90deg, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .80) 46%, rgba(0, 0, 0, .30) 78%, rgba(0, 0, 0, .15) 100%),
+      linear-gradient(180deg, rgba(0, 0, 0, .18), rgba(0, 0, 0, .38));
   }
 
   .auth-hero-recursos {
@@ -289,7 +289,7 @@
   }
 
   .auth-hero-overlay {
-    background: var(--spn-scrim,rgba(2, 12, 24, .72));
+    background: rgba(0, 0, 0, .72);
   }
 
   .auth-hero-recursos {

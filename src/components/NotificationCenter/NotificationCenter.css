@@ -17,7 +17,7 @@
   border: 2px solid var(--spn-line,#0b1728);
   border-radius: 999px;
   background: var(--spn-gold,#318bff);
-  color: #fff;
+  color: var(--spn-ink,#fff);
   font-size: 9px;
   font-weight: 900;
   line-height: 1;

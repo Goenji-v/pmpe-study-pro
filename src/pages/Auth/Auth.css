@@ -134,11 +134,11 @@
   line-height: 1;
   background: conic-gradient(
     from -45deg,
-    var(--spn-red,#4285f4) 0 25%,
+    #4285f4 0 25%,
     #34a853 0 45%,
     #fbbc05 0 67%,
     #ea4335 0 82%,
-    var(--spn-red,#4285f4) 0 100%
+    #4285f4 0 100%
   );
   -webkit-background-clip: text;
   background-clip: text;

@@ -22,8 +22,8 @@ html:not([data-study-base-theme="claro"]) .layout,
 html:not([data-study-base-theme="claro"]) .content,
 html:not([data-study-base-theme="claro"]) .page {
   background:
-    radial-gradient(circle at 82% -8%, rgba(36, 112, 196, .09), transparent 27%),
-    radial-gradient(circle at 28% 102%, rgba(25, 77, 137, .07), transparent 30%),
+    radial-gradient(circle at 82% -8%, var(--spn-tint,rgba(36, 112, 196, .09)), transparent 27%),
+    radial-gradient(circle at 28% 102%, var(--spn-veil,rgba(25, 77, 137, .07)), transparent 30%),
     var(--premium-shell) !important;
 }
 

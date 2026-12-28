@@ -135,12 +135,12 @@ export const CODIGO_CAPTURADOR_CURSO = String.raw`void (async function () {
   panel.id = 'study-pro-captura-v3';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Capturador Study Pro V3');
-  panel.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:2147483647;background:#101b2d;color:#fff;padding:20px;border:1px solid #8bbaff;border-radius:12px;width:min(420px,90vw);font:15px/1.5 system-ui;box-shadow:0 8px 40px #0008';
+  panel.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:2147483647;background:#151515;color:#fff;padding:20px;border:1px solid #66541f;border-radius:12px;width:min(420px,90vw);font:15px/1.5 system-ui;box-shadow:0 8px 40px #0008';
   const heading = document.createElement('strong'); heading.textContent = 'Study Pro · Captura da página principal';
   const status = document.createElement('p'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Cancelar';
   const download = document.createElement('button'); download.type = 'button'; download.textContent = 'Baixar JSON único'; download.disabled = true;
-  for (const button of [cancel, download]) button.style.cssText = 'margin:4px;padding:10px;border:1px solid #9ac5ff;border-radius:6px;background:#175be0;color:white;cursor:pointer';
+  for (const button of [cancel, download]) button.style.cssText = 'margin:4px;padding:10px;border:1px solid #ffc20e;border-radius:6px;background:#ffc20e;color:#151000;font-weight:700;cursor:pointer';
   panel.append(heading, status, cancel, download); document.body.append(panel);
   let controller;
   let finished = false;

@@ -526,6 +526,7 @@ test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincro
   expect(nuvem.ler()?.revisoes).toEqual(agenda);
   await page.reload();
   await expect(page.locator(".historico-item").first()).toContainText("53%");
+  await conferirPaleta(page, ".historico-item");
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
   expect(nuvem.ler()?.revisoes).toEqual(agenda);
 });
@@ -869,6 +870,23 @@ test("tema padrão nas cinco abas de questões e nas quatro áreas de desempenho
     const aba = page.locator(".central-desempenho-aba").filter({hasText: nome});
     await aba.click();
     await expect(aba).toHaveAttribute("aria-selected", "true");
+    await conferirPaleta(page, seletor);
+  }
+});
+
+test("tema padrão nos atalhos diretos de prática, cadernos e relatórios", async ({ page, context }) => {
+  test.setTimeout(90000);
+  await nuvemSimulada().conectar(context, origemLocal);
+  await entrar(page);
+  for (const [rota, seletor] of [
+    ["/registrar-questoes", ".questoes-card"], ["/historico", ".historico-questoes"],
+    ["/banco-questoes", ".banco-biblioteca-filtros"], ["/estatisticas", ".estatisticas-filtros-card"],
+    ["/historico-sessoes", ".historico-sessoes-filtros"], ["/estatisticas-sessoes", ".estatisticas-sessoes-container"],
+    ["/resumo-semanal", ".resumo-semanal-pagina"], ["/resolver-simulado-ia", ".cadernos-ia-vazio"],
+    ["/resolver-simulado-ia/prova", ".resolver-ia-vazio h1"],
+    ["/resolver-simulado-ia/revisao/sem-tentativas", ".revisao-caderno-aviso"],
+  ]) {
+    await page.goto(rota);
     await conferirPaleta(page, seletor);
   }
 });
