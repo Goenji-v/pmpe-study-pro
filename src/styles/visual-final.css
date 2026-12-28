@@ -27,16 +27,16 @@
     min-width: 252px;
     padding: 16px 12px;
     background:
-      radial-gradient(circle at 15% 0%, rgba(37, 99, 235, .10), transparent 27%),
-      linear-gradient(180deg, #0e1727 0%, #0b1321 100%);
-    border-right-color: rgba(71, 85, 105, .38);
+      radial-gradient(circle at 15% 0%, var(--spn-tint,rgba(37, 99, 235, .10)), transparent 27%),
+      linear-gradient(180deg, var(--spn-inset,#0e1727) 0%, var(--spn-inset,#0b1321) 100%);
+    border-right-color: var(--spn-line,rgba(71, 85, 105, .38));
   }
 
   .sidebar-logo {
     gap: 11px;
     padding: 3px 7px 17px;
     margin-bottom: 7px;
-    border-bottom-color: rgba(71, 85, 105, .32);
+    border-bottom-color: var(--spn-line,rgba(71, 85, 105, .32));
   }
 
   .sidebar-logo-icone {
@@ -44,7 +44,7 @@
     height: 40px;
     border-radius: 11px;
     font-size: 13px;
-    box-shadow: 0 7px 18px rgba(37, 99, 235, .20);
+    box-shadow: 0 7px 18px var(--spn-glow,rgba(37, 99, 235, .20));
   }
 
   .sidebar-logo strong {
@@ -62,7 +62,7 @@
   .sidebar-principal {
     gap: 3px;
     padding-bottom: 7px;
-    border-bottom-color: rgba(51, 65, 85, .52);
+    border-bottom-color: var(--spn-line,rgba(51, 65, 85, .52));
   }
 
   .sidebar-link,
@@ -74,19 +74,19 @@
 
   .sidebar-link {
     gap: 9px;
-    color: #a7b5c9;
+    color: var(--spn-muted,#a7b5c9);
     font-size: 13px;
   }
 
   .sidebar-link:hover {
     transform: none;
-    background: rgba(51, 65, 85, .42);
+    background: var(--spn-soft,rgba(51, 65, 85, .42));
   }
 
   .sidebar-link-ativo {
-    background: linear-gradient(90deg, rgba(37, 99, 235, .25), rgba(37, 99, 235, .07));
-    border-color: rgba(59, 130, 246, .34);
-    box-shadow: inset 3px 0 0 #3b82f6;
+    background: linear-gradient(90deg, var(--spn-selected,rgba(37, 99, 235, .25)), var(--spn-tint,rgba(37, 99, 235, .07)));
+    border-color: var(--spn-edge,rgba(59, 130, 246, .34));
+    box-shadow: inset 3px 0 0 var(--spn-glow,#3b82f6);
   }
 
   .sidebar-link-icone,
@@ -123,7 +123,7 @@
     padding: 11px 12px;
     margin-top: 12px;
     border-radius: 10px;
-    background: rgba(37, 99, 235, .06);
+    background: var(--spn-tint,rgba(37, 99, 235, .06));
   }
 
   .sidebar-rodape strong {
@@ -142,9 +142,9 @@
     min-height: 64px;
     padding: 8px 26px;
     gap: 18px;
-    background: rgba(13, 24, 41, .94);
-    border-bottom-color: rgba(71, 85, 105, .34);
-    box-shadow: 0 8px 28px rgba(2, 6, 23, .08);
+    background: var(--spn-inset,rgba(13, 24, 41, .94));
+    border-bottom-color: var(--spn-line,rgba(71, 85, 105, .34));
+    box-shadow: 0 8px 28px var(--spn-shadow,rgba(2, 6, 23, .08));
   }
 
   .header-identidade strong {
@@ -164,8 +164,8 @@
   .cloud-status {
     min-height: 34px;
     padding: 0 11px;
-    background: rgba(15, 23, 42, .78);
-    border-color: rgba(71, 85, 105, .55);
+    background: var(--spn-inset,rgba(15, 23, 42, .78));
+    border-color: var(--spn-line,rgba(71, 85, 105, .55));
   }
 
   .cloud-status strong {
@@ -175,7 +175,7 @@
   .logout-conta {
     gap: 10px;
     padding-left: 10px;
-    border-left: 1px solid rgba(71, 85, 105, .45);
+    border-left: 1px solid var(--spn-line,rgba(71, 85, 105, .45));
   }
 
   .logout-conta > div {
@@ -233,7 +233,7 @@
   .dashboard-pro-date {
     height: 40px;
     border-radius: 10px;
-    background: rgba(11, 22, 40, .82);
+    background: var(--spn-inset,rgba(11, 22, 40, .82));
   }
 
   .dashboard-pro-search {
@@ -405,8 +405,8 @@
 
 @media (max-width: 600px) {
   .header {
-    background: rgba(13, 24, 41, .96);
-    border-bottom-color: rgba(71, 85, 105, .34);
+    background: var(--spn-inset,rgba(13, 24, 41, .96));
+    border-bottom-color: var(--spn-line,rgba(71, 85, 105, .34));
   }
 
   .dashboard-pro-v3 .dashboard-pro-header h1 {

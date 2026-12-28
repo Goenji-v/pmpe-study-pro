@@ -3,10 +3,10 @@
   gap: 16px;
   padding: 18px;
   margin-top: 22px;
-  color: #dbe7f5;
-  background: #0f172a;
-  border: 1px solid #334155;
-  border-left: 5px solid #7c3aed;
+  color: var(--spn-white,#dbe7f5);
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
+  border-left: 5px solid var(--spn-gold,#7c3aed);
   border-radius: 12px;
 }
 
@@ -16,7 +16,7 @@
   justify-content: space-between;
   gap: 14px;
   padding-bottom: 13px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  border-bottom: 1px solid var(--spn-line,rgba(148, 163, 184, 0.2));
 }
 
 .explicacao-questao-topo h3 {
@@ -52,15 +52,15 @@
 
 .explicacao-questao-resumo {
   padding: 14px 15px;
-  background: rgba(30, 41, 59, 0.72);
-  border: 1px solid rgba(100, 116, 139, 0.35);
+  background: var(--spn-panel,rgba(30, 41, 59, 0.72));
+  border: 1px solid var(--spn-line,rgba(100, 116, 139, 0.35));
   border-radius: 10px;
 }
 
 .explicacao-questao-resumo > span {
   display: block;
   margin-bottom: 7px;
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -71,13 +71,13 @@
 .explicacao-questao-texto,
 .explicacao-questao-vazia {
   margin: 0;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   line-height: 1.75;
   white-space: pre-wrap;
 }
 
 .explicacao-questao-divisor {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.07em;
@@ -95,8 +95,8 @@
   gap: 12px;
   align-items: flex-start;
   padding: 13px 14px;
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid #334155;
+  background: var(--spn-inset,rgba(15, 23, 42, 0.78));
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 10px;
 }
 
@@ -115,8 +115,8 @@
   width: 34px;
   height: 34px;
   color: #f8fafc;
-  background: #1e293b;
-  border: 1px solid #475569;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#475569);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 900;
@@ -155,7 +155,7 @@
 
 .explicacao-questao-conteudo p {
   margin: 0;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   line-height: 1.65;
   overflow-wrap: anywhere;
 }

@@ -28,7 +28,7 @@
 
 .dashboard-geral-donut-header p {
   margin: 7px 0 0;
-  color: #90a3bc;
+  color: var(--spn-muted,#90a3bc);
   font-size: 11px;
 }
 
@@ -56,7 +56,7 @@
   grid-row: 1;
   width: 1px;
   height: 135px;
-  background: #293c58;
+  background: var(--spn-soft,#293c58);
 }
 
 .dashboard-geral-donut-metricas {
@@ -79,10 +79,10 @@
   background:
     conic-gradient(
       from -90deg,
-      #2b93ff 0 var(--dashboard-donut-acertos),
+      var(--spn-gold,#2b93ff) 0 var(--dashboard-donut-acertos),
       #ff5367 var(--dashboard-donut-acertos) 100%
     );
-  box-shadow: 0 0 28px rgba(43, 147, 255, .08);
+  box-shadow: 0 0 28px var(--spn-glow,rgba(43, 147, 255, .08));
 }
 
 .dashboard-geral-donut::before {
@@ -90,8 +90,8 @@
   position: absolute;
   inset: 10px;
   border-radius: 50%;
-  background: #0c192b;
-  box-shadow: inset 0 0 0 1px rgba(64, 90, 125, .32);
+  background: var(--spn-inset,#0c192b);
+  box-shadow: inset 0 0 0 1px var(--spn-shadow,rgba(64, 90, 125, .32));
 }
 
 .dashboard-geral-donut::after {
@@ -101,7 +101,7 @@
   top: 68%;
   width: 10px;
   height: 10px;
-  border: 3px solid #0c192b;
+  border: 3px solid var(--spn-line,#0c192b);
   border-radius: 50%;
   background: #f2c14e;
   box-shadow: 0 0 9px rgba(242, 193, 78, .42);
@@ -116,7 +116,7 @@
 }
 
 .dashboard-geral-donut-centro strong {
-  color: #f8fbff;
+  color: var(--spn-white,#f8fbff);
   font-size: 38px;
   line-height: .9;
   letter-spacing: -.04em;
@@ -128,7 +128,7 @@
 
 .dashboard-geral-donut-centro span {
   margin-top: 9px;
-  color: #57a7ff;
+  color: var(--spn-gold,#57a7ff);
   font-size: 8px;
   font-weight: 900;
   letter-spacing: .12em;
@@ -153,17 +153,17 @@
   border-radius: 2px;
 }
 
-.dashboard-geral-donut-legenda i.acertos { background: #2b93ff; }
+.dashboard-geral-donut-legenda i.acertos { background: var(--spn-gold,#2b93ff); }
 .dashboard-geral-donut-legenda i.revisao { background: #f2c14e; }
 .dashboard-geral-donut-legenda i.erros { background: #ff5367; }
 
 .dashboard-geral-donut-legenda span {
-  color: #d8e4f4;
+  color: var(--spn-white,#d8e4f4);
   font-size: 11px;
 }
 
 .dashboard-geral-donut-legenda strong {
-  color: #f7fbff;
+  color: var(--spn-white,#f7fbff);
   font-size: 12px;
 }
 
@@ -182,22 +182,22 @@
   flex: 0 0 36px;
   display: grid;
   place-items: center;
-  border: 1px solid #3c506b;
+  border: 1px solid var(--spn-line,#3c506b);
   border-radius: 10px;
   color: #f2c14e;
-  background: #132033;
+  background: var(--spn-inset,#132033);
   font-size: 17px;
 }
 
 .dashboard-geral-donut-feedback h3 {
   margin: 3px 0 9px;
-  color: #f5f9ff;
+  color: var(--spn-white,#f5f9ff);
   font-size: 15px;
 }
 
 .dashboard-geral-donut-feedback p {
   margin: 0;
-  color: #9aacc2;
+  color: var(--spn-muted,#9aacc2);
   font-size: 11px;
   line-height: 1.65;
 }
@@ -290,7 +290,7 @@
   }
 
   .dashboard-geral-donut-feedback {
-    border-top: 1px solid #293c58;
+    border-top: 1px solid var(--spn-line,#293c58);
     padding-top: 20px;
   }
 }
@@ -298,7 +298,7 @@
 
 /* Ações de desempenho visíveis como botões, no mesmo padrão da fila de revisão. */
 .dashboard-geral-donut-header .desempenho-acoes { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:9px; }
-.dashboard-geral-donut-header .desempenho-acoes button { min-height:38px; padding:0 13px; border:1px solid #304866; border-radius:9px; background:#14243a; color:#dbeafe; font-size:12px; font-weight:800; line-height:1; transition:border-color .16s ease,background .16s ease,transform .16s ease; }
-.dashboard-geral-donut-header .desempenho-acoes button:hover { border-color:#5a8fd0; background:#19304f; transform:translateY(-1px); }
-.dashboard-geral-donut-header .desempenho-acoes button:last-child { border-color:rgba(59,130,246,.62); background:rgba(37,99,235,.18); color:#93c5fd; }
+.dashboard-geral-donut-header .desempenho-acoes button { min-height:38px; padding:0 13px; border:1px solid var(--spn-line,#304866); border-radius:9px; background:var(--spn-panel,#14243a); color:var(--spn-white,#dbeafe); font-size:12px; font-weight:800; line-height:1; transition:border-color .16s ease,background .16s ease,transform .16s ease; }
+.dashboard-geral-donut-header .desempenho-acoes button:hover { border-color:var(--spn-gold,#5a8fd0); background:var(--spn-panel,#19304f); transform:translateY(-1px); }
+.dashboard-geral-donut-header .desempenho-acoes button:last-child { border-color:var(--spn-edge,rgba(59,130,246,.62)); background:var(--spn-selected,rgba(37,99,235,.18)); color:var(--spn-gold,#93c5fd); }
 @media(max-width:600px){.dashboard-geral-donut-header{flex-direction:column}.dashboard-geral-donut-header .desempenho-acoes{width:100%;justify-content:flex-start}.dashboard-geral-donut-header .desempenho-acoes button{flex:1 1 150px}}

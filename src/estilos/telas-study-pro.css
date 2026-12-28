@@ -77,7 +77,7 @@
 .sp-eyebrow{font-size:12px;letter-spacing:.16em;font-weight:700;color:var(--sp-sol)}
 .sp-card h1{margin:-6px 0 0;font-size:40px;line-height:1.05}
 .sp-google{height:52px;border:0;border-radius:10px;background:#fff;color:#1a1a1a;font:inherit;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px}
-.sp-google b{font-size:18px;color:#4285f4}
+.sp-google b{font-size:18px;color:var(--spn-gold,#4285f4)}
 .sp-ou{display:flex;align-items:center;gap:12px;color:var(--sp-muted);font-size:12px}.sp-ou::before,.sp-ou::after{content:"";flex:1;height:1px;background:var(--sp-line)}
 .sp-input{position:relative}.sp-input input{width:100%;box-sizing:border-box;padding-left:46px}
 .sp-input .sp-ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none}.sp-input .sp-ico svg{stroke:var(--sp-muted)}
@@ -109,7 +109,7 @@
 .sp-login .sp-topo p{color:var(--sp-muted)}
 .sp-login .sp-social,.sp-login .sp-form,.sp-login .sp-seguranca{display:grid;gap:14px;min-width:0;margin:0}
 .sp-login .sp-google,.sp-login .sp-botao{width:100%;cursor:pointer}
-.sp-login .sp-google-marca{font-size:20px;font-weight:900;color:#4285f4}
+.sp-login .sp-google-marca{font-size:20px;font-weight:900;color:var(--spn-gold,#4285f4)}
 .sp-login .sp-google:disabled,.sp-login .sp-botao:disabled{opacity:.6;cursor:not-allowed}
 .sp-login .sp-campo label{font-size:14px;color:#d6d3d1}
 .sp-login .sp-input-senha input{padding-right:52px}

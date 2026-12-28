@@ -38,8 +38,8 @@
 }
 
 .dashboard-xp-inline.dashboard-moldura-prisma {
-  border:2px solid #ab88fa; border-inline-end-color:#54dfed;
-  box-shadow:0 0 16px #8c4cfa4a,inset -3px 0 12px #54dfed40;
+  border:2px solid var(--spn-gold,#ab88fa); border-inline-end-color:var(--spn-gold,#54dfed);
+  box-shadow:0 0 16px var(--spn-glow,#8c4cfa4a),inset -3px 0 12px var(--spn-glow,#54dfed40);
 }
 .dashboard-xp-inline.dashboard-moldura-brasa {
   border:2px solid #f04b58; border-bottom-color:#ff923b;

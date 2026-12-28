@@ -367,7 +367,7 @@ export default function Questoes() {
           </h2>
 
           {questoes.length === 0 ? (
-            <p style={{ color: "#94a3b8" }}>
+            <p style={{ color: "var(--spn-muted, #94a3b8)" }}>
               Nenhum registro salvo ainda.
             </p>
           ) : (
@@ -423,7 +423,7 @@ export default function Questoes() {
                             marginTop: 8,
                             padding: 10,
                             borderRadius: 8,
-                            background: "#111827",
+                            background: "var(--spn-inset, #111827)",
                           }}
                         >
                           {registro.observacao}

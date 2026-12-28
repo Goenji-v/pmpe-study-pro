@@ -130,13 +130,13 @@ export default function Historico() {
   );
 
   return (
-    <section>
+    <section className="historico-questoes">
       <h1 style={{ marginBottom: 8 }}>📋 Histórico</h1>
       <Lixeira />
 
       <p
         style={{
-          color: "#94a3b8",
+          color: "var(--spn-muted, #94a3b8)",
           marginBottom: 30,
         }}
       >
@@ -146,8 +146,8 @@ export default function Historico() {
       {questoes.length === 0 ? (
         <div
           style={{
-            background: "#1e293b",
-            border: "1px solid #334155",
+            background: "var(--spn-panel, #1e293b)",
+            border: "1px solid var(--spn-line, #334155)",
             borderRadius: 18,
             padding: 24,
           }}
@@ -169,8 +169,8 @@ export default function Historico() {
               <div
                 key={registro.id}
                 style={{
-                  background: "#1e293b",
-                  border: "1px solid #334155",
+                  background: "var(--spn-panel, #1e293b)",
+                  border: "1px solid var(--spn-line, #334155)",
                   borderRadius: 18,
                   padding: 20,
                 }}
@@ -407,7 +407,7 @@ export default function Historico() {
                         onClick={cancelarEdicao}
                         style={{
                           ...buttonStyle,
-                          background: "#475569",
+                          background: "var(--spn-raised, #475569)",
                         }}
                       >
                         Cancelar
@@ -424,7 +424,7 @@ export default function Historico() {
                         marginBottom: 10,
                       }}
                     >
-                      <strong style={{ color: "#60a5fa" }}>
+                      <strong style={{ color: "var(--spn-gold, #60a5fa)" }}>
                         {registro.materia}
                       </strong>
 
@@ -456,7 +456,7 @@ export default function Historico() {
                       {registro.assunto}
                     </p>
 
-                    <p style={{ color: "#94a3b8" }}>
+                    <p style={{ color: "var(--spn-muted, #94a3b8)" }}>
                       {registro.banca} • {registro.certas} certas •{" "}
                       {registro.erradas} erradas •{" "}
                       {registro.minutos} min
@@ -464,7 +464,7 @@ export default function Historico() {
 
                     <p
                       style={{
-                        color: "#64748b",
+                        color: "var(--spn-muted, #64748b)",
                         fontSize: 13,
                         marginTop: 8,
                       }}
@@ -475,11 +475,11 @@ export default function Historico() {
                     {registro.observacao && (
                       <p
                         style={{
-                          color: "#cbd5e1",
+                          color: "var(--spn-text, #cbd5e1)",
                           marginTop: 12,
                           padding: 12,
                           borderRadius: 10,
-                          background: "#0f172a",
+                          background: "var(--spn-inset, #0f172a)",
                         }}
                       >
                         {registro.observacao}
@@ -510,7 +510,7 @@ export default function Historico() {
                         }
                         style={{
                           ...buttonStyle,
-                          background: "#2563eb",
+                          background: "var(--spn-red, #2563eb)",
                         }}
                       >
                         📄 Duplicar
@@ -546,15 +546,15 @@ const formGroupStyle = {
 };
 
 const labelStyle = {
-  color: "#cbd5e1",
+  color: "var(--spn-text, #cbd5e1)",
   fontSize: 14,
   marginBottom: 6,
 };
 
 const inputStyle = {
-  background: "#0f172a",
+  background: "var(--spn-inset, #0f172a)",
   color: "white",
-  border: "1px solid #334155",
+  border: "1px solid var(--spn-line, #334155)",
   borderRadius: 10,
   padding: 12,
   outline: "none",

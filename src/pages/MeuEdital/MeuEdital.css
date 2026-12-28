@@ -8,8 +8,8 @@
 
 .meu-edital-hero,
 .edital-card {
-  background: var(--card-bg, #182235);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: var(--card-bg, var(--spn-panel,#182235));
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.2));
   border-radius: 20px;
 }
 
@@ -20,13 +20,13 @@
   align-items: flex-start;
   padding: 28px;
   background:
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.2), transparent 34%),
-    var(--card-bg, #182235);
+    radial-gradient(circle at top right, var(--spn-selected,rgba(59, 130, 246, 0.2)), transparent 34%),
+    var(--card-bg, var(--spn-panel,#182235));
 }
 
 .meu-edital-hero span,
 .edital-card-cabecalho > div > span {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -39,7 +39,7 @@
 
 .meu-edital-hero p,
 .edital-card p {
-  color: #a8b4c8;
+  color: var(--spn-muted,#a8b4c8);
   line-height: 1.55;
   margin: 0;
 }
@@ -54,17 +54,17 @@
   padding: 10px 12px;
   border-radius: 12px;
   text-align: center;
-  background: rgba(148, 163, 184, 0.08);
-  border: 1px solid rgba(148, 163, 184, 0.13);
-  color: #7f8ca2;
+  background: var(--spn-veil,rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.13));
+  color: var(--spn-muted,#7f8ca2);
   font-size: 0.82rem;
   font-weight: 700;
 }
 
 .edital-fluxo span.ativo {
-  color: #dbeafe;
-  border-color: rgba(59, 130, 246, 0.55);
-  background: rgba(59, 130, 246, 0.14);
+  color: var(--spn-white,#dbeafe);
+  border-color: var(--spn-edge,rgba(59, 130, 246, 0.55));
+  background: var(--spn-selected,rgba(59, 130, 246, 0.14));
 }
 
 .edital-card {
@@ -88,8 +88,8 @@
   cursor: pointer;
   padding: 16px;
   border-radius: 14px;
-  border: 1px dashed rgba(96, 165, 250, 0.65);
-  background: rgba(59, 130, 246, 0.07);
+  border: 1px dashed var(--spn-edge,rgba(96, 165, 250, 0.65));
+  background: var(--spn-tint,rgba(59, 130, 246, 0.07));
 }
 
 .edital-upload input {
@@ -97,7 +97,7 @@
 }
 
 .edital-upload span {
-  color: #8fa0b8;
+  color: var(--spn-muted,#8fa0b8);
   font-size: 0.82rem;
 }
 
@@ -109,7 +109,7 @@
 
 .edital-cargo-seletor > span,
 .edital-cargo-confirmacao > div > span {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -120,16 +120,16 @@
 .edital-cargo-confirmacao select {
   width: 100%;
   border-radius: 10px;
-  border: 1px solid rgba(96, 165, 250, 0.32);
-  background: rgba(8, 16, 30, 0.72);
-  color: #e5edf8;
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, 0.32));
+  background: var(--spn-scrim,rgba(8, 16, 30, 0.72));
+  color: var(--spn-white,#e5edf8);
   padding: 10px 11px;
   font: inherit;
 }
 
 .edital-cargo-seletor small,
 .edital-cargo-confirmacao small {
-  color: #8fa0b8;
+  color: var(--spn-muted,#8fa0b8);
   line-height: 1.4;
 }
 
@@ -140,8 +140,8 @@
   margin-bottom: 16px;
   padding: 14px;
   border-radius: 12px;
-  background: rgba(59, 130, 246, 0.07);
-  border: 1px solid rgba(96, 165, 250, 0.2);
+  background: var(--spn-tint,rgba(59, 130, 246, 0.07));
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, 0.2));
 }
 
 .edital-cargo-confirmacao > div {
@@ -150,7 +150,7 @@
 }
 
 .edital-cargo-confirmacao strong {
-  color: #dbeafe;
+  color: var(--spn-white,#dbeafe);
 }
 
 .edital-reanalisar-cargo {
@@ -173,7 +173,7 @@
 .edital-botao-principal {
   border-radius: 12px;
   padding: 13px 18px;
-  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  background: linear-gradient(135deg, var(--spn-red,#2563eb), var(--spn-red,#3b82f6));
   color: white;
   font-weight: 800;
 }
@@ -187,9 +187,9 @@
 .edital-link-config {
   border-radius: 10px;
   padding: 10px 13px;
-  color: #bfdbfe;
-  background: rgba(59, 130, 246, 0.1);
-  border: 1px solid rgba(96, 165, 250, 0.3);
+  color: var(--spn-gold,#bfdbfe);
+  background: var(--spn-tint,rgba(59, 130, 246, 0.1));
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, 0.3));
 }
 
 .edital-card-cabecalho {
@@ -216,7 +216,7 @@
 }
 
 .edital-catalogo-carregando {
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
 }
 
 .edital-catalogo-grupo {
@@ -226,7 +226,7 @@
 
 .edital-catalogo-grupo + .edital-catalogo-grupo {
   padding-top: 18px;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  border-top: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.14));
 }
 
 .edital-catalogo-grupo-topo {
@@ -247,7 +247,7 @@
 
 .edital-catalogo-grupo-topo > span {
   flex: 0 0 auto;
-  color: #7f8ca2;
+  color: var(--spn-muted,#7f8ca2);
   font-size: 0.75rem;
 }
 
@@ -263,8 +263,8 @@
   min-width: 0;
   padding: 16px;
   border-radius: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.17);
-  background: rgba(7, 15, 28, 0.34);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.17));
+  background: var(--spn-scrim,rgba(7, 15, 28, 0.34));
   transition:
     border-color 160ms ease,
     background 160ms ease,
@@ -272,14 +272,14 @@
 }
 
 .edital-catalogo-card.selecionado {
-  border-color: rgba(96, 165, 250, 0.78);
-  background: rgba(37, 99, 235, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.12);
+  border-color: var(--spn-gold,rgba(96, 165, 250, 0.78));
+  background: var(--spn-tint,rgba(37, 99, 235, 0.12));
+  box-shadow: inset 0 0 0 1px var(--spn-glow,rgba(96, 165, 250, 0.12));
 }
 
 .edital-catalogo-card:hover {
   transform: translateY(-1px);
-  border-color: rgba(96, 165, 250, 0.42);
+  border-color: var(--spn-edge,rgba(96, 165, 250, 0.42));
 }
 
 .edital-catalogo-card-topo {
@@ -308,13 +308,13 @@
 }
 
 .edital-catalogo-sigla {
-  color: #dbeafe;
-  background: rgba(37, 99, 235, 0.2);
+  color: var(--spn-white,#dbeafe);
+  background: var(--spn-selected,rgba(37, 99, 235, 0.2));
 }
 
 .edital-catalogo-uf {
-  color: #94a3b8;
-  background: rgba(148, 163, 184, 0.08);
+  color: var(--spn-muted,#94a3b8);
+  background: var(--spn-veil,rgba(148, 163, 184, 0.08));
 }
 
 .edital-admin-etiqueta {
@@ -329,7 +329,7 @@
 }
 
 .edital-catalogo-card > small {
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
 }
 
 .edital-catalogo-card > p {
@@ -343,7 +343,7 @@
 }
 
 .edital-catalogo-opcao span {
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
   font-size: 0.74rem;
   font-weight: 700;
 }
@@ -351,9 +351,9 @@
 .edital-catalogo-opcao select {
   width: 100%;
   border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(8, 16, 30, 0.72);
-  color: #e5edf8;
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.22));
+  background: var(--spn-scrim,rgba(8, 16, 30, 0.72));
+  color: var(--spn-white,#e5edf8);
   padding: 9px 10px;
   font: inherit;
 }
@@ -373,7 +373,7 @@
 }
 
 .edital-cargo-fixo small {
-  color: #8fa0b8;
+  color: var(--spn-muted,#8fa0b8);
 }
 
 .edital-outro-edital {
@@ -382,13 +382,13 @@
   justify-content: space-between;
   gap: 18px;
   background:
-    radial-gradient(circle at left center, rgba(14, 165, 233, 0.08), transparent 38%),
-    var(--card-bg, #182235);
+    radial-gradient(circle at left center, var(--spn-tint,rgba(14, 165, 233, 0.08)), transparent 38%),
+    var(--card-bg, var(--spn-panel,#182235));
 }
 
 .edital-outro-edital > div > span,
 .edital-pessoal-etiqueta {
-  color: #67e8f9;
+  color: var(--spn-gold,#67e8f9);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -399,7 +399,7 @@
 }
 
 .edital-upload-pessoal {
-  border-color: rgba(34, 211, 238, 0.22);
+  border-color: var(--spn-edge,rgba(34, 211, 238, 0.22));
 }
 
 .edital-materias {
@@ -410,8 +410,8 @@
 .edital-materia {
   border-radius: 16px;
   padding: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(7, 15, 28, 0.26);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.16));
+  background: var(--spn-scrim,rgba(7, 15, 28, 0.26));
 }
 
 .edital-materia-topo {
@@ -427,9 +427,9 @@
 .edital-assunto select {
   min-width: 0;
   border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(8, 16, 30, 0.62);
-  color: #e5edf8;
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.22));
+  background: var(--spn-scrim,rgba(8, 16, 30, 0.62));
+  color: var(--spn-white,#e5edf8);
   padding: 10px 11px;
   font: inherit;
 }
@@ -440,7 +440,7 @@
 }
 
 .edital-incidencia {
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
   font-size: 0.78rem;
   white-space: nowrap;
 }
@@ -465,7 +465,7 @@
 
 .edital-assunto small {
   grid-column: 1 / -1;
-  color: #8290a7;
+  color: var(--spn-muted,#8290a7);
   padding-left: 4px;
   font-size: 0.76rem;
 }
@@ -481,7 +481,7 @@
   margin-top: 10px;
   padding: 7px 0;
   background: transparent;
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
   font-weight: 700;
 }
 
@@ -489,8 +489,8 @@
   margin: 18px 0;
   padding: 16px;
   border-radius: 14px;
-  background: rgba(59, 130, 246, 0.07);
-  border: 1px solid rgba(59, 130, 246, 0.18);
+  background: var(--spn-tint,rgba(59, 130, 246, 0.07));
+  border: 1px solid var(--spn-edge,rgba(59, 130, 246, 0.18));
 }
 
 .edital-perfil-resumo > strong {
@@ -511,17 +511,17 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #65738a;
-  background: rgba(148, 163, 184, 0.06);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: var(--spn-muted,#65738a);
+  background: var(--spn-veil,rgba(148, 163, 184, 0.06));
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.16));
   font-size: 0.68rem;
   font-weight: 800;
 }
 
 .edital-dias-resumo span.ativo {
   color: white;
-  background: #2563eb;
-  border-color: #60a5fa;
+  background: var(--spn-red,#2563eb);
+  border-color: var(--spn-gold,#60a5fa);
 }
 
 .edital-link-config {
@@ -537,8 +537,8 @@
 .edital-previa-semanas > section {
   padding: 14px;
   border-radius: 14px;
-  background: rgba(7, 15, 28, 0.28);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--spn-scrim,rgba(7, 15, 28, 0.28));
+  border: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.14));
 }
 
 .edital-previa-semanas h3 {
@@ -550,7 +550,7 @@
   grid-template-columns: 88px 1fr;
   gap: 10px;
   padding: 10px 0;
-  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  border-top: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.1));
 }
 
 .edital-previa-dia:first-of-type {
@@ -563,12 +563,12 @@
 }
 
 .edital-previa-dia span {
-  color: #d8e2f0;
+  color: var(--spn-text,#d8e2f0);
   font-size: 0.83rem;
 }
 
 .edital-previa-dia small {
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
 }
 
 .edital-previa-restante {
@@ -579,7 +579,7 @@
 .edital-pular {
   justify-self: center;
   padding: 10px 14px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   background: transparent;
 }
 
@@ -595,7 +595,7 @@
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(2, 6, 23, 0.78);
+  background: var(--spn-scrim,rgba(2, 6, 23, 0.78));
   backdrop-filter: blur(5px);
 }
 
@@ -605,9 +605,9 @@
   width: min(1080px, 100%);
   max-height: min(92vh, 920px);
   overflow: hidden;
-  border: 1px solid rgba(96, 165, 250, 0.28);
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, 0.28));
   border-radius: 20px;
-  background: #111c2f;
+  background: var(--spn-inset,#111c2f);
   box-shadow: 0 28px 90px rgba(0, 0, 0, 0.48);
 }
 
@@ -617,7 +617,7 @@
   justify-content: space-between;
   gap: 18px;
   padding: 20px 22px 14px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.12));
 }
 
 .edital-conteudos-cabecalho > div {
@@ -625,7 +625,7 @@
 }
 
 .edital-conteudos-cabecalho > div > span {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -637,18 +637,18 @@
 
 .edital-conteudos-cabecalho p {
   margin: 0;
-  color: #9aa8bd;
+  color: var(--spn-muted,#9aa8bd);
 }
 
 .edital-conteudos-fechar {
   flex: 0 0 auto;
   width: 38px;
   height: 38px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.18));
   border-radius: 10px;
   cursor: pointer;
-  color: #cbd5e1;
-  background: rgba(148, 163, 184, 0.08);
+  color: var(--spn-text,#cbd5e1);
+  background: var(--spn-veil,rgba(148, 163, 184, 0.08));
   font: inherit;
   font-size: 1.35rem;
 }
@@ -656,10 +656,10 @@
 .edital-conteudos-aviso {
   margin: 14px 22px 0;
   padding: 11px 13px;
-  border: 1px solid rgba(59, 130, 246, 0.22);
+  border: 1px solid var(--spn-edge,rgba(59, 130, 246, 0.22));
   border-radius: 11px;
-  color: #bfdbfe;
-  background: rgba(37, 99, 235, 0.08);
+  color: var(--spn-gold,#bfdbfe);
+  background: var(--spn-tint,rgba(37, 99, 235, 0.08));
   font-size: 0.82rem;
   line-height: 1.45;
 }
@@ -679,9 +679,9 @@
 
 .edital-conteudos-materia {
   padding: 15px;
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.15));
   border-radius: 14px;
-  background: rgba(7, 15, 28, 0.38);
+  background: var(--spn-scrim,rgba(7, 15, 28, 0.38));
 }
 
 .edital-conteudos-materia + .edital-conteudos-materia {
@@ -700,10 +700,10 @@
 .edital-conteudos-assunto input,
 .edital-conteudos-assunto select {
   min-width: 0;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.22));
   border-radius: 9px;
-  color: #e5edf8;
-  background: rgba(8, 16, 30, 0.7);
+  color: var(--spn-white,#e5edf8);
+  background: var(--spn-scrim,rgba(8, 16, 30, 0.7));
   padding: 9px 10px;
   font: inherit;
 }
@@ -713,7 +713,7 @@
 }
 
 .edital-conteudos-materia-topo > span {
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
   font-size: 0.76rem;
   white-space: nowrap;
 }
@@ -754,8 +754,8 @@
   justify-content: flex-end;
   gap: 9px;
   padding: 14px 22px 20px;
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
-  background: rgba(8, 16, 30, 0.42);
+  border-top: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.12));
+  background: var(--spn-scrim,rgba(8, 16, 30, 0.42));
 }
 
 @media (max-width: 860px) {

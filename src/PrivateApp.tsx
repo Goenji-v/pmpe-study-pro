@@ -10,7 +10,6 @@ import {
   useLocation,
 } from "react-router-dom";
 
-import "./pages/PlanoEdital/PlanoEditalCursos.css";
 
 import "./styles/mobile.css";
 import "./styles/visual-final.css";

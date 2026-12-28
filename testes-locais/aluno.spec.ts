@@ -801,3 +801,74 @@ test("Plano de Estudos mantém o tema na semana, nos dias e no simulado de domin
     expect(medidas.pagina).toBeLessThanOrEqual(1);
   }
 });
+
+// Inspeciona o resultado da cascata, incluindo gradientes e estilos inline de componentes internos.
+async function conferirPaleta(page: Page, seletor: string) {
+  const alvo = page.locator(seletor).first();
+  await expect(alvo).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-study-theme", "padrao");
+  await expect.poll(() => page.locator("main.page-interna").evaluate(raiz => {
+    const antigos = new Set<string>();
+    for (const item of raiz.querySelectorAll<HTMLElement>("section, article, header, nav, div, button, a, span, input, select, label, textarea, summary, p, h1, h2, h3")) {
+      if (!item.getClientRects().length) continue;
+      const estilo = getComputedStyle(item);
+      for (const valor of [estilo.backgroundColor, estilo.backgroundImage, estilo.color,
+        ...(estilo.borderTopStyle === "none" ? [] : [estilo.borderTopColor])]) {
+        for (const cor of valor.matchAll(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/g)) {
+          const [, r, g, b, alfa = 1] = cor.map(Number);
+          if (alfa > 0.05 && b - r > 15 && b - g > 8) antigos.add(item.tagName + "." + item.className + " " + cor[0]);
+        }
+      }
+    }
+    return Array.from(antigos).slice(0, 8);
+  }), { message: "Paleta antiga em " + seletor }).toEqual([]);
+}
+
+test("tema padrão em Meu Edital, cursos e modalidades de simulado", async ({ page, context }) => {
+  test.setTimeout(90000);
+  await nuvemSimulada().conectar(context, origemLocal);
+  await entrar(page);
+  for (const [rota, painel] of [
+    ["/meu-edital", ".meu-edital-hero"], ["/cursos", ".cursos-hero"],
+    ["/simulados", ".simulados-central-acao"], ["/simulados-oficiais", ".estado-oficial"],
+    ["/simulado-pdf", ".simulado-pdf-setup"], ["/gerar-simulado-ia", ".gerar-ia-card"],
+    ["/caderno-questoes", ".cadernos-ia-vazio"], ["/estatisticas-simulado-ia", ".estatisticas-ia-vazio"],
+  ]) {
+    await page.goto(rota);
+    const cartao = page.locator(painel).first();
+    await expect(cartao).toHaveCSS("background-color", "rgb(21, 21, 21)");
+    await expect(cartao).toHaveCSS("background-image", "none");
+    await conferirPaleta(page, painel);
+    if (rota === "/cursos") {
+      await page.locator(".cursos-metodos-avancados > summary").click();
+      await conferirPaleta(page, ".cursos-tabs");
+    }
+  }
+});
+
+test("tema padrão nas cinco abas de questões e nas quatro áreas de desempenho", async ({ page, context }) => {
+  test.setTimeout(90000);
+  await nuvemSimulada().conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/questoes");
+  for (const [nome, seletor] of [
+    ["Visão geral", ".cq-vazio"], ["Registrar", ".questoes-card"], ["Histórico", ".historico-questoes"],
+    ["Banco", ".banco-biblioteca-filtros"], ["Estatísticas", ".estatisticas-filtros-card"],
+  ]) {
+    const aba = page.locator(".central-questoes-aba").filter({hasText: nome});
+    await aba.click();
+    await expect(aba).toHaveAttribute("aria-pressed", "true");
+    await expect(aba).toHaveCSS("color", "rgb(255, 194, 14)");
+    await conferirPaleta(page, seletor);
+  }
+  await page.goto("/desempenho");
+  for (const [nome, seletor] of [
+    ["Visão geral", ".estatisticas-filtros-card"], ["Histórico", ".historico-sessoes-filtros"],
+    ["Sessões", ".estatisticas-sessoes-container"], ["Simulados IA", ".estatisticas-ia-vazio"],
+  ]) {
+    const aba = page.locator(".central-desempenho-aba").filter({hasText: nome});
+    await aba.click();
+    await expect(aba).toHaveAttribute("aria-selected", "true");
+    await conferirPaleta(page, seletor);
+  }
+});

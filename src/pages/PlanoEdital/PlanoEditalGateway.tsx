@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import "./PlanoEdital.css";
+import "./PlanoEditalCursos.css";
 import "../PlanoEstudos/PlanoEstudos.css";
 
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";

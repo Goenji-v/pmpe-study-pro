@@ -15,7 +15,7 @@
 .cadernos-ia-kicker {
   display: block;
   margin-bottom: 5px;
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.11em;
@@ -29,20 +29,20 @@
 .cadernos-ia-cabecalho p {
   max-width: 720px;
   margin: 7px 0 0;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   line-height: 1.55;
 }
 
 .cadernos-ia-novo,
 .caderno-ia-resolver,
 .cadernos-ia-vazio button {
-  border: 1px solid rgba(96, 165, 250, 0.55);
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, 0.55));
   border-radius: 10px;
-  background: linear-gradient(180deg, #2f93ff 0%, #1375dc 100%);
+  background: linear-gradient(180deg, var(--spn-red,#2f93ff) 0%, var(--spn-red,#1375dc) 100%);
   color: #fff;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 5px 0 rgba(7, 55, 105, 0.9), 0 10px 22px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 5px 0 var(--spn-shadow,rgba(7, 55, 105, 0.9)), 0 10px 22px var(--spn-glow,rgba(37, 99, 235, 0.18));
 }
 
 .cadernos-ia-novo {
@@ -59,14 +59,14 @@
 
 .cadernos-ia-resumo > div {
   padding: 12px 14px;
-  border: 1px solid #263750;
+  border: 1px solid var(--spn-line,#263750);
   border-radius: 12px;
-  background: #111d30;
+  background: var(--spn-inset,#111d30);
 }
 
 .cadernos-ia-resumo span {
   display: block;
-  color: #8fa2bc;
+  color: var(--spn-muted,#8fa2bc);
   font-size: 11px;
   font-weight: 700;
 }
@@ -84,9 +84,9 @@
   gap: 10px;
   align-items: end;
   padding: 14px;
-  border: 1px solid #263750;
+  border: 1px solid var(--spn-line,#263750);
   border-radius: 14px;
-  background: #111d30;
+  background: var(--spn-inset,#111d30);
 }
 
 .cadernos-ia-filtros label {
@@ -96,7 +96,7 @@
 .cadernos-ia-filtros label > span {
   display: block;
   margin-bottom: 6px;
-  color: #8fa2bc;
+  color: var(--spn-muted,#8fa2bc);
   font-size: 11px;
   font-weight: 800;
 }
@@ -106,27 +106,27 @@
   width: 100%;
   min-height: 42px;
   padding: 9px 11px;
-  border: 1px solid #2b405f;
+  border: 1px solid var(--spn-line,#2b405f);
   border-radius: 10px;
   outline: none;
-  background: #0d192a;
-  color: #e5edf8;
+  background: var(--spn-inset,#0d192a);
+  color: var(--spn-white,#e5edf8);
   font: inherit;
 }
 
 .cadernos-ia-filtros input:focus,
 .cadernos-ia-filtros select:focus {
-  border-color: #4f8de5;
-  box-shadow: 0 0 0 3px rgba(79, 141, 229, 0.12);
+  border-color: var(--spn-gold,#4f8de5);
+  box-shadow: 0 0 0 3px var(--spn-glow,rgba(79, 141, 229, 0.12));
 }
 
 .cadernos-ia-limpar-filtros {
   min-height: 42px;
   padding: 9px 13px;
-  border: 1px solid #3b4d66;
+  border: 1px solid var(--spn-line,#3b4d66);
   border-radius: 10px;
-  background: #18263a;
-  color: #d4deeb;
+  background: var(--spn-panel,#18263a);
+  color: var(--spn-text,#d4deeb);
   font-weight: 800;
   cursor: pointer;
 }
@@ -140,10 +140,10 @@
 .caderno-ia-card {
   min-width: 0;
   padding: 18px;
-  border: 1px solid #2a3b55;
+  border: 1px solid var(--spn-line,#2a3b55);
   border-radius: 15px;
-  background: linear-gradient(145deg, rgba(20, 34, 55, 0.98), rgba(12, 24, 42, 0.98));
-  box-shadow: 0 12px 28px rgba(2, 8, 23, 0.18);
+  background: linear-gradient(145deg, var(--spn-panel,rgba(20, 34, 55, 0.98)), var(--spn-inset,rgba(12, 24, 42, 0.98)));
+  box-shadow: 0 12px 28px var(--spn-shadow,rgba(2, 8, 23, 0.18));
 }
 
 .caderno-ia-topo {
@@ -159,7 +159,7 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: rgba(37, 99, 235, 0.15);
+  background: var(--spn-selected,rgba(37, 99, 235, 0.15));
   font-size: 20px;
 }
 
@@ -175,7 +175,7 @@
 }
 
 .caderno-ia-titulo-linha > span:first-child {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 12px;
   font-weight: 800;
 }
@@ -217,30 +217,30 @@
 
 .caderno-ia-tags span {
   padding: 5px 8px;
-  border: 1px solid #2b405f;
+  border: 1px solid var(--spn-line,#2b405f);
   border-radius: 999px;
-  background: #0d192a;
-  color: #b8c7db;
+  background: var(--spn-inset,#0d192a);
+  color: var(--spn-text,#b8c7db);
   font-size: 11px;
   font-weight: 700;
 }
 
 .caderno-ia-modulo {
   margin: 12px 0 0;
-  color: #a8b7ca;
+  color: var(--spn-muted,#a8b7ca);
   font-size: 12px;
   line-height: 1.45;
 }
 
 .caderno-ia-data {
   margin-top: 13px;
-  color: #70839e;
+  color: var(--spn-muted,#70839e);
   font-size: 11px;
 }
 
 .caderno-ia-tentativas {
   margin-top: 11px;
-  color: #9db0c8;
+  color: var(--spn-muted,#9db0c8);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -255,14 +255,14 @@
 .caderno-ia-estatisticas > div {
   min-width: 0;
   padding: 9px 10px;
-  border: 1px solid #263b59;
+  border: 1px solid var(--spn-line,#263b59);
   border-radius: 10px;
-  background: rgba(8, 19, 34, 0.7);
+  background: var(--spn-scrim,rgba(8, 19, 34, 0.7));
 }
 
 .caderno-ia-estatisticas span {
   display: block;
-  color: #7f93af;
+  color: var(--spn-muted,#7f93af);
   font-size: 10px;
   font-weight: 750;
 }
@@ -285,10 +285,10 @@
 .caderno-ia-revisar {
   min-height: 40px;
   padding: 8px 13px;
-  border: 1px solid #4f8de5;
+  border: 1px solid var(--spn-gold,#4f8de5);
   border-radius: 10px;
-  background: #163967;
-  color: #f1f6ff;
+  background: var(--spn-soft,#163967);
+  color: var(--spn-white,#f1f6ff);
   font-weight: 750;
   cursor: pointer;
 }
@@ -316,10 +316,10 @@
 .cadernos-ia-vazio,
 .cadernos-ia-erro {
   padding: 18px;
-  border: 1px solid #2a3b55;
+  border: 1px solid var(--spn-line,#2a3b55);
   border-radius: 14px;
-  background: #111d30;
-  color: #a9b7ca;
+  background: var(--spn-inset,#111d30);
+  color: var(--spn-muted,#a9b7ca);
 }
 
 .cadernos-ia-erro {

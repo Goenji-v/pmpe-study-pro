@@ -1,9 +1,9 @@
 .pc-fluxo-publicacao {
   margin: 0 0 22px;
   padding: 18px;
-  border: 1px solid #334155;
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
-  background: linear-gradient(145deg, rgba(15, 23, 42, .98), rgba(30, 41, 59, .9));
+  background: linear-gradient(145deg, var(--spn-inset,rgba(15, 23, 42, .98)), var(--spn-panel,rgba(30, 41, 59, .9)));
 }
 
 .pc-fluxo-linha {
@@ -22,7 +22,7 @@
 }
 
 .pc-fluxo-linha small {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   line-height: 1.4;
 }
 
@@ -39,9 +39,9 @@
 }
 
 .pc-status-curso.status-rascunho {
-  color: #cbd5e1;
-  background: rgba(71, 85, 105, .24);
-  border-color: rgba(100, 116, 139, .52);
+  color: var(--spn-text,#cbd5e1);
+  background: var(--spn-subline,rgba(71, 85, 105, .24));
+  border-color: var(--spn-line,rgba(100, 116, 139, .52));
 }
 
 .pc-status-curso.status-publicado {
@@ -66,10 +66,10 @@
 .pc-fluxo-acoes button {
   min-height: 38px;
   padding: 9px 13px;
-  border: 1px solid #475569;
+  border: 1px solid var(--spn-line,#475569);
   border-radius: 9px;
   color: #f8fafc;
-  background: #334155;
+  background: var(--spn-soft,#334155);
   font-weight: 800;
   cursor: pointer;
 }
@@ -90,12 +90,12 @@
 }
 
 .pc-fluxo-acoes .restaurar {
-  background: #1d4ed8;
-  border-color: rgba(59, 130, 246, .55);
+  background: var(--spn-red,#1d4ed8);
+  border-color: var(--spn-edge,rgba(59, 130, 246, .55));
 }
 
 .pc-fluxo-acoes .duplicar {
-  background: #334155;
+  background: var(--spn-soft,#334155);
 }
 
 .pc-protecao-progresso {
@@ -104,17 +104,17 @@
   gap: 10px;
   margin-top: 14px;
   padding: 12px 13px;
-  border: 1px solid rgba(96, 165, 250, .28);
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, .28));
   border-radius: 11px;
-  background: rgba(37, 99, 235, .09);
-  color: #bfdbfe;
+  background: var(--spn-tint,rgba(37, 99, 235, .09));
+  color: var(--spn-gold,#bfdbfe);
   font-size: 12px;
   line-height: 1.45;
 }
 
 .pc-protecao-progresso strong {
   flex: 0 0 auto;
-  color: #dbeafe;
+  color: var(--spn-white,#dbeafe);
 }
 
 .pc-protecao-progresso.em-uso {

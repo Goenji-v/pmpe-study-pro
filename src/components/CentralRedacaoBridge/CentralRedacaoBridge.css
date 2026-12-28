@@ -4,7 +4,7 @@
 
 .central-tipo-redacao.central-tipo-ativo {
   border-color: rgba(236, 72, 153, 0.72);
-  background: linear-gradient(145deg, rgba(131, 24, 67, 0.34), rgba(30, 41, 59, 0.92));
+  background: linear-gradient(145deg, rgba(131, 24, 67, 0.34), var(--spn-panel,rgba(30, 41, 59, 0.92)));
 }
 
 .central-tipo-redacao:disabled {
@@ -21,7 +21,7 @@
 }
 
 .central-redacao-campo > small {
-  color: #8293aa;
+  color: var(--spn-muted,#8293aa);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -32,9 +32,9 @@
   gap: 12px;
   min-height: 52px;
   padding: 10px 12px;
-  border: 1px solid #334155;
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 11px;
-  background: linear-gradient(135deg, rgba(131, 24, 67, 0.16), rgba(17, 24, 39, 0.92));
+  background: linear-gradient(135deg, rgba(131, 24, 67, 0.16), var(--spn-inset,rgba(17, 24, 39, 0.92)));
 }
 
 .central-redacao-materia-fixa > span {
@@ -61,13 +61,13 @@
 }
 
 .central-redacao-materia-fixa small {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 11px;
   line-height: 1.35;
 }
 
 .central-redacao-finalizacao small {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 11px;
   font-weight: 500;
 }
@@ -77,7 +77,7 @@
   border: 1px solid rgba(236, 72, 153, 0.24);
   border-radius: 10px;
   background: rgba(131, 24, 67, 0.11);
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -102,7 +102,7 @@
   padding: 14px;
   border: 1px solid rgba(236, 72, 153, 0.28);
   border-radius: 12px;
-  background: linear-gradient(145deg, rgba(131, 24, 67, 0.14), rgba(15, 23, 42, 0.92));
+  background: linear-gradient(145deg, rgba(131, 24, 67, 0.14), var(--spn-inset,rgba(15, 23, 42, 0.92)));
 }
 
 .central-redacao-status {
@@ -113,7 +113,7 @@
 }
 
 .central-redacao-status span {
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 12px;
   font-weight: 700;
 }
@@ -144,7 +144,7 @@
 
 .central-redacao-iniciar {
   background: linear-gradient(135deg, #be185d, #db2777);
-  border-color: rgba(251, 207, 232, 0.34) !important;
+  border-color: var(--spn-line,rgba(251, 207, 232, 0.34)) !important;
 }
 
 .central-redacao-pausar {
@@ -156,7 +156,7 @@
 }
 
 .central-redacao-controles > small {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 11px;
   line-height: 1.45;
 }

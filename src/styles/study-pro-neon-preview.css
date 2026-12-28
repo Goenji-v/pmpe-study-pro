@@ -3,13 +3,6 @@
    dados e regras de negócio permanecem intactos. */
 
 html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]):has(.layout.study-pro-neon) {
-  --spn-bg:#0b0b0b;
-  --spn-panel:#151515;
-  --spn-soft:#1c1c1c;
-  --spn-line:#383838;
-  --spn-white:#f7f7f7;
-  --spn-muted:#b7b7b7;
-  --spn-gold:#ffc20e;
   --spn-gold-line:#d5a30f;
   --spn-gold-glow:0 0 10px #ffc20e30;
   --spn-white-glow:0 0 8px #ffffff20;
@@ -706,4 +699,91 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]) .study-pro-
     border: 1px solid #555;
   }
   & .plano-missao-acoes .plano-concluir { background: #136940; color: #fff; }
+}
+
+/* Planejamento e prática. Os mesmos painéis aparecem como página e dentro das centrais. */
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]) .study-pro-neon .page-interna {
+  & :is(.meu-edital-hero, .edital-card, .cursos-hero, .cursos-importador, .cursos-salvos,
+        .cursos-preview, .cursos-cards > article, .simulados-central-acao, .simulados-oficiais-atalho,
+        .simulados-card, .simulado-item, .estado-oficial, .cards-oficiais > article,
+        .simulado-pdf-setup, .simulado-pdf-retomar, .gerar-ia-card, .cadernos-ia-vazio,
+        .cadernos-ia-filtros, .caderno-ia-card, .resolver-ia-vazio, .revisao-caderno-aviso,
+        .estatisticas-ia-vazio, .estatisticas-ia-painel, .estatisticas-ia-resumo-card,
+        .cq-vazio, .questoes-card, .banco-biblioteca-filtros, .banco-biblioteca-item,
+        .banco-biblioteca-resumo-card, .estatisticas-filtros-card, .estatisticas-vazio,
+        .grafico-card, .estatistica-card, .volume-mini-card, .historico-sessoes-filtros) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--spn-panel);
+    border-color: var(--spn-line);
+    color: var(--spn-white);
+    box-shadow: 0 4px 14px var(--spn-shadow);
+  }
+
+  & :is(.central-questoes-abas, .central-desempenho-abas, .edital-upload, .edital-catalogo-card,
+        .cursos-importacao-facil, .cursos-upload-card, .cursos-midia-upload,
+        .simulado-pdf-setup .arquivo, .curso-materias-chips span) {
+    background: var(--spn-inset);
+    border-color: var(--spn-line);
+    color: var(--spn-text);
+  }
+
+  & :is(.meu-edital-hero > div > span, .cursos-hero > div > span, .edital-link-config,
+        .cursos-metodos-avancados > summary, .simulados-oficiais-atalho > div > span) {
+    color: var(--spn-gold);
+  }
+
+  & :is(.central-questoes-aba, .central-desempenho-aba, .banco-status-tabs button,
+        .estatisticas-periodo, .cursos-tabs button, .edital-botao-secundario,
+        .gerar-ia-origem button, .gerar-ia-assunto-chip) {
+    background: var(--spn-soft);
+    color: var(--spn-text);
+    border: 1px solid var(--spn-line);
+    min-height: 44px;
+    min-width: 0;
+    white-space: normal;
+    box-shadow: none;
+    &:hover:not(:disabled) {
+      background: var(--spn-raised);
+      border-color: var(--spn-edge);
+    }
+  }
+
+  & :is(.central-questoes-aba[aria-pressed="true"], .central-desempenho-aba[aria-selected="true"],
+        .banco-status-tabs button.ativo, .estatisticas-periodo.ativo, .cursos-tabs button.ativo,
+        .edital-fluxo span.ativo, .edital-catalogo-card.selecionado, .gerar-ia-origem button.ativo,
+        .gerar-ia-assunto-chip.selecionado, .simulados-central-icone, .cursos-importacao-passos b) {
+    background: var(--spn-selected);
+    color: var(--spn-gold);
+    border-color: var(--spn-edge) !important;
+    font-weight: 700;
+  }
+
+  & :is(.simulados-central-acao, .edital-catalogo-card, .cursos-midia-upload,
+        .simulado-pdf-setup .arquivo):hover {
+    border-color: var(--spn-gold);
+    box-shadow: var(--spn-gold-glow);
+  }
+
+  & :is(.edital-botao-principal, .cursos-page button.principal, .cursos-colar-curso,
+        .simulado-salvar, .simulados-oficiais-atalho button, .simulado-pdf-setup .comecar,
+        .gerar-ia-gerar, .cadernos-ia-novo, .questoes-container .btn-salvar,
+        .banco-treinar-principal):not(:disabled):not([aria-disabled="true"]) {
+    background: var(--spn-gold);
+    color: var(--spn-ink);
+    border-color: var(--spn-gold);
+    min-height: 44px;
+    font-weight: 800;
+    box-shadow: var(--spn-gold-glow);
+    &:hover { background: var(--study-accent-strong); }
+  }
+
+  @media (max-width: 700px) {
+    & :is(.central-questoes-abas, .central-desempenho-abas) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      & > button { padding-inline: 5px; overflow-wrap: anywhere; }
+      & > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    }
+  }
 }

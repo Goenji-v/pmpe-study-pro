@@ -12,7 +12,7 @@
 }
 
 .historico-sessoes-cabecalho p {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .historico-sessoes-resumo {
@@ -25,15 +25,15 @@
 
 .historico-sessoes-resumo-card {
   padding: 20px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
 }
 
 .historico-sessoes-resumo-card span {
   display: block;
   margin-bottom: 8px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 14px;
 }
 
@@ -59,8 +59,8 @@
   width: 100%;
   padding: 12px;
   color: #ffffff;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 10px;
 }
 
@@ -72,8 +72,8 @@
 
 .historico-sessao-card {
   padding: 20px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
 }
 
@@ -88,8 +88,8 @@
   display: inline-block;
   padding: 5px 9px;
   margin-bottom: 10px;
-  color: #93c5fd;
-  background: rgba(37, 99, 235, 0.18);
+  color: var(--spn-gold,#93c5fd);
+  background: var(--spn-selected,rgba(37, 99, 235, 0.18));
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
@@ -100,7 +100,7 @@
 }
 
 .historico-sessao-topo p {
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
 }
 
 .historico-sessao-tempo {
@@ -114,24 +114,24 @@
   flex-wrap: wrap;
   gap: 16px;
   margin-top: 14px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 13px;
 }
 
 .historico-sessao-texto {
   margin-top: 14px;
   padding: 13px;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   border-radius: 10px;
 }
 
 .historico-sessao-texto strong {
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
 }
 
 .historico-sessao-texto p {
   margin-top: 6px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   line-height: 1.5;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .historico-sessao-duplicar {
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
 }
 
 .historico-sessao-excluir {
@@ -168,7 +168,7 @@
 }
 
 .historico-sessao-cancelar {
-  background: #475569;
+  background: var(--spn-raised,#475569);
 }
 
 .historico-sessao-edicao h2 {
@@ -190,7 +190,7 @@
 
 .historico-sessao-form-group label {
   margin-bottom: 7px;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 14px;
 }
 
@@ -201,15 +201,15 @@
 
 .historico-sessoes-vazio {
   padding: 40px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
   text-align: center;
 }
 
 .historico-sessoes-vazio p {
   margin-top: 8px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 @media (max-width: 1050px) {

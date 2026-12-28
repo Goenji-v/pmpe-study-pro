@@ -310,6 +310,7 @@ function BotaoAba({
   return (
     <button
       type="button"
+      aria-pressed={ativo}
       className={
         ativo
           ? "central-questoes-aba central-questoes-aba-ativa"

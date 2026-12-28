@@ -16,36 +16,36 @@
 }
 
 .central-estudos-cabecalho p {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .central-estudos-total {
   min-width: 160px;
   padding: 15px 19px;
   text-align: right;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 14px;
 }
 
 .central-estudos-total span {
   display: block;
   margin-bottom: 5px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
 }
 
 .central-estudos-total strong {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 25px;
 }
 
 .central-estudos-mensagem {
   padding: 13px 16px;
   margin-bottom: 18px;
-  color: #dbeafe;
-  background: rgba(37, 99, 235, 0.15);
-  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: var(--spn-white,#dbeafe);
+  background: var(--spn-selected,rgba(37, 99, 235, 0.15));
+  border: 1px solid var(--spn-edge,rgba(59, 130, 246, 0.45));
   border-radius: 11px;
 }
 
@@ -60,8 +60,8 @@
 .central-estudos-configuracao,
 .central-estudos-cronometro {
   padding: 22px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 17px;
 }
 
@@ -82,17 +82,17 @@
   justify-content: center;
   gap: 7px;
   padding: 12px 8px;
-  color: #94a3b8;
-  background: #0f172a;
-  border: 1px solid #334155;
+  color: var(--spn-muted,#94a3b8);
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 11px;
   cursor: pointer;
 }
 
 .central-tipo-ativo {
   color: #ffffff;
-  background: rgba(37, 99, 235, 0.24);
-  border-color: #3b82f6;
+  background: var(--spn-selected,rgba(37, 99, 235, 0.24));
+  border-color: var(--spn-gold,#3b82f6);
 }
 
 .central-estudos-formulario {
@@ -108,13 +108,13 @@
 
 .central-estudos-campo label {
   margin-bottom: 7px;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 13px;
   font-weight: 700;
 }
 
 .central-estudos-campo label small {
-  color: #64748b;
+  color: var(--spn-muted,#64748b);
   font-weight: 400;
 }
 
@@ -124,8 +124,8 @@
   width: 100%;
   padding: 12px;
   color: #ffffff;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 10px;
 }
 
@@ -156,7 +156,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .central-estudos-status > span {
@@ -166,7 +166,7 @@
 }
 
 .central-estudos-status .parado {
-  background: #64748b;
+  background: var(--spn-raised,#64748b);
 }
 
 .central-estudos-status .ativo {
@@ -192,8 +192,8 @@
 .central-estudos-resumo {
   width: 100%;
   padding: 18px;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 13px;
 }
 
@@ -205,7 +205,7 @@
 }
 
 .central-estudos-resumo span {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-weight: 700;
 }
 
@@ -216,12 +216,12 @@
 
 .central-estudos-resumo p {
   margin-top: 7px;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
 }
 
 .central-estudos-resumo small {
   margin-top: 9px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .central-estudos-links {
@@ -235,7 +235,7 @@
 .central-estudos-links button {
   padding: 9px 13px;
   color: white;
-  background: #7c3aed;
+  background: var(--spn-red,#7c3aed);
   border: none;
   border-radius: 9px;
   font-weight: 700;
@@ -260,15 +260,15 @@
 }
 
 .central-botao-iniciar {
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
 }
 
 .central-botao-aula {
-  background: #0f766e;
+  background: var(--spn-raised,#0f766e);
 }
 
 .central-botao-questoes {
-  background: #7c3aed;
+  background: var(--spn-red,#7c3aed);
 }
 
 .central-botao-aula:hover,
@@ -281,7 +281,7 @@
 }
 
 .central-botao-continuar {
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
 }
 
 .central-botao-finalizar {
@@ -289,7 +289,7 @@
 }
 
 .central-botao-cancelar {
-  background: #475569;
+  background: var(--spn-raised,#475569);
 }
 
 @media (max-width: 1000px) {
@@ -321,8 +321,8 @@ margin-top:15px;
 
 .central-materiais button{
 padding:15px;
-background:#1e293b;
-border:1px solid #334155;
+background:var(--spn-panel,#1e293b);
+border:1px solid var(--spn-line,#334155);
 border-radius:10px;
 color:white;
 font-weight:700;
@@ -331,17 +331,17 @@ transition:.2s;
 }
 
 .central-materiais button:hover{
-background:#2563eb;
-border-color:#2563eb;
+background:var(--spn-red-hover,#2563eb);
+border-color:var(--spn-gold,#2563eb);
 }
 
 /* Central de Estudos 2.0 */
 .central-estudos-configuracao,
 .central-estudos-cronometro {
   background:
-    linear-gradient(145deg, rgba(30,41,59,.98), rgba(15,23,42,.98));
-  border-color: rgba(71,85,105,.72);
-  box-shadow: 0 18px 45px rgba(2,6,23,.16);
+    linear-gradient(145deg, var(--spn-panel,rgba(30,41,59,.98)), var(--spn-inset,rgba(15,23,42,.98)));
+  border-color: var(--spn-line,rgba(71,85,105,.72));
+  box-shadow: 0 18px 45px var(--spn-shadow,rgba(2,6,23,.16));
 }
 
 .central-estudos-configuracao {
@@ -355,7 +355,7 @@ border-color:#2563eb;
   inset: 0 auto auto 0;
   width: 100%;
   height: 3px;
-  background: linear-gradient(90deg, #3b82f6, #8b5cf6, transparent);
+  background: linear-gradient(90deg, var(--spn-gold,#3b82f6), var(--spn-gold,#8b5cf6), transparent);
 }
 
 .central-tipo {
@@ -365,20 +365,20 @@ border-color:#2563eb;
 
 .central-tipo:hover:not(.central-tipo-ativo) {
   transform: translateY(-1px);
-  border-color: #475569;
-  background: #172033;
+  border-color: var(--spn-line,#475569);
+  background: var(--spn-inset,#172033);
 }
 
 .central-tipo-ativo {
-  box-shadow: inset 0 0 0 1px rgba(96,165,250,.16), 0 8px 24px rgba(37,99,235,.12);
+  box-shadow: inset 0 0 0 1px var(--spn-glow,rgba(96,165,250,.16)), 0 8px 24px var(--spn-glow,rgba(37,99,235,.12));
 }
 
 .central-estudos-tempo {
-  text-shadow: 0 0 30px rgba(96,165,250,.10);
+  text-shadow: 0 0 30px var(--spn-glow,rgba(96,165,250,.10));
 }
 
 .central-estudos-resumo {
-  background: rgba(15,23,42,.72);
+  background: var(--spn-inset,rgba(15,23,42,.72));
 }
 
 .finalizacao-concluir {
@@ -407,12 +407,12 @@ border-color:#2563eb;
 }
 
 .finalizacao-concluir strong {
-  color: #e2e8f0;
+  color: var(--spn-white,#e2e8f0);
   font-size: 13px;
 }
 
 .finalizacao-concluir small {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 11px;
   line-height: 1.4;
 }
@@ -430,7 +430,7 @@ border-color:#2563eb;
 
 .central-estudos-revisao-formato small {
   margin-top: 8px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   line-height: 1.45;
 }
 
@@ -443,16 +443,16 @@ border-color:#2563eb;
 .central-revisao-opcoes button {
   padding: 11px 12px;
   border-radius: 10px;
-  border: 1px solid #334155;
-  background: #0f172a;
-  color: #cbd5e1;
+  border: 1px solid var(--spn-line,#334155);
+  background: var(--spn-inset,#0f172a);
+  color: var(--spn-text,#cbd5e1);
   font-weight: 800;
   cursor: pointer;
 }
 
 .central-revisao-opcoes button.ativo {
-  border-color: #3b82f6;
-  background: rgba(37, 99, 235, 0.2);
+  border-color: var(--spn-gold,#3b82f6);
+  background: var(--spn-selected,rgba(37, 99, 235, 0.2));
   color: #ffffff;
 }
 
@@ -461,10 +461,10 @@ border-color:#2563eb;
   opacity: 0.65;
 }
 
-.central-estudos-revisoes-pendentes{margin:16px 0;padding:14px;border:1px solid var(--border-color,#344b64);border-radius:12px;max-height:420px;overflow-y:auto}
+.central-estudos-revisoes-pendentes{margin:16px 0;padding:14px;border:1px solid var(--border-color,var(--spn-line,#344b64));border-radius:12px;max-height:420px;overflow-y:auto}
 .central-estudos-revisoes-pendentes h3{margin:0 0 12px}
 .central-estudos-grupo-revisoes{margin:12px 0}
-.central-estudos-grupo-revisoes h4{margin:8px 0;color:var(--text-primary,#e2e8f0)}
+.central-estudos-grupo-revisoes h4{margin:8px 0;color:var(--text-primary,var(--spn-white,#e2e8f0))}
 .central-estudos-item-revisao{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff22}
 .central-estudos-item-revisao>div{display:flex;flex-direction:column;min-width:0;gap:4px}
 .central-estudos-item-revisao small{overflow-wrap:anywhere}
@@ -480,21 +480,21 @@ border-color:#2563eb;
 .central-estudos-todas-revisoes {
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid #60a5fa;
+  border: 1px solid var(--spn-gold,#60a5fa);
   border-radius: 10px;
-  background: rgba(37, 99, 235, 0.14);
-  color: #dbeafe;
+  background: var(--spn-selected,rgba(37, 99, 235, 0.14));
+  color: var(--spn-white,#dbeafe);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 .central-estudos-ver-revisoes:hover,
 .central-estudos-todas-revisoes:hover {
-  background: rgba(37, 99, 235, 0.26);
+  background: var(--spn-selected,rgba(37, 99, 235, 0.26));
 }
 .central-estudos-ver-revisoes:focus-visible,
 .central-estudos-todas-revisoes:focus-visible {
-  outline: 3px solid #93c5fd;
+  outline: 3px solid var(--spn-gold,#93c5fd);
   outline-offset: 2px;
 }
 .central-estudos-revisoes-acesso .central-estudos-revisoes-pendentes {
@@ -504,7 +504,7 @@ border-color:#2563eb;
 }
 .central-estudos-revisoes-ajuda {
   margin: 9px 0;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -569,10 +569,10 @@ border-color:#2563eb;
 .central-estudos-revisoes-acesso .central-estudos-item-revisao {
   margin: 8px 0 0;
   padding: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.18));
   border-left: 3px solid var(--revisao-cor);
   border-radius: 9px;
-  background: rgba(2, 6, 23, 0.25);
+  background: var(--spn-scrim,rgba(2, 6, 23, 0.25));
 }
 .central-estudos-revisoes-acesso .central-estudos-revisao-conteudo {
   flex: 1;
@@ -580,7 +580,7 @@ border-color:#2563eb;
 }
 .central-estudos-revisao-titulo {
   line-height: 1.45;
-  color: #f1f5f9;
+  color: var(--spn-white,#f1f5f9);
   overflow-wrap: anywhere;
 }
 .central-estudos-revisao-materia {
@@ -598,10 +598,10 @@ border-color:#2563eb;
   max-width: 100%;
   min-height: 24px;
   padding: 3px 8px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.28));
   border-radius: 6px;
-  background: rgba(15, 23, 42, 0.6);
-  color: #dbe4f0;
+  background: var(--spn-inset,rgba(15, 23, 42, 0.6));
+  color: var(--spn-white,#dbe4f0);
   font-size: 11px;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -612,16 +612,16 @@ border-color:#2563eb;
 .central-estudos-revisoes-acesso .central-estudos-item-revisao > button {
   min-height: 40px;
   padding: 8px 12px;
-  border: 1px solid #64748b;
+  border: 1px solid var(--spn-line,#64748b);
   border-radius: 9px;
-  background: #253449;
+  background: var(--spn-soft,#253449);
   color: #f8fafc;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
 }
 .central-estudos-revisoes-acesso .central-estudos-item-revisao > button:focus-visible {
-  outline: 3px solid #93c5fd;
+  outline: 3px solid var(--spn-gold,#93c5fd);
   outline-offset: 2px;
 }
 .central-estudos-revisoes-acesso .central-estudos-item-revisao > button:disabled {

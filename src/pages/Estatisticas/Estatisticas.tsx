@@ -347,10 +347,10 @@ export default function Estatisticas() {
             classe="grafico-card-categorias"
           >
             <BarChart data={dadosGrafico} margin={{ top: 22, right: 6, left: 0, bottom: 56 }} barCategoryGap="28%">
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--spn-line, #334155)" vertical={false} />
               <XAxis
                 dataKey="nome"
-                stroke="#94a3b8"
+                stroke="var(--spn-muted, #94a3b8)"
                 interval={0}
                 height={68}
                 angle={-32}
@@ -358,7 +358,7 @@ export default function Estatisticas() {
                 tick={{ fontSize: 10 }}
                 tickFormatter={abreviarRotulo}
               />
-              <YAxis domain={[0, 100]} stroke="#94a3b8" width={30} tick={{ fontSize: 10 }} />
+              <YAxis domain={[0, 100]} stroke="var(--spn-muted, #94a3b8)" width={30} tick={{ fontSize: 10 }} />
               <Tooltip
                 contentStyle={tooltipStyle}
                 formatter={(valor) => [`${valor}%`, "Aproveitamento"]}
@@ -378,7 +378,7 @@ export default function Estatisticas() {
                 <LabelList
                   dataKey="aproveitamento"
                   position="top"
-                  fill="#e2e8f0"
+                  fill="var(--spn-text, #e2e8f0)"
                   fontSize={10}
                   formatter={(valor) => (valor == null ? "" : `${valor}%`)}
                 />
@@ -414,9 +414,9 @@ export default function Estatisticas() {
 
           <Grafico titulo="Evolução do aproveitamento" descricao="Percentual mensal de acertos nos registros filtrados." classe="grafico-card-compacto">
             <LineChart data={evolucao} margin={{ top: 8, right: 8, left: -12, bottom: 2 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-              <XAxis dataKey="mes" stroke="#94a3b8" tick={{ fontSize: 10 }} />
-              <YAxis domain={[0, 100]} stroke="#94a3b8" tick={{ fontSize: 10 }} width={36} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--spn-line, #334155)" />
+              <XAxis dataKey="mes" stroke="var(--spn-muted, #94a3b8)" tick={{ fontSize: 10 }} />
+              <YAxis domain={[0, 100]} stroke="var(--spn-muted, #94a3b8)" tick={{ fontSize: 10 }} width={36} />
               <Tooltip contentStyle={tooltipStyle} formatter={(valor) => [`${valor}%`, "Aproveitamento"]} />
               <Line
                 type="monotone"
@@ -472,9 +472,9 @@ function MiniGraficoVolume({
       <div className="volume-mini-area">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={evolucao} margin={{ top: 8, right: 4, left: -18, bottom: 4 }} barCategoryGap="35%">
-            <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-            <XAxis dataKey="mes" stroke="#94a3b8" tick={{ fontSize: 9 }} />
-            <YAxis stroke="#94a3b8" tick={{ fontSize: 9 }} width={34} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--spn-line, #334155)" vertical={false} />
+            <XAxis dataKey="mes" stroke="var(--spn-muted, #94a3b8)" tick={{ fontSize: 9 }} />
+            <YAxis stroke="var(--spn-muted, #94a3b8)" tick={{ fontSize: 9 }} width={34} />
             <Tooltip
               contentStyle={tooltipStyle}
               formatter={(valor) => [`${valor}${sufixo}`, titulo]}
@@ -498,8 +498,8 @@ function MiniGraficoVolume({
 }
 
 const tooltipStyle = {
-  background: "#0f172a",
-  border: "1px solid #334155",
+  background: "var(--spn-inset, #0f172a)",
+  border: "1px solid var(--spn-line, #334155)",
   borderRadius: 10,
   fontSize: 12,
 };

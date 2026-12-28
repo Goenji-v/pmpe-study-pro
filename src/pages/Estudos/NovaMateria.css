@@ -2,7 +2,7 @@
 .sp-nova-materia label {display:grid;gap:6px;font:600 15px/1.4 Barlow,sans-serif;min-width:0}
 .sp-nova-materia :is(input,select) {color:var(--study-text);background:var(--study-surface-soft);border:1px solid var(--study-border);border-radius:9px;font:400 16px Barlow,sans-serif;min-height:44px;min-width:0;width:100%;padding:10px 12px}
 .sp-nova-materia p {font:400 15px/1.4 Barlow,sans-serif;color:var(--study-text-soft)}
-.sp-nova-materia p[role="alert"] {color:#ff99a2;background:#411520;padding:10px;border-radius:8px}
+.sp-nova-materia p[role="alert"] {color:#ff99a2;background:var(--spn-inset,#411520);padding:10px;border-radius:8px}
 .sp-nova-materia>div,.sp-vazio {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sp-nova-materia button,.sp-vazio button,.amostra-sp button.sp-criar {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;

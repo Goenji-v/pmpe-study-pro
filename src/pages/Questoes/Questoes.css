@@ -10,7 +10,7 @@
 }
 
 .questoes-subtitle {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   margin-bottom: 30px;
 }
 
@@ -23,8 +23,8 @@
 .questoes-card {
   min-width: 0;
   box-sizing: border-box;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 18px;
   padding: 24px;
 }
@@ -37,7 +37,7 @@
 }
 
 .form-group label {
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   margin-bottom: 6px;
   font-size: 14px;
 }
@@ -49,9 +49,9 @@
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   color: white;
-  border: 1px solid #334155;
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 10px;
   padding: 12px;
 }
@@ -74,14 +74,14 @@
   box-sizing: border-box;
   padding: 14px;
   border-radius: 12px;
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
   color: white;
   font-weight: bold;
   margin-top: 10px;
 }
 
 .btn-salvar:hover {
-  background: #1d4ed8;
+  background: var(--spn-red-hover,#1d4ed8);
 }
 
 .historico-lista {
@@ -93,8 +93,8 @@
 
 .historico-item {
   min-width: 0;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 14px;
   padding: 16px;
 }
@@ -109,7 +109,7 @@
 .historico-materia {
   min-width: 0;
   overflow-wrap: anywhere;
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-weight: bold;
 }
 
@@ -120,7 +120,7 @@
 }
 
 .historico-info {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 14px;
 }
 
