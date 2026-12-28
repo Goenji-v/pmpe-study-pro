@@ -890,3 +890,98 @@ test("tema padrão nos atalhos diretos de prática, cadernos e relatórios", asy
     await conferirPaleta(page, seletor);
   }
 });
+
+async function simularPermissao(page: Page, worker: boolean) {
+  await page.addInitScript(({ worker }) => {
+    let permissao = "default";
+    let pedidos = 0;
+    const avisos: string[] = [];
+    const painel = () => document.documentElement.dataset;
+    Object.defineProperty(window, "Notification", { configurable: true, value: class {
+      static get permission() { return permissao; }
+      static async requestPermission() {
+        painel().pedidos = String(++pedidos);
+        painel().gesto = String(navigator.userActivation.isActive);
+        permissao = painel().resposta || "granted";
+        return permissao;
+      }
+      constructor(_titulo: string, opcoes: NotificationOptions) {
+        avisos.push("direto-" + opcoes.tag);
+        painel().avisos = avisos.join(",");
+      }
+    }});
+    Object.defineProperty(navigator.serviceWorker, "getRegistration", { value: async () =>
+      worker ? {
+        active: {},
+        async showNotification(_titulo: string, opcoes: NotificationOptions) {
+          avisos.push("worker-" + opcoes.tag);
+          painel().avisos = avisos.join(",");
+        },
+      } : undefined
+    });
+  }, {worker});
+  const premio = page.getByRole("button", { name: "Fechar recompensa de login" });
+  await page.addLocatorHandler(premio, async () => { await premio.click(); });
+}
+
+test("convite por aparelho, teste, avisos novos sem duplicação e pausa pelo sino", async ({ page, context, isMobile }) => {
+  await nuvemSimulada().conectar(context, origemLocal);
+  await simularPermissao(page, isMobile);
+  let novo = false;
+  await page.route("**/rest/v1/notificacoes?*", route => route.fulfill({json:
+    (novo ? [2, 1] : [1]).map(n => ({
+      id: String(n), user_id: "00000000-0000-4000-8000-000000000001", titulo: "Aviso local " + n,
+      mensagem: "Mensagem de teste", created_at: "2026-12-2" + n + "T10:00:00Z", lida: false,
+    }))
+  }));
+  await entrar(page);
+  const html = page.locator("html");
+  const convite = page.locator(".dashboard-pro-v3 .permissao-avisos");
+  await expect(convite).toBeVisible();
+  expect(await convite.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await expect(html).not.toHaveAttribute("data-pedidos", /.+/);
+  await convite.getByText("Ativar notificações").click();
+  await expect(html).toHaveAttribute("data-gesto", "true");
+  await expect(html).toHaveAttribute("data-pedidos", "1");
+  await expect(convite).toContainText("Notificações ativas");
+  await page.locator('.header button[aria-label="Notificações"]').click();
+  const painel = page.locator(".notificacoes-painel");
+  await expect(painel).toContainText("Aviso local 1");
+  await expect(html).not.toHaveAttribute("data-avisos", /.+/);
+  await painel.getByText("Enviar teste").click();
+  const via = isMobile ? "worker-" : "direto-";
+  await expect(html).toHaveAttribute("data-avisos", via + "study-pro-teste");
+  novo = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(painel).toContainText("Aviso local 2");
+  const esperado = via + "study-pro-teste," + via + "study-pro-central";
+  await expect(html).toHaveAttribute("data-avisos", esperado);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await painel.getByRole("button", {name:"Desativar", exact:true}).click();
+  await expect(painel.getByText("Ativar notificações")).toBeVisible();
+  await expect(html).toHaveAttribute("data-avisos", esperado);
+  await page.reload();
+  await expect(page.locator(".dashboard-pro-v3")).toBeVisible();
+  await expect(convite).toHaveCount(0);
+});
+
+test("adiar, fechar o pedido e reconhecer bloqueio sem insistir", async ({page, context}) => {
+  await nuvemSimulada().conectar(context, origemLocal);
+  await simularPermissao(page, true);
+  await entrar(page);
+  await page.locator(".permissao-avisos").getByText("Agora não").click();
+  await page.reload();
+  await expect(page.locator(".dashboard-pro-v3")).toBeVisible();
+  await expect(page.locator(".permissao-avisos")).toHaveCount(0);
+  await page.locator('.header button[aria-label="Notificações"]').click();
+  const painel = page.locator(".notificacoes-painel");
+  const ativar = painel.getByText("Ativar notificações");
+  await page.evaluate(() => { document.documentElement.dataset.resposta = "default"; });
+  await ativar.click();
+  await expect(painel).toContainText("Pedido fechado");
+  await page.evaluate(() => { document.documentElement.dataset.resposta = "denied"; });
+  await ativar.click();
+  await expect(painel).toContainText("Nas permissões deste site");
+  await expect(ativar).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-pedidos", "2");
+});

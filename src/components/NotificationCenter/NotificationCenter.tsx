@@ -2,7 +2,7 @@ import { acompanharGeracao } from "../../utils/consultaGeracao";
 import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoLocalDaConta as localStorage, armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useApp } from "../../context/AppContext";
@@ -40,6 +40,8 @@ import {
 } from "../../utils/planoOperacional";
 import { statusDaRevisao } from "../../utils/revisoes";
 
+import { avisosAtivos, enviarAviso } from "../../services/notificacoesDispositivo";
+import PermissaoNotificacoes from "./PermissaoNotificacoes";
 import "./NotificationCenter.css";
 
 type AvisoRapido = {
@@ -48,13 +50,17 @@ type AvisoRapido = {
   rota?: string;
 };
 
-export default function NotificationCenter() {
+export default function NotificationCenter({ aberto, setAberto }: {
+  aberto: boolean;
+  setAberto: (valor: boolean) => void;
+}) {
   const navigate = useNavigate();
   const { usuario } = useAuth();
   const { administrador } = useAdminStatus();
   const { materias, configuracoes, missoesConcluidas, revisoes } = useApp();
 
-  const [aberto, setAberto] = useState(false);
+  const ultimaConsulta = useRef({ numero: 0 });
+  const anteriores = useRef<{ conta: string; itens: NotificacaoInterna[] } | null>(null);
   const [notificacoes, setNotificacoes] = useState<NotificacaoInterna[]>([]);
   const [feedbacksPendentes, setFeedbacksPendentes] = useState<FeedbackBeta[]>([]);
   const [aviso, setAviso] = useState<AvisoRapido | null>(null);
@@ -120,9 +126,23 @@ export default function NotificationCenter() {
   const carregar = useCallback(async () => {
     if (!usuario?.id) return;
 
+    const consulta = ++ultimaConsulta.current.numero;
     try {
-      const novas = await listarNotificacoes(50);
+      const novas = (await listarNotificacoes(50)).filter(item => item.user_id === usuario.id);
+      if (consulta !== ultimaConsulta.current.numero) return;
+      const antes = anteriores.current;
+      anteriores.current = { conta: usuario.id, itens: novas };
       setNotificacoes(novas);
+
+      // A primeira leitura é a referência. Nunca disparar o histórico ao entrar.
+      if (antes?.conta === usuario.id && novas.some(item =>
+        (!antes.itens.length || item.created_at >= antes.itens[0].created_at) &&
+        !antes.itens.some(antiga => antiga.id === item.id)
+      )) {
+        void enviarAviso(usuario.id).catch(() => {
+          // O aviso continua disponível no sino se o sistema recusar a entrega.
+        });
+      }
 
       if (administrador) {
         const feedbacks = await listarFeedbackBeta(100);
@@ -159,25 +179,22 @@ export default function NotificationCenter() {
 
   useEffect(() => {
     void carregar();
+    const controle = ultimaConsulta.current;
     const intervalo = window.setInterval(() => {
-      if (!document.hidden && navigator.onLine !== false) void carregar();
+      if (navigator.onLine !== false && (!document.hidden || (usuario?.id && avisosAtivos(usuario.id)))) void carregar();
     }, 60000);
     const aoFocar = () => void carregar();
     window.addEventListener("focus", aoFocar);
     return () => {
+      controle.numero++;
       window.clearInterval(intervalo);
       window.removeEventListener("focus", aoFocar);
     };
-  }, [carregar]);
+  }, [carregar, usuario?.id]);
 
   useEffect(() => {
-    const abrir = () => {
-      setAberto(true);
-      void carregar();
-    };
-    window.addEventListener("pmpe:notificacoes:abrir", abrir);
-    return () => window.removeEventListener("pmpe:notificacoes:abrir", abrir);
-  }, [carregar]);
+    if (aberto) void carregar();
+  }, [aberto, carregar]);
 
   useEffect(() => {
     if (!usuario?.id) return;
@@ -304,12 +321,11 @@ export default function NotificationCenter() {
       if (!botao) return;
       evento.preventDefault();
       setAberto(true);
-      void carregar();
     }
 
     document.addEventListener("click", clicarNoSino);
     return () => document.removeEventListener("click", clicarNoSino);
-  }, [carregar]);
+  }, [setAberto]);
 
   useEffect(() => {
     const botoes = Array.from(
@@ -327,7 +343,7 @@ export default function NotificationCenter() {
 
   return (
     <>
-      {aviso && (
+      {aviso && !aberto && (
         <button
           type="button"
           className={`notificacao-toast ${sumindo ? "sumindo" : ""}`}
@@ -354,6 +370,8 @@ export default function NotificationCenter() {
               </div>
               <button type="button" onClick={() => setAberto(false)} aria-label="Fechar">×</button>
             </header>
+
+            <PermissaoNotificacoes />
 
             {estadoGeracao.visivel && (
               <section

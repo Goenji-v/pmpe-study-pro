@@ -1,3 +1,4 @@
+import PermissaoNotificacoes from "../../components/NotificationCenter/PermissaoNotificacoes";
 import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
 import AvisoContinuidadeRevisoes from "../../components/AvisoContinuidadeRevisoes";
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
@@ -519,6 +520,7 @@ function iniciarProximaAulaPortugues() {
         </div>
       </header>
 
+      <PermissaoNotificacoes convite />
       <section className="dashboard-pro-hero">
         <article className="dashboard-pro-mission">
           <span className="dashboard-pro-kicker">◎ {dadosPlano.missaoHoje && (dadosPlano.missaoHoje.semana !== dadosPlano.semanaAtual || dadosPlano.missaoHoje.dia !== dadosPlano.diaAtual) ? "PRÓXIMA PENDÊNCIA" : "MISSÃO DE HOJE"}</span>

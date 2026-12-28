@@ -33,3 +33,14 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: "window" });
+    const app = janelas.find((cliente) => new URL(cliente.url).origin === self.location.origin);
+    if (!app) return self.clients.openWindow("/");
+    await app.focus();
+    app.postMessage("study-pro:abrir-central");
+  })());
+});

@@ -1,0 +1,110 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Bell } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import {
+  enviarAviso, eventoPreferencia, permissaoDispositivo, preferenciaDispositivo, salvarPreferencia,
+} from "../../services/notificacoesDispositivo";
+import "./PermissaoNotificacoes.css";
+
+function acompanhar(atualizar: () => void) {
+  const eventos = [eventoPreferencia, "focus", "pageshow", "storage"];
+  for (const evento of eventos) window.addEventListener(evento, atualizar);
+  document.addEventListener("visibilitychange", atualizar);
+  return () => {
+    for (const evento of eventos) window.removeEventListener(evento, atualizar);
+    document.removeEventListener("visibilitychange", atualizar);
+  };
+}
+
+export default function PermissaoNotificacoes({ convite = false }: { convite?: boolean }) {
+  const { usuario } = useAuth();
+  const id = usuario?.id ?? "";
+  const permissao = useSyncExternalStore(acompanhar, permissaoDispositivo);
+  const escolha = useSyncExternalStore(acompanhar, () => preferenciaDispositivo(id));
+  const [ocupado, setOcupado] = useState(false);
+  const [mensagem, setMensagem] = useState("");
+  const ativo = permissao === "granted" && escolha === "ativo";
+  const podeAtivar = permissao === "default" || permissao === "granted";
+
+  useEffect(() => {
+    const limpar = () => setMensagem("");
+    window.addEventListener(eventoPreferencia, limpar);
+    window.addEventListener("storage", limpar);
+    return () => {
+      window.removeEventListener(eventoPreferencia, limpar);
+      window.removeEventListener("storage", limpar);
+    };
+  }, []);
+
+  if (!id || (convite && !mensagem && !ocupado &&
+    (escolha === "pausado" || ativo || (!podeAtivar && permissao !== "instalar")))) return null;
+
+  async function ativar() {
+    setOcupado(true);
+    setMensagem("");
+    try {
+      // O pedido nativo precisa começar no próprio clique, inclusive no celular.
+      const resultado = permissaoDispositivo() === "granted" ? "granted" : await Notification.requestPermission();
+      salvarPreferencia(id, resultado === "granted" ? "ativo" : "pausado");
+      if (resultado === "default") setMensagem("Pedido fechado. Você pode tentar de novo pelo sino.");
+      else if (resultado === "granted") setMensagem("Notificações ativadas neste aparelho.");
+      else setMensagem("O navegador bloqueou as notificações.");
+    } catch {
+      setMensagem("Não foi possível ativar. Confira as permissões e o armazenamento do navegador.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  function pausar() {
+    try {
+      salvarPreferencia(id, "pausado");
+      setMensagem("");
+    } catch {
+      setMensagem("O navegador não conseguiu salvar sua escolha.");
+    }
+  }
+
+  async function testar() {
+    setOcupado(true);
+    try {
+      if (!await enviarAviso(id, true)) throw new Error();
+      setMensagem("Teste enviado. Se não aparecer, confira as notificações nas configurações do aparelho.");
+    } catch {
+      setMensagem("Não foi possível enviar o teste. Confira as permissões e recarregue a página.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const descricao = permissao === "instalar"
+    ? "No Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o Study Pro pelo ícone e toque em Ativar notificações."
+    : permissao === "denied"
+    ? "Nas permissões deste site, permita notificações e volte aqui. Confira também as notificações do aparelho."
+    : permissao === "inseguro"
+    ? "Abra o Study Pro em uma conexão HTTPS para ativar notificações."
+    : permissao === "indisponivel"
+    ? "Este navegador não oferece notificações. Os avisos continuam disponíveis no sino."
+    : ativo
+    ? "Você receberá novos avisos da central enquanto o Study Pro estiver aberto."
+    : "Receba novos avisos da central neste aparelho enquanto o Study Pro estiver aberto.";
+
+  return (
+    <section className="permissao-avisos" aria-label="Notificações do aparelho">
+      <div>
+        <strong><Bell size={17} aria-hidden="true" />{ativo ? "Notificações ativas" : "Notificações neste aparelho"}</strong>
+        <p>{descricao}</p>
+        {mensagem && <p role="status">{mensagem}</p>}
+      </div>
+      <div className="permissao-acoes">
+        {ativo ? <>
+          <button type="button" disabled={ocupado} onClick={testar}>Enviar teste</button>
+          <button type="button" disabled={ocupado} onClick={pausar}>Desativar</button>
+        </> : <>
+          {podeAtivar && <button type="button" disabled={ocupado} onClick={ativar}>Ativar notificações</button>}
+          {convite && <button type="button" disabled={ocupado} onClick={pausar}>{mensagem ? "Fechar aviso" : "Agora não"}</button>}
+        </>}
+      </div>
+    </section>
+  );
+}
