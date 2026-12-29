@@ -40,7 +40,8 @@ import {
 } from "../../utils/planoOperacional";
 import { statusDaRevisao } from "../../utils/revisoes";
 
-import { avisosAtivos, enviarAviso } from "../../services/notificacoesDispositivo";
+import { dataLocalIso } from "../../utils/dataLocalIso";
+import { avisosAtivos, avisarUmaVez, enviarAviso, tipoAtivo } from "../../services/notificacoesDispositivo";
 import PermissaoNotificacoes from "./PermissaoNotificacoes";
 import "./NotificationCenter.css";
 
@@ -82,6 +83,8 @@ export default function NotificationCenter({ aberto, setAberto }: {
     [materias, missoesConcluidas, plano]
   );
 
+  const [dia, setDia] = useState(() => dataLocalIso());
+  const hoje = useMemo(() => new Date(dia + "T12:00:00"), [dia]);
   const missaoHoje = useMemo(() => {
     const semana = getSemanaOperacional(
       concluidasPlano,
@@ -93,11 +96,12 @@ export default function NotificationCenter({ aberto, setAberto }: {
       concluidasPlano,
       plano,
       semana,
-      obterDiaAtualPlano()
+      obterDiaAtualPlano(hoje)
     );
   }, [
     configuracoes.semanaAtualPlano,
     configuracoes.dataInicioPlano,
+    hoje,
     concluidasPlano,
     plano,
   ]);
@@ -110,17 +114,17 @@ export default function NotificationCenter({ aberto, setAberto }: {
   const revisoesAtrasadas = useMemo(
     () =>
       revisoesPendentes
-        .filter((revisao) => statusDaRevisao(revisao.dataPrevista) === "atrasada")
+        .filter((revisao) => statusDaRevisao(revisao.dataPrevista, hoje) === "atrasada")
         .sort((a, b) => new Date(a.dataPrevista).getTime() - new Date(b.dataPrevista).getTime()),
-    [revisoesPendentes]
+    [revisoesPendentes, hoje]
   );
 
   const revisoesHoje = useMemo(
     () =>
       revisoesPendentes
-        .filter((revisao) => statusDaRevisao(revisao.dataPrevista) === "hoje")
+        .filter((revisao) => statusDaRevisao(revisao.dataPrevista, hoje) === "hoje")
         .sort((a, b) => a.materia.localeCompare(b.materia, "pt-BR")),
-    [revisoesPendentes]
+    [revisoesPendentes, hoje]
   );
 
   const carregar = useCallback(async () => {
@@ -181,9 +185,10 @@ export default function NotificationCenter({ aberto, setAberto }: {
     void carregar();
     const controle = ultimaConsulta.current;
     const intervalo = window.setInterval(() => {
+      setDia(dataLocalIso());
       if (navigator.onLine !== false && (!document.hidden || (usuario?.id && avisosAtivos(usuario.id)))) void carregar();
     }, 60000);
-    const aoFocar = () => void carregar();
+    const aoFocar = () => { setDia(dataLocalIso()); void carregar(); };
     window.addEventListener("focus", aoFocar);
     return () => {
       controle.numero++;
@@ -202,10 +207,11 @@ export default function NotificationCenter({ aberto, setAberto }: {
     const chaveSessao = `pmpe:${usuario.id}:aviso-entrada`;
     if (sessionStorage.getItem(chaveSessao)) return;
 
-    sessionStorage.setItem(chaveSessao, "1");
+
 
     const timer = window.setTimeout(() => {
-      if (revisoesAtrasadas.length > 0) {
+      sessionStorage.setItem(chaveSessao, "1");
+      if (revisoesAtrasadas.length > 0 && tipoAtivo(usuario.id,"atrasadas")) {
         const primeira = revisoesAtrasadas[0];
         mostrarAviso({
           titulo: "Atenção, revisão atrasada",
@@ -218,7 +224,7 @@ export default function NotificationCenter({ aberto, setAberto }: {
         return;
       }
 
-      if (revisoesHoje.length > 0) {
+      if (revisoesHoje.length > 0 && tipoAtivo(usuario.id,"revisoes")) {
         const primeira = revisoesHoje[0];
         mostrarAviso({
           titulo: "Revisões para hoje",
@@ -231,7 +237,7 @@ export default function NotificationCenter({ aberto, setAberto }: {
         return;
       }
 
-      if (missaoHoje) {
+      if (missaoHoje && tipoAtivo(usuario.id,"plano")) {
         mostrarAviso({
           titulo: "Tarefa do plano de hoje",
           mensagem: `${missaoHoje.missao.materia} — ${missaoHoje.missao.assunto}`,
@@ -297,6 +303,28 @@ export default function NotificationCenter({ aberto, setAberto }: {
     () => resumirGeracao(jobsGeracao, atividadeGeracao),
     [jobsGeracao, atividadeGeracao]
   );
+
+  // Uma única mensagem diária, sem exibir dados do conteúdo na tela bloqueada.
+  useEffect(() => {
+    const id = usuario?.id;
+    if (!id || !avisosAtivos(id)) return;
+    const mensagens = [];
+    if (revisoesHoje.length && tipoAtivo(id, "revisoes")) mensagens.push("Revisões de hoje: " + revisoesHoje.length);
+    if (revisoesAtrasadas.length && tipoAtivo(id, "atrasadas")) mensagens.push("Atrasadas: " + revisoesAtrasadas.length);
+    if (missaoHoje && tipoAtivo(id, "plano")) mensagens.push("Missão disponível no plano");
+    if (mensagens.length) void avisarUmaVez(id, "resumo", dia, mensagens.join(" · "));
+  }, [usuario?.id, dia, revisoesHoje.length, revisoesAtrasadas.length, missaoHoje]);
+
+  const emGeracao = useRef<string | null>(null);
+  useEffect(() => {
+    const id = usuario?.id;
+    const chave = id && idGeracao ? id + ":" + idGeracao : null;
+    if (id && idGeracao && emGeracao.current === chave && (estadoGeracao.concluida || estadoGeracao.prontaServidor) &&
+        tipoAtivo(id, "questoes")) {
+      void avisarUmaVez(id, "questoes", idGeracao, "Suas questões estão prontas para treinar.");
+    }
+    emGeracao.current = estadoGeracao.ativa ? chave : null;
+  }, [usuario?.id, idGeracao, estadoGeracao.ativa, estadoGeracao.concluida, estadoGeracao.prontaServidor]);
 
   function abrirGeracaoPeloCard() {
     setAberto(false);

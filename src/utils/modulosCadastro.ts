@@ -9,14 +9,27 @@ function origem(modulo: Modulo) {
   const nome = modulo.nome.trim().toLowerCase();
   if (/^curso(-visao)?:/.test(modulo.id) || moduloDoCatalogoSoldadoPMPE(modulo.id) ||
     /^(aulas? (do )?|curso )?rdc$/.test(nome)) return "curso";
-  if (modulo.id.startsWith("modulo-geral-") || /^(geral|edital)$/.test(nome)) return "edital";
+  if (modulo.id.startsWith("modulo-geral-") || /^(geral|edital|edital atual|edital pmpe)$/.test(nome)) return "edital";
   return "manual";
 }
 
-export function fontesIniciais(materias: Materia[], config: ConfiguracoesApp): Fontes {
+// Preferências antigas podiam marcar as duas origens. Use a fonte ativa como desempate.
+export function fonteCadastro(config: ConfiguracoesApp): Fontes | undefined {
+  const salva = config.fontesModulos;
+  if (salva && salva.curso !== salva.edital) return salva;
   const fonte = fonteEstudoAtiva(config);
-  const curso = fonte ? fonte.tipo === "curso" :
-    materias.some(m => m.modulos?.some(mod => origem(mod) === "curso"));
+  if (!fonte) return undefined;
+  return { curso: fonte.tipo === "curso", edital: fonte.tipo === "edital" };
+}
+
+export function modulosDeQuestoes(materia: Materia, config: ConfiguracoesApp): Modulo[] {
+  return modulosCadastro([materia], fonteCadastro(config))[0].modulos ?? [];
+}
+
+export function fontesIniciais(materias: Materia[], config: ConfiguracoesApp): Fontes {
+  const salva = fonteCadastro(config);
+  if (salva) return salva;
+  const curso = materias.some(m => m.modulos?.some(mod => origem(mod) === "curso"));
   return { curso, edital: !curso };
 }
 

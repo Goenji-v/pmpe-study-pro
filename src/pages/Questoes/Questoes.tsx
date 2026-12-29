@@ -6,7 +6,8 @@ import "./Questoes.css";
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import { tituloDaAula } from "../../utils/aulaDaSessao";
-import { encontrarAssunto, listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
+import { modulosDeQuestoes } from "../../utils/modulosCadastro";
+import { encontrarAssunto } from "../../services/conteudos/navegarConteudos";
 import { BANCAS_CONCURSO } from "../../utils/bancasConcurso";
 import type {
   Assunto,
@@ -16,14 +17,14 @@ import type {
 
 export default function Questoes() {
   const {
-    materias,
+    materias, configuracoes,
     questoes,
     setQuestoes,
   } = useApp();
   const { showToast } = useToast();
 
   const [materia, setMateria] = useState("");
-  const [modulo, setModulo] = useState("");
+  const [moduloEscolhido, setModulo] = useState("");
   const [assunto, setAssunto] = useState("");
   const [aulaId, setAulaId] = useState("");
   const [banca, setBanca] = useState("Instituto AOCP");
@@ -50,9 +51,11 @@ export default function Questoes() {
   );
 
   const modulosDisponiveis = materiaSelecionada
-    ? listarModulosDaMateria(materiaSelecionada)
+    ? modulosDeQuestoes(materiaSelecionada, configuracoes)
     : [];
 
+  const modulo = modulosDisponiveis.length === 1 ? modulosDisponiveis[0].nome :
+    modulosDisponiveis.some(m => m.nome === moduloEscolhido) ? moduloEscolhido : "";
   const moduloSelecionado = modulosDisponiveis.find(
     (item) => item.nome === modulo
   );
@@ -78,7 +81,7 @@ export default function Questoes() {
       return;
     }
 
-    if (!assunto) {
+    if (!assuntoSelecionado) {
       showToast("Selecione um assunto.", "warning");
       return;
     }
@@ -209,7 +212,7 @@ export default function Questoes() {
                 setAssunto("");
                 setAulaId("");
               }}
-              disabled={!materia}
+              disabled={!materia || !modulosDisponiveis.length}
             >
               <option value="">
                 {materia
@@ -223,6 +226,7 @@ export default function Questoes() {
                 </option>
               ))}
             </select>
+            {materia && !modulosDisponiveis.length && <p role="status">Sem módulos nessa fonte. Confira Configurações → Planejamento.</p>}
           </div>
 
           <div className="form-group">

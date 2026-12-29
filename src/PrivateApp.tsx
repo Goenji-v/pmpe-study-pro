@@ -149,7 +149,7 @@ function ConteudoPrivado() {
                 <Header />
                 <AvisoArmazenamento />
 
-                <main className={`page ${paginaDashboard ? "page-dashboard" : "page-interna"}`}>
+                <main onFocusCapture={selecionarZero} onClickCapture={selecionarZero} className={`page ${paginaDashboard ? "page-dashboard" : "page-interna"}`}>
                   <div id="inicio-primeiros-passos" />
                   {(geradorIAMontado || paginaGeradorIA) && (
                     <div hidden={!paginaGeradorIA}>
@@ -251,6 +251,10 @@ function ConteudoPrivado() {
   );
 }
 
+
+function selecionarZero({ target }: { target: EventTarget }) {
+  if (target instanceof HTMLInputElement && target.type === "number" && target.value === "0") target.select();
+}
 
 export default function PrivateApp() {
   return (

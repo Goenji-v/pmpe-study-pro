@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import {
+  definirTipo, tiposAviso, tipoAtivo, type TipoAviso,
   dispositivoMovel, enviarAviso, eventoPreferencia, permissaoDispositivo, preferenciaDispositivo, salvarPreferencia,
 } from "../../services/notificacoesDispositivo";
 import "./PermissaoNotificacoes.css";
@@ -14,6 +15,31 @@ function acompanhar(atualizar: () => void) {
     for (const evento of eventos) window.removeEventListener(evento, atualizar);
     document.removeEventListener("visibilitychange", atualizar);
   };
+}
+
+function TipoNotificacao({ id, tipo }: { id: string; tipo: TipoAviso }) {
+  const ativo = useSyncExternalStore(acompanhar, () => tipoAtivo(id, tipo));
+  const [erro, setErro] = useState(false);
+  return <label className="configuracoes-checkbox">
+    <input type="checkbox" checked={ativo} onChange={e => {
+      try { definirTipo(id, tipo, e.target.checked); setErro(false); }
+      catch { setErro(true); }
+    }} />
+    {tiposAviso[tipo]}
+    {erro && <span role="alert">Não foi possível salvar neste navegador.</span>}
+  </label>;
+}
+
+export function PreferenciasAvisos() {
+  const { usuario } = useAuth();
+  if (!usuario?.id) return null;
+  return <div className="configuracoes-card">
+    <PermissaoNotificacoes />
+    <h2>O que você quer receber?</h2>
+    <p className="configuracoes-ajuda">O resumo diário reúne os avisos de estudo escolhidos. Mensagens e questões prontas são avisadas quando chegam. O sino mantém a lista completa.</p>
+    {(Object.keys(tiposAviso) as TipoAviso[]).map(tipo => <TipoNotificacao key={tipo} id={usuario.id} tipo={tipo} />)}
+    <p className="configuracoes-ajuda" role="status">Suas escolhas são salvas automaticamente neste navegador. O envio de teste é opcional.</p>
+  </div>;
 }
 
 export default function PermissaoNotificacoes({ convite = false }: { convite?: boolean }) {
@@ -96,7 +122,7 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
     : permissao === "indisponivel"
     ? "Este navegador não oferece notificações. Os avisos continuam disponíveis no sino."
     : ativo
-    ? "Você receberá novos avisos da central enquanto o Study Pro estiver aberto."
+    ? "Os avisos escolhidos chegam automaticamente enquanto o Study Pro estiver aberto."
     : "Receba novos avisos da central neste aparelho enquanto o Study Pro estiver aberto.";
 
   return (

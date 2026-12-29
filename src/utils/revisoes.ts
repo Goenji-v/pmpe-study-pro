@@ -591,15 +591,15 @@ export function inicioDoDia(data: Date) {
   return resultado;
 }
 
-export function calcularDiasDiferenca(dataPrevista: string) {
-  const hoje = inicioDoDia(new Date());
+export function calcularDiasDiferenca(dataPrevista: string, referencia = new Date()) {
+  const hoje = inicioDoDia(referencia);
   const prevista = inicioDoDia(new Date(dataPrevista));
   const diferenca = prevista.getTime() - hoje.getTime();
   return Math.round(diferenca / (1000 * 60 * 60 * 24));
 }
 
-export function statusDaRevisao(dataPrevista: string) {
-  const diferenca = calcularDiasDiferenca(dataPrevista);
+export function statusDaRevisao(dataPrevista: string, referencia = new Date()) {
+  const diferenca = calcularDiasDiferenca(dataPrevista, referencia);
   if (diferenca < 0) return "atrasada";
   if (diferenca === 0) return "hoje";
   return "futura";

@@ -3,7 +3,7 @@ import { useLixeira, useDesfazerConclusao } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
 import { criarIdUnico, moduloPessoal, normalizarTexto, novoAssuntoManual } from "../../utils/materiaPessoal";
 import NovaMateria from "./NovaMateria";
-import { modulosCadastro } from "../../utils/modulosCadastro";
+import { fonteCadastro, modulosCadastro } from "../../utils/modulosCadastro";
 import PerfilAssunto from "../../components/PerfilAssunto/PerfilAssunto";
 import { calcularMetricasDoAssunto } from "../../utils/metricasAssunto";
 import { abrirPdfInterno, ehLinkPdf } from "../../services/leitorMaterial";
@@ -127,8 +127,8 @@ export default function Estudos() {
   );
 
   const materiasCadastro = useMemo(
-    () => modulosCadastro(materias, configuracoes.fontesModulos),
-    [materias, configuracoes.fontesModulos]
+    () => modulosCadastro(materias, fonteCadastro(configuracoes)),
+    [materias, configuracoes]
   );
   const fonte = fonteEstudoAtiva(configuracoes);
   const trilhaRdcAtiva = !fonte && ehGradeSoldadoPMPE(configuracoes);

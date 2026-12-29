@@ -35,6 +35,40 @@ export function avisosAtivos(id: string) {
   return permissaoDispositivo() === "granted" && preferenciaDispositivo(id) === "ativo";
 }
 
+export const tiposAviso = {
+  revisoes: "Revisões do dia",
+  atrasadas: "Revisões atrasadas",
+  plano: "Missão do plano de estudos",
+  questoes: "Questões e simulados prontos",
+  central: "Novas mensagens da central",
+} as const;
+export type TipoAviso = keyof typeof tiposAviso;
+
+const chaveTipo = (id: string, tipo: TipoAviso) => chave(id) + ":" + tipo;
+
+export function tipoAtivo(id: string, tipo: TipoAviso) {
+  return local.getItem(chaveTipo(id, tipo)) !== "0";
+}
+
+export function definirTipo(id: string, tipo: TipoAviso, ativo: boolean) {
+  local.setItem(chaveTipo(id, tipo), ativo ? "1" : "0");
+  if (tipoAtivo(id, tipo) !== ativo) throw new Error("Preferência indisponível");
+  window.dispatchEvent(new Event(eventoPreferencia));
+}
+
+// Registrar antes do envio impede repetição ao trocar de tela ou recarregar.
+export async function avisarUmaVez(id: string, grupo: "resumo" | "questoes", evento: string, mensagem: string) {
+  if (!mensagem || !avisosAtivos(id)) return;
+  const key = chave(id) + ":ultimo:" + grupo;
+  if (local.getItem(key) === evento) return;
+  local.setItem(key, evento);
+  try {
+    await enviarAviso(id, false, false, { grupo, mensagem });
+  } catch {
+    if (local.getItem(key) === evento) local.removeItem(key);
+  }
+}
+
 type ResultadoAviso = "exibido" | "aceito" | "sem-confirmacao" | "inativo";
 
 function peloNavegador(opcoes: NotificationOptions): Promise<ResultadoAviso> {
@@ -84,12 +118,12 @@ async function peloServico(id: string, opcoes: NotificationOptions): Promise<Res
 }
 
 // Cada teste precisa de um novo alerta. Apenas os avisos da central são agrupados.
-export async function enviarAviso(id: string, teste = false, alternativo = false): Promise<ResultadoAviso> {
-  if (!avisosAtivos(id)) return "inativo";
+export async function enviarAviso(id: string, teste = false, alternativo = false, aviso?: { grupo: string; mensagem: string }): Promise<ResultadoAviso> {
+  if (!avisosAtivos(id) || (!teste && !aviso && !tipoAtivo(id, "central"))) return "inativo";
   const opcoes = {
-    body: teste ? "Teste de notificações do Study Pro." : "Você tem novos avisos na central de notificações.",
+    body: teste ? "Teste de notificações do Study Pro." : aviso?.mensagem ?? "Você tem novos avisos na central de notificações.",
     icon: "/assets/study-pro-192-v7.png",
-    ...(teste ? {} : { tag: "study-pro-central", renotify: true }),
+    ...(teste ? {} : { tag: "study-pro-" + (aviso?.grupo ?? "central"), renotify: true }),
   };
   if (dispositivoMovel() || alternativo) return peloServico(id, opcoes);
   try {

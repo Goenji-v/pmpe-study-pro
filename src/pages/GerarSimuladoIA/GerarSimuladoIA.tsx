@@ -27,18 +27,14 @@ import {
   type EtapaGeracaoIA,
 } from "../../services/geracaoIAAtividadeService";
 
-import {
-  listarModulosDaMateria,
-} from "../../services/conteudos/navegarConteudos";
+import { modulosDeQuestoes } from "../../utils/modulosCadastro";
 
 import {
   listarSemanasDoPlano,
   pegarAssuntosDaSemana,
 } from "../../utils/conteudosSemana";
 
-import {
-  gerarMateriasDoPlano,
-} from "../../utils/materiasDoPlano";
+
 
 import {
   definirTipoSessaoQuestoesIAAtiva,
@@ -220,59 +216,9 @@ export default function GerarSimuladoIA() {
     [materias, materiaSelecionada]
   );
 
-  const materiaDoEdital = useMemo(
-    () =>
-      gerarMateriasDoPlano().find(
-        (materia) =>
-          normalizarTexto(materia.nome) ===
-          normalizarTexto(materiaSelecionada)
-      ),
-    [materiaSelecionada]
-  );
-
   const modulosDisponiveis = useMemo(
-    () => {
-      if (!materiaAtual) return [];
-
-      const modulosAtuais = listarModulosDaMateria(materiaAtual);
-      const assuntosEdital = materiaDoEdital
-        ? listarModulosDaMateria(materiaDoEdital)
-            .flatMap((modulo) => modulo.assuntos)
-        : [];
-
-      if (assuntosEdital.length === 0) {
-        return modulosAtuais;
-      }
-
-      const nomesEdital = new Set(
-        assuntosEdital.map((assunto) =>
-          normalizarTexto(assunto.nome)
-        )
-      );
-
-      const modulosExtras = modulosAtuais
-        .map((modulo) => ({
-          ...modulo,
-          assuntos: modulo.assuntos.filter(
-            (assunto) =>
-              !nomesEdital.has(
-                normalizarTexto(assunto.nome)
-              )
-          ),
-        }))
-        .filter((modulo) => modulo.assuntos.length > 0);
-
-      return [
-        {
-          id: `edital:${materiaAtual.id}`,
-          nome: "Edital PMPE",
-          ordem: -1,
-          assuntos: assuntosEdital,
-        },
-        ...modulosExtras,
-      ];
-    },
-    [materiaAtual, materiaDoEdital]
+    () => materiaAtual ? modulosDeQuestoes(materiaAtual, configuracoes) : [],
+    [materiaAtual, configuracoes]
   );
 
   const opcoesAssuntos = useMemo<AssuntoSelecionavel[]>(

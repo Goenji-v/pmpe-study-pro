@@ -21,7 +21,7 @@ export default function AvisoContinuidadeRevisoes({ noPainel = false }: { noPain
   function ocultarNoPainel(ocultar: boolean) {
     setConfiguracoes(antes => ({ ...antes, ocultarAvisoRetornosNoPainel: ocultar }));
     showToast(ocultar
-      ? "Aviso oculto. Você pode reativá-lo em Revisões."
+      ? "Aviso oculto. Você pode reativá-lo em Configurações → Organização."
       : "O Dashboard voltará a mostrar o aviso quando houver assuntos sem retorno.", "info");
   }
 

@@ -4,7 +4,7 @@ import Lixeira from "../../components/Lixeira";
 import { useAuth } from "../../context/AuthContext";
 import { consultarUploadR2 } from "../../services/storageR2Service";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { modulosCadastro } from "../../utils/modulosCadastro";
+import { fonteCadastro, modulosCadastro } from "../../utils/modulosCadastro";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useEffect,
@@ -138,7 +138,7 @@ export default function CentroMateriais() {
   const materiasCadastro = useMemo(
     () => modulosCadastro(
       configuracoes.fontesModulos ? materias : materiasVisiveisNosEstudos(materias, configuracoes),
-      configuracoes.fontesModulos
+      fonteCadastro(configuracoes)
     ),
     [materias, configuracoes]
   );

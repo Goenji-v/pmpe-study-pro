@@ -333,15 +333,12 @@ test("conta nova sem aceite só abre a área de estudos depois da leitura e da c
   const edital = page.locator("#fonte-edital");
   const curso = page.locator("#fonte-curso");
   await expect(edital).toBeChecked();
-  await edital.uncheck();
-  await page.locator(".configuracoes-salvar").click();
-  await expect(page.locator("#erro-fontes")).toBeVisible();
   await curso.check();
-  await edital.check();
+  await expect(edital).not.toBeChecked();
   await page.locator(".configuracoes-salvar").click();
-  await expect.poll(() => nuvem.ler()?.configuracoes.fontesModulos).toEqual({curso:true,edital:true});
+  await expect.poll(() => nuvem.ler()?.configuracoes.fontesModulos).toEqual({curso:true,edital:false});
   await page.reload();
-  await expect(edital).toBeChecked();
+  await expect(edital).not.toBeChecked();
   await expect(curso).toBeChecked();
 });
 
@@ -680,6 +677,10 @@ test("ocultar e reativar o aviso de retornos preserva a agenda", async ({page, c
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
   await expect(ocultar).toHaveCount(0);
   await page.goto("/revisoes");
+  await expect(page.locator(".revisoes-resumo")).toBeVisible();
+  await expect(page.locator(".aviso-continuidade")).toHaveCount(0);
+  await page.goto("/configuracoes#config-organizacao");
+  await expect(page.getByText(/Após a etapa 5/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Recuperar revisões desses assuntos" })).toBeVisible();
   await page.getByRole("button", { name: "Voltar a mostrar o aviso de retornos no Dashboard" }).click();
   await expect.poll(() => nuvem.ler()?.configuracoes.ocultarAvisoRetornosNoPainel).toBe(false);
@@ -1205,4 +1206,77 @@ test("missão de reforço abre o gerador com a matéria e o assunto selecionados
   await expect(page.locator("#gerar-ia-materia")).toHaveValue(/informática/i);
   await expect(page.locator(".gerar-ia-assunto-chip.selecionado")).toHaveText(/backup/i);
   expect(nuvem.ler()?.revisoes).toHaveLength(0);
+});
+
+test("o registro substitui o zero e respeita a única fonte escolhida", async ({page,context})=>{
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const modulos = ["Geral","Aulas do RDC"].map((nome,i) => ({
+    id:i === 0 ? "modulo-geral-inf" : "rdc",nome,ordem:i,
+    assuntos:[{id:"ass-"+i,nome:i ? "Backup" : "Redes",prioridade:"media",concluido:false}],
+  }));
+  estado.materias=[{id:"inf",nome:"Informática",assuntos:modulos.flatMap(m=>m.assuntos),modulos}];
+  estado.configuracoes.fontesModulos = {curso:true,edital:false};
+  estado.syncRevision++;
+  await page.goto("/registrar-questoes");
+  await page.locator("#materia").selectOption({index:1});
+  await expect(page.locator("#modulo option:not([value=''])")).toHaveText(["Aulas do RDC"]);
+  await expect(page.locator("#assunto")).toContainText(/backup/i);
+  for (const id of ["certas","erradas","minutos"]) {
+    const campo = page.locator("#"+id);
+    await expect(campo).toHaveValue("0");
+    await campo.click();
+    await campo.pressSequentially("20");
+    await expect(campo).toHaveValue("20");
+  }
+  await page.goto("/gerar-simulado-ia");
+  await page.locator("#gerar-ia-materia").selectOption({index:1});
+  await expect(page.locator(".gerar-ia-modulos-assuntos article strong")).toHaveText(["Aulas do RDC"]);
+  await page.goto("/configuracoes#config-planejamento");
+  await page.locator("#fonte-edital").check();
+  await expect(page.locator("#fonte-curso")).not.toBeChecked();
+  await page.locator(".configuracoes-salvar").click();
+  await expect.poll(()=>nuvem.ler()?.configuracoes.fontesModulos).toEqual({curso:false,edital:true});
+  await page.goto("/registrar-questoes");
+  await page.locator("#materia").selectOption({index:1});
+  await expect(page.locator("#modulo option:not([value=''])")).toHaveText(["Geral"]);
+  await expect(page.locator("#assunto")).toContainText(/redes/i);
+});
+
+test("notificações salvam por categoria e o navegador só pede a permissão uma vez", async ({page,context})=>{
+  await nuvemSimulada().conectar(context,origemLocal);
+  await simularPermissao(page,true);
+  let quantidade = 0;
+  await page.route("**/rest/v1/notificacoes?*",route=>route.fulfill({json:Array.from({length:quantidade},(_,i)=>({
+    id:String(quantidade-i),user_id:"00000000-0000-4000-8000-000000000001",titulo:"Mensagem "+(quantidade-i),
+    mensagem:"Teste",created_at:"2026-12-01T12:00:00Z",lida:false
+  }))}));
+  await entrar(page);
+  await page.goto("/configuracoes#config-notificacoes");
+  await page.locator(".configuracoes-grid-notificacoes").getByRole("button",{name:"Ativar notificações"}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-pedidos","1");
+
+  const painel = page.locator(".configuracoes-grid-notificacoes");
+  const mensagens = painel.getByLabel("Novas mensagens da central");
+  await mensagens.uncheck();
+  await painel.getByLabel("Revisões atrasadas").uncheck();
+  await page.reload();
+  await expect(mensagens).not.toBeChecked();
+  await expect(painel.getByLabel("Revisões atrasadas")).not.toBeChecked();
+  await painel.getByRole("button",{name:"Ativar notificações"}).click();
+  await painel.getByRole("button",{name:"Desativar"}).click();
+  await painel.getByRole("button",{name:"Ativar notificações"}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-pedidos","1");
+  quantidade++;
+  await page.locator(".header button[aria-label='Notificações']").click();
+  await expect(page.locator(".notificacoes-painel")).toContainText("Mensagem 1");
+  await expect(page.locator("html")).not.toHaveAttribute("data-avisos",/study-pro-central/);
+  await page.locator(".notificacoes-painel").getByRole("button",{name:"Fechar",exact:true}).click();
+  await mensagens.check();
+  quantidade++;
+  await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+  await expect(page.locator("html")).toHaveAttribute("data-avisos",/study-pro-central/);
 });

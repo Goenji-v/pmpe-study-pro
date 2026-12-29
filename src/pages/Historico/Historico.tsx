@@ -3,13 +3,13 @@ import { useLixeira } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
 import { useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
+import { modulosDeQuestoes } from "../../utils/modulosCadastro";
 import { BANCAS_CONCURSO, normalizarBancaConcurso } from "../../utils/bancasConcurso";
 import type { RegistroQuestao } from "../../types";
 
 export default function Historico() {
   const guardar = useLixeira();
-  const { questoes, setQuestoes, materias } = useApp();
+  const { questoes, setQuestoes, materias, configuracoes } = useApp();
 
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [registroEditado, setRegistroEditado] =
@@ -117,7 +117,7 @@ export default function Historico() {
   );
 
   const modulosDisponiveis = materiaSelecionada
-    ? listarModulosDaMateria(materiaSelecionada)
+    ? modulosDeQuestoes(materiaSelecionada, configuracoes)
     : [];
 
   const moduloSelecionado = modulosDisponiveis.find(

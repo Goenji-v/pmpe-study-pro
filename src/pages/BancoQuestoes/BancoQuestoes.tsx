@@ -13,7 +13,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { listarQuestoesPublicadas } from "../../services/catalogoQuestoesService";
 import { listarIdsRespondidos } from "../../services/catalogoQuestoesIAService";
-import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
+import { modulosDeQuestoes } from "../../utils/modulosCadastro";
 
 import type {
   Assunto,
@@ -203,7 +203,7 @@ export default function BancoQuestoes() {
   );
 
   const modulosDisponiveis = materiaSelecionada
-    ? listarModulosDaMateria(materiaSelecionada)
+    ? modulosDeQuestoes(materiaSelecionada, configuracoes)
     : [];
 
   const moduloSelecionado = modulosDisponiveis.find(

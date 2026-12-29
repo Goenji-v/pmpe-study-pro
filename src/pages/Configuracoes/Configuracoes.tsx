@@ -3,8 +3,10 @@ import { dataLocalIso } from "../../utils/dataLocalIso";
 import AlterarSenha from "./AlterarSenha";
 import { gerarPlanoEdital, preservarIdsPlanoAnterior } from "../../utils/planoEdital";
 import { useEffect, useRef, useState } from "react";
+import OrganizarRevisoes from "./OrganizarRevisoes";
 import AssociacoesConteudo from "../../components/AssociacoesConteudo/AssociacoesConteudo";
-import { CalendarDays, FolderTree, ShieldCheck, SlidersHorizontal, Target, UserRound } from "lucide-react";
+import { PreferenciasAvisos } from "../../components/NotificationCenter/PermissaoNotificacoes";
+import { Bell, CalendarDays, FolderTree, ShieldCheck, SlidersHorizontal, Target, UserRound } from "lucide-react";
 import { mesclarConfiguracoesEditadas } from "../../utils/mesclarConfiguracoesEditadas";
 import { Link } from "react-router-dom";
 
@@ -25,13 +27,14 @@ type ConfiguracoesFormulario = ConfiguracoesComEdital & {
   temaBasico?: TemaBasico;
 };
 
-type SecaoConfiguracoes = "perfil" | "planejamento" | "organizacao" | "metas" | "preferencias" | "seguranca";
+type SecaoConfiguracoes = "perfil" | "planejamento" | "organizacao" | "notificacoes" | "metas" | "preferencias" | "seguranca";
 
 const SECOES_CONFIGURACOES = [
   { id: "perfil", titulo: "Meu perfil", resumo: "Dados do estudante", descricao: "Atualize seus dados e confira as informações da conta.", icone: UserRound },
   { id: "planejamento", titulo: "Planejamento", resumo: "Rotina e cronograma", descricao: "Organize dias de estudo, matérias, redação e simulado.", icone: CalendarDays },
-  { id: "organizacao", titulo: "Organização", resumo: "Assuntos e materiais", descricao: "Reúna ou separe assuntos e escolha em quais deles os materiais aparecem.", icone: FolderTree },
+  { id: "organizacao", titulo: "Organização", resumo: "Assuntos, materiais e revisões", descricao: "Reúna ou separe assuntos e escolha em quais deles os materiais aparecem.", icone: FolderTree },
   { id: "metas", titulo: "Metas e revisões", resumo: "Objetivos diários", descricao: "Ajuste suas metas de questões, tempo e revisões.", icone: Target },
+  { id: "notificacoes", titulo: "Notificações", resumo: "Avisos neste aparelho", descricao: "Ative uma vez por aparelho e escolha os alertas que deseja receber.", icone: Bell },
   { id: "preferencias", titulo: "Preferências", resumo: "Aparência e PDFs", descricao: "Personalize o tema e o modo de leitura dos materiais.", icone: SlidersHorizontal },
   { id: "seguranca", titulo: "Segurança e dados", resumo: "Senha, backup e privacidade", descricao: "Proteja sua conta, seus estudos e seus arquivos.", icone: ShieldCheck },
 ] as const;
@@ -40,6 +43,7 @@ function secaoConfiguracoesDaHash(hash: string): SecaoConfiguracoes {
   const identificador = hash.replace(/^#config-/, "");
   if (identificador === "planejamento" || identificador === "rotina" || identificador === "atividades") return "planejamento";
   if (identificador === "organizacao") return "organizacao";
+  if (identificador === "notificacoes") return "notificacoes";
   if (identificador === "metas") return "metas";
   if (identificador === "preferencias" || identificador === "aparencia" || identificador === "leitura") return "preferencias";
   if (identificador === "seguranca" || identificador === "senha" || identificador === "backup") return "seguranca";
@@ -113,8 +117,8 @@ export default function Configuracoes() {
     diaSimuladoSemanal: configInicial.diaSimuladoSemanal ?? "dom",
   });
 
-  const fontes = formulario.fontesModulos ?? fontesIniciais(materias, configuracoes);
-  const semFonte = !fontes.curso && !fontes.edital;
+  const fontes = fontesIniciais(materias, formulario);
+
 
   function atualizarCampo<K extends keyof ConfiguracoesFormulario>(
     campo: K,
@@ -200,11 +204,6 @@ export default function Configuracoes() {
       configuracoes as ConfiguracoesFormulario, campos, diasEditados
     );
     limparAvisos();
-    if (semFonte) {
-      escolherSecao("planejamento");
-      requestAnimationFrame(() => document.getElementById("fonte-curso")?.focus());
-      return;
-    }
     if (campos.nomeUsuario !== undefined && !paraValidar.nomeUsuario.trim()) {
       indicarErro("perfil", "nomeUsuario", "Informe o nome do usuário.");
       return;
@@ -361,7 +360,8 @@ export default function Configuracoes() {
           </header>
 
           <div className={`configuracoes-grid configuracoes-grid-${secaoAtiva}`}>
-            {secaoAtiva === "organizacao" && <AssociacoesConteudo />}
+            {secaoAtiva === "notificacoes" && <PreferenciasAvisos />}
+            {secaoAtiva === "organizacao" && <><OrganizarRevisoes /><AssociacoesConteudo /></>}
             {secaoAtiva === "perfil" && (
               <>
         <div className="configuracoes-card">
@@ -457,18 +457,17 @@ export default function Configuracoes() {
               <>
         <div className="configuracoes-card configuracoes-fontes">
           <h2>Módulos nos cadastros</h2>
-          <p className="configuracoes-ajuda">Escolha o que aparece ao adicionar assuntos e materiais. Marque as duas opções para ver as duas fontes.</p>
+          <p className="configuracoes-ajuda">Escolha uma fonte para assuntos, materiais e questões. Seus módulos pessoais e o histórico continuam disponíveis.</p>
           <div role="group" aria-label="Módulos nos cadastros">
             {(["curso", "edital"] as const).map(tipo => (
               <label key={tipo}>
-                <input type="checkbox" id={`fonte-${tipo}`} checked={fontes[tipo]}
-                  aria-invalid={semFonte} aria-describedby={semFonte ? "erro-fontes" : undefined}
-                  onChange={e => atualizarCampo("fontesModulos", { ...fontes, [tipo]: e.target.checked })} />
+                <input type="radio" name="fonte-cadastro" id={`fonte-${tipo}`} checked={fontes[tipo]}
+                  onChange={() => atualizarCampo("fontesModulos", { curso: tipo === "curso", edital: tipo === "edital" })} />
                 {tipo === "curso" ? "Curso (RDC)" : "Edital (Geral)"}
               </label>
             ))}
           </div>
-          {semFonte && <p role="alert" className="configuracoes-retorno" id="erro-fontes">Escolha pelo menos uma fonte para salvar.</p>}
+
           <p className="configuracoes-ajuda">Módulos personalizados continuam disponíveis. Seu plano, histórico e arquivos ficam como estão.</p>
         </div>
         <div className="configuracoes-card configuracoes-disponibilidade-card">
@@ -735,7 +734,7 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
             )}
           </div>
 
-          {secaoAtiva !== "organizacao" && (<>
+          {secaoAtiva !== "organizacao" && secaoAtiva !== "notificacoes" && (<>
           <p className="configuracoes-salvamento-aviso">
             As alterações de perfil, planejamento, metas e tema são aplicadas ao salvar.
             As preferências de leitura de PDF são salvas automaticamente.
