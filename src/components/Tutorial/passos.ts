@@ -76,13 +76,23 @@ const paginas: Record<string, Passo[]> = {
   "/ranking": [passo(".ranking-cabecalho", "Ranking", "Consulte sua classificação e compare o progresso com outros participantes.")],
 };
 
-export function guiaDaPagina(rota: string) {
+export function guiaDaPagina(rota: string, disponivel: (alvo: string) => boolean) {
+  if ((rota === "/plano" || rota === "/plano-estudos") && disponivel(".plano-edital-wrapper > h1")) {
+    return [
+      passo(".plano-edital-switch button:first-child", "Importar edital", "Comece pelo edital do concurso para montar o plano com as matérias que serão cobradas."),
+      passo(".plano-edital-switch button:nth-child(2)", "Importar curso", "Se você acompanha um curso, importe as matérias e aulas para seguir a sequência do professor."),
+      passo(".plano-edital-switch button:nth-child(3)", "Cadastrar assuntos", "Para organizar seu próprio conteúdo, crie a matéria, o módulo e os assuntos manualmente."),
+    ];
+  }
   if (rota.startsWith("/simulado-oficial/")) return paginas["/simulado-oficial"];
   if (rota.startsWith("/resolver-simulado-ia/revisao/")) return paginas["/resolver-simulado-ia/revisao"];
-  if (rota === "/" && document.querySelector(".header-prova")?.getClientRects().length) {
+  if (rota === "/" && disponivel(".header-prova")) {
     return [passo(".header-prova", "Data da prova", "Confira quantos dias faltam para a prova. Toque no contador para ajustar a data em Configurações."), ...paginas["/"]];
   }
-  return paginas[rota] ?? [passo("main h1, main h2", "Navegação", "O menu lateral reúne as áreas de estudo. No topo, consulte o salvamento e os avisos da conta."), ajuda];
+  const locais = paginas[rota]?.filter(item => disponivel(item.alvo));
+  if (locais?.length) return locais;
+  if (paginas[rota]?.length) return [paginas[rota][0]];
+  return [passo("main h1, main h2", "Navegação", "O menu lateral reúne as áreas de estudo. No topo, consulte o salvamento e os avisos da conta."), ajuda];
 }
 
 export const guiaCompleto = [

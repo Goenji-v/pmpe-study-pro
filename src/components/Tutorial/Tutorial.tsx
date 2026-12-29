@@ -64,7 +64,7 @@ export default function Tutorial({ modo, escolher }: Props) {
   const [origem] = useState(pathname);
   const destino = modo === "completo" ? guiaCompleto[indice].rota : origem;
   const [foco, definirFoco] = useState<ReturnType<typeof medir>>(null);
-  const [locais] = useState(() => guiaDaPagina(origem));
+  const [locais] = useState(() => guiaDaPagina(origem, alvo => Boolean(visivel(alvo))));
   const passos = modo === "completo" ? guiaCompleto : locais;
   const atual = passos[indice];
   const ultimo = indice === passos.length - 1;

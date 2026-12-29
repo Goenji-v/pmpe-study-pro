@@ -334,6 +334,14 @@ test("conta nova sem aceite só abre a área de estudos depois da leitura e da c
   await expect(page.locator("#guia-titulo")).toHaveText("Missão de hoje");
   await page.getByRole("button", { name: "Pular tutorial" }).click();
   await expect.poll(() => nuvem.ler()?.configuracoes.tutorialPendente).toBe(false);
+  await page.goto("/plano");
+  await expect(page.locator(".plano-edital-switch")).toBeVisible();
+  await page.getByRole("button",{name:"Tutorial desta página"}).click();
+  for (const titulo of ["Importar edital", "Importar curso", "Cadastrar assuntos"]) {
+    await expect(page.locator("#guia-titulo")).toHaveText(titulo);
+    await page.locator(".guia-avancar").click();
+  }
+  await expect(page.locator(".guia-study")).toHaveCount(0);
   await page.goto("/configuracoes#config-planejamento");
   await expect(page.locator(".configuracoes-nav")).toBeVisible();
   await expect(page.locator(".guia-study")).toHaveCount(0);
