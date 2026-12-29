@@ -54,6 +54,7 @@ export type SessaoAtiva = {
   assunto: string;
   assuntoId?: string;
   aulaId?: string;
+  aulaNome?: string;
   tipo: TipoSessao;
   formatoRevisao?: "teoria" | "questoes";
   objetivo: string;
@@ -79,6 +80,7 @@ export type DadosIniciarSessao = {
   assunto: string;
   assuntoId?: string;
   aulaId?: string;
+  aulaNome?: string;
   tipo: TipoSessao;
   formatoRevisao?: "teoria" | "questoes";
   objetivo?: string;
@@ -386,6 +388,7 @@ export function CronometroProvider({
       assunto: dados.assunto.trim(),
       assuntoId: dados.assuntoId,
       aulaId: dados.aulaId,
+      aulaNome: dados.aulaNome,
       tipo: dados.tipo,
       formatoRevisao: dados.formatoRevisao,
       objetivo: dados.objetivo?.trim() ?? "",
@@ -470,6 +473,7 @@ export function CronometroProvider({
       assunto: dados.assunto.trim(),
       assuntoId: dados.assuntoId,
       aulaId: dados.aulaId,
+      aulaNome: dados.aulaNome,
       tipo: dados.tipo,
       formatoRevisao: dados.formatoRevisao,
       objetivo: dados.objetivo?.trim() ?? "",
@@ -640,6 +644,8 @@ export function CronometroProvider({
       moduloId: sessaoAtiva.moduloId,
       assunto: sessaoAtiva.assunto,
       assuntoId: sessaoAtiva.assuntoId,
+      aulaId: sessaoAtiva.aulaId,
+      aulaNome: sessaoAtiva.aulaNome,
       objetivo:
         sessaoAtiva.objetivo ||
         undefined,
@@ -780,6 +786,8 @@ export function CronometroProvider({
             moduloId: sessaoAtiva.moduloId,
             assunto: sessaoAtiva.assunto,
             assuntoId: sessaoAtiva.assuntoId,
+            aulaId: sessaoAtiva.aulaId,
+            aulaNome: sessaoAtiva.aulaNome,
             banca: dados.banca?.trim() || "Não informada",
             certas: quantidadeAcertos,
             erradas: quantidadeErros,
@@ -906,7 +914,10 @@ export function CronometroProvider({
       return Boolean(assunto.concluido || ehReferenciaAtual);
     };
 
-    if (sessaoAtiva.missaoId && referenciaMissao && conteudoConcluido) {
+    if (sessaoAtiva.missaoId && sessaoAtiva.tipo === "revisao") {
+      // A revisão vinculada acima não conclui uma aula de teoria.
+      setMissoesConcluidas(anteriores => Array.from(new Set([...anteriores, sessaoAtiva.missaoId as string])));
+    } else if (sessaoAtiva.missaoId && referenciaMissao && conteudoConcluido) {
       const materiaDaMissao = materias.find((item) => item.id === referenciaMissao.materiaId);
       const moduloDaMissao = materiaDaMissao
         ? listarModulosDaMateria(materiaDaMissao).find((item) => item.id === referenciaMissao.moduloId)
@@ -969,18 +980,14 @@ export function CronometroProvider({
       const materiaVinculada =
         materias.find((item) => item.id === sessaoAtiva.materiaId) ??
         materias.find((item) => mesmoTexto(item.nome, sessaoAtiva.materia));
-      const moduloVinculado = materiaVinculada
-        ? listarModulosDaMateria(materiaVinculada).find(
-            (item) =>
-              item.id === sessaoAtiva.moduloId ||
-              mesmoTexto(item.nome, sessaoAtiva.modulo ?? "")
-          )
-        : undefined;
-      const assuntoVinculado = moduloVinculado?.assuntos.find(
-        (item) =>
-          item.id === sessaoAtiva.assuntoId ||
-          mesmoTexto(item.nome, sessaoAtiva.assunto)
-      );
+      const bloco = materiaVinculada && sessaoAtiva.assuntoId
+        ? encontrarAssunto(materiaVinculada,sessaoAtiva.assuntoId,sessaoAtiva.moduloId) : null;
+      const moduloVinculado = bloco?.modulo ?? (materiaVinculada
+        ? listarModulosDaMateria(materiaVinculada).find(item =>
+          item.id === sessaoAtiva.moduloId || mesmoTexto(item.nome, sessaoAtiva.modulo ?? ""))
+        : undefined);
+      const assuntoVinculado = bloco?.assunto ?? moduloVinculado?.assuntos.find(item =>
+        item.id === sessaoAtiva.assuntoId || mesmoTexto(item.nome, sessaoAtiva.assunto));
       const aulaVinculada =
         sessaoAtiva.aulaId && assuntoVinculado
           ? assuntoVinculado.aulas?.find(
@@ -1008,7 +1015,7 @@ export function CronometroProvider({
             moduloVinculado.id
           );
           revisaoCriada = vaiConcluirAssunto;
-        } else if (sessaoAtiva.assuntoId) {
+        } else if (sessaoAtiva.assuntoId && !sessaoAtiva.aulaId && (assuntoVinculado.aulas?.length ?? 0) <= 1) {
           definirConclusaoAssunto(
             materiaVinculada.id,
             assuntoVinculado.id,

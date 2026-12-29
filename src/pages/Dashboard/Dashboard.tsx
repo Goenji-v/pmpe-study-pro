@@ -579,7 +579,7 @@ function iniciarProximaAulaPortugues() {
             <h2>{cronometroAtivo ? sessaoAtiva.materia : "Pronto para estudar"}</h2>
             <hr />
             <p>▱ {cronometroAtivo
-              ? sessaoAtiva.assunto
+              ? [sessaoAtiva.assunto, sessaoAtiva.aulaNome].filter(Boolean).join(" · ")
               : dadosPlano.missaoHoje
                 ? `${dadosPlano.missaoHoje.missao.materia} — ${dadosPlano.missaoHoje.missao.assunto}`
                 : dadosPlano.hojeConcluido

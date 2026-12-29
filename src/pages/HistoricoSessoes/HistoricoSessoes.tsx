@@ -50,6 +50,7 @@ export default function HistoricoSessoes() {
           sessao.assunto
             .toLowerCase()
             .includes(termo) ||
+          sessao.aulaNome?.toLowerCase().includes(termo) ||
           sessao.objetivo
             ?.toLowerCase()
             .includes(termo) ||
@@ -599,6 +600,7 @@ export default function HistoricoSessoes() {
                           <p>
                             {sessao.assunto}
                           </p>
+                          {sessao.aulaNome && <p>{sessao.aulaNome}</p>}
                         </div>
 
                         <strong className="historico-sessao-tempo">

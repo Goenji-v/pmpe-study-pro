@@ -850,10 +850,10 @@ test("Central usa Matéria -> Assunto -> Aula sem seletor visual de módulo", as
   );
 
   assert.match(codigo, /const assuntosComModulo = useMemo/);
-  assert.match(codigo, /<label>Aula<\/label>/);
+  assert.match(codigo, /role="radiogroup" aria-label="Aula da sessão"/);
   assert.match(codigo, /texto: "Questões"/);
   assert.doesNotMatch(codigo, /<label>Módulo<\/label>/);
-  assert.match(codigo, /urlAula: proximaAula\?\.url \?\? assunto\?\.aula/);
+  assert.match(codigo, /urlAula: variasAulas \? urlAulaPrincipal : estado.urlAula/);
 });
 
 test("Plano abre a referência canônica e a aula real antes do fallback por nome", async () => {

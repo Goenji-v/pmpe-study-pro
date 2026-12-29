@@ -4,7 +4,8 @@ import "./Questoes.css";
 
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
-import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
+import { tituloDaAula } from "../../utils/aulaDaSessao";
+import { encontrarAssunto, listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
 import { BANCAS_CONCURSO } from "../../utils/bancasConcurso";
 import type {
   Assunto,
@@ -23,6 +24,7 @@ export default function Questoes() {
   const [materia, setMateria] = useState("");
   const [modulo, setModulo] = useState("");
   const [assunto, setAssunto] = useState("");
+  const [aulaId, setAulaId] = useState("");
   const [banca, setBanca] = useState("Instituto AOCP");
   const [certas, setCertas] = useState(0);
   const [erradas, setErradas] = useState(0);
@@ -57,6 +59,12 @@ export default function Questoes() {
   const assuntoSelecionado = moduloSelecionado?.assuntos.find(
     (item) => item.nome === assunto
   );
+
+  const bloco = materiaSelecionada && assuntoSelecionado
+    ? encontrarAssunto(materiaSelecionada,assuntoSelecionado.id,moduloSelecionado?.id)?.assunto
+    : undefined;
+  const aulas = [...(bloco?.aulas ?? [])].sort((a,b)=>a.ordem-b.ordem);
+  const aula = aulas.find(item=>item.id === aulaId);
 
   function salvarRegistro() {
     if (!materia) {
@@ -98,6 +106,8 @@ export default function Questoes() {
       moduloId: moduloSelecionado?.id,
       assunto,
       assuntoId: assuntoSelecionado?.id,
+      aulaId: aula?.id,
+      aulaNome: aula && tituloDaAula(aula,aulas.indexOf(aula)),
       banca,
       certas,
       erradas,
@@ -122,6 +132,7 @@ export default function Questoes() {
     setMateria("");
     setModulo("");
     setAssunto("");
+    setAulaId("");
     setBanca("Instituto AOCP");
     setCertas(0);
     setErradas(0);
@@ -178,6 +189,7 @@ export default function Questoes() {
                 setMateria(evento.target.value);
                 setModulo("");
                 setAssunto("");
+                setAulaId("");
               }}
             >
               <option value="">
@@ -204,6 +216,7 @@ export default function Questoes() {
               onChange={(evento) => {
                 setModulo(evento.target.value);
                 setAssunto("");
+                setAulaId("");
               }}
               disabled={!materia}
             >
@@ -227,9 +240,10 @@ export default function Questoes() {
             <select
               id="assunto"
               value={assunto}
-              onChange={(evento) =>
-                setAssunto(evento.target.value)
-              }
+              onChange={(evento) => {
+                setAssunto(evento.target.value);
+                setAulaId("");
+              }}
               disabled={!modulo}
             >
               <option value="">
@@ -250,6 +264,15 @@ export default function Questoes() {
               )}
             </select>
           </div>
+
+          {aulas.length > 0 && <div className="form-group">
+            <label htmlFor="questoes-aula">Aula das questões (opcional)</label>
+            <select id="questoes-aula" value={aulaId} onChange={e=>setAulaId(e.target.value)}>
+              <option value="">Treino geral do assunto</option>
+              {aulas.map((item,i)=><option value={item.id} key={item.id}>{tituloDaAula(item,i)}</option>)}
+            </select>
+            {aula && <small>{tituloDaAula(aula,aulas.indexOf(aula))}</small>}
+          </div>}
 
           <div className="form-group">
             <label htmlFor="banca">Banca</label>
@@ -401,6 +424,7 @@ export default function Questoes() {
                       </div>
 
                       <p>{registro.modulo ? `${registro.modulo} → ${registro.assunto}` : registro.assunto}</p>
+                      {registro.aulaNome && <p>{registro.aulaNome}</p>}
 
                       <p className="historico-info">
                         {registro.banca} •{" "}

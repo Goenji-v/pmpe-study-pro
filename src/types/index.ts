@@ -168,6 +168,8 @@ export type RegistroQuestao = {
   moduloId?: string;
   assunto: string;
   assuntoId?: string;
+  aulaId?: string;
+  aulaNome?: string;
   banca: string;
   certas: number;
   erradas: number;
@@ -205,6 +207,8 @@ export type SessaoEstudo = {
   moduloId?: string;
   assunto: string;
   assuntoId?: string;
+  aulaId?: string;
+  aulaNome?: string;
 
   objetivo?: string;
   observacao?: string;

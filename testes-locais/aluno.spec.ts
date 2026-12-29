@@ -5,7 +5,7 @@ test.use({ serviceWorkers: "block", trace: "off", screenshot: "off", video: "off
 function nuvemSimulada(novaConta = false) {
   const usuario = { created_at: novaConta ? "2026-12-26T01:00:00Z" : "2026-09-25T18:00:00Z", id: "00000000-0000-4000-8000-000000000001", email: "aluno@example.invalid",
     aud: "authenticated", role: "authenticated", user_metadata: { nome: "Ana" }, app_metadata: {} };
-  let estado: { syncRevision: number; materias: unknown[]; questoes: unknown[]; revisoes: unknown[]; configuracoes: Record<string,unknown> } | null = null;
+  let estado: { syncRevision: number; materias: unknown[]; sessoes: unknown[]; questoes: unknown[]; revisoes: unknown[]; configuracoes: Record<string,unknown> } | null = null;
   let gravacoes = 0;
   async function conectar(context: BrowserContext, origem: string) {
     await context.route("**/*", async route => {
@@ -1091,10 +1091,38 @@ test("Central reúne as aulas de Segurança da Informação em uma revisão com 
   const lista = page.locator(".central-topicos");
   await expect(lista.locator("li")).toHaveCount(2);
   for(const [i,a] of assuntos.entries()){
-    await expect(lista.locator("a").filter({hasText:a.nome})).toHaveAttribute("href","https://example.invalid/aula-"+i);
+    await expect(lista.locator("li").filter({hasText:a.nome}).locator("a")).toHaveAttribute("href","https://example.invalid/aula-"+i);
   }
   await expect(lista).toHaveCSS("text-align","left");
   expect(await lista.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   await lista.locator("summary").click();
   await expect(lista.locator("li").first()).not.toBeVisible();
+  const iniciar = page.locator(".central-botao-iniciar");
+  await expect(iniciar).toContainText("Escolher aula");
+  await iniciar.click();
+  const radios = lista.getByRole("radio");
+  await expect(radios.first()).toBeVisible();
+  await expect(page.locator(".central-botao-aula")).toHaveCount(0);
+  await radios.first().check();
+  await expect(page.locator(".central-botao-aula")).toContainText(assuntos[0].nome);
+  await page.locator(".central-revisao-opcoes button").filter({hasText:"Questões"}).click();
+  await radios.last().check();
+  await expect(radios.first()).not.toBeChecked();
+  const titulo = "Aula 02 · Política de senhas";
+  await expect(page.locator(".central-aula-atual")).toHaveText(titulo);
+  for (const tipo of ["Questões","Aula"]) {
+    await page.locator(".central-estudos-tipos button").filter({hasText:tipo}).click();
+    await expect(radios.last()).toBeChecked();
+  }
+  await iniciar.click();
+  await expect(lista).toHaveCount(0);
+  await expect(page.locator(".central-aula-atual")).toHaveText(titulo);
+  await page.locator(".central-botao-finalizar").click();
+  await expect(page.locator(".finalizacao-cabecalho")).toContainText(titulo);
+  await page.locator(".finalizacao-concluir input").check();
+  await page.locator(".finalizacao-confirmar").click();
+  await expect.poll(()=>nuvem.ler()?.sessoes).toContainEqual(expect.objectContaining({
+    tipo:"aula", aulaId:"aula-1", aulaNome:titulo,
+  }));
+  expect(nuvem.ler()?.revisoes).toHaveLength(0);
 });
