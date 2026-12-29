@@ -27,6 +27,7 @@ test.beforeAll(async () => {
     mock(/\/context\/AuthContext\.tsx$/, `export const useAuth=()=>({usuario:{id:'teste',email:'teste@example.com'}});`);
     mock(/\/lib\/supabase\.ts$/, `export const supabase={auth:{signInWithPassword:async()=>({data:{user:{id:'teste'}},error:null}),resetPasswordForEmail:async()=>({error:null}),verifyOtp:async()=>({data:{user:{id:'teste'}},error:null}),updateUser:async()=>({error:null})}};`);
     mock(/\/context\/ToastContext\.tsx$/, `export const useToast=()=>({showToast:()=>{}});`);
+    mock(/\/services\/materiaisService\.ts$/, "export const listarMateriais = async () => [];");
     mock(/\/services\/armazenamentoConta\.ts$/, `export const armazenamentoLocalDaConta=window.localStorage;`);
     mock(/\/MateriaisDoAssunto\/MateriaisDoAssunto\.tsx$/, `export default function Materiais(){return null}`);
     mock(/\/SimuladoPdf\/PdfAnotavel\.tsx$/, `import React from 'react'; export default function Pdf({anotacoesIniciais,onAnotacoesChange}){return <div className="pdf-anotavel"><div className="pdf-toolbar"><button onClick={()=>onAnotacoesChange({1:[{id:'marca'}]})}>Anotar</button><span data-testid="marcas">{Object.keys(anotacoesIniciais).length}</span></div><div className="pdf-area"><div style={{height:3000}}>Página do PDF</div></div></div>}`);
@@ -43,7 +44,9 @@ for (const viewport of [{width:1440,height:900},{width:390,height:844}]) {
     });
     await page.goto('http://fixture.test/');
     await page.addStyleTag({content:css}); await page.addScriptTag({content:bundle});
-    // A nova central abre no Perfil. O leitor de PDFs fica em Preferências.
+    await page.getByRole('button', {name:/^Organização/}).click();
+    await expect(page.getByText("Cadastre um assunto em Conteúdos", {exact:false})).toBeVisible();
+    await expect(page.getByRole('button', {name:"Salvar configurações"})).toHaveCount(0);
     await page.getByRole('button', {name:/^Preferências/}).click();
     const checkbox=page.getByRole('checkbox',{name:'Salvar minhas marcações nos PDFs dos materiais'});
     await checkbox.check();
