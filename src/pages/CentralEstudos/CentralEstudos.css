@@ -641,7 +641,7 @@ border-color:var(--spn-gold,#2563eb);
   color:#ffcf50;background:#ffc94c10;font-weight:700;cursor:pointer;margin-bottom:1rem
 }
 body:has(.central-estudos-container[data-foco=true]) :is(.layout>:not(.content),.layout>.content>:not(.page),.beta-feedback-gatilho),
-.central-estudos-container[data-foco=true] :is(.central-estudos-cabecalho,.central-estudos-configuracao,.associacoes-conteudo,.central-botao-cancelar){
+.central-estudos-container[data-foco=true] :is(.central-estudos-cabecalho,.central-estudos-configuracao,.central-botao-cancelar){
   display:none!important
 }
 body:has(.central-estudos-container[data-foco=true]) .layout>.content {
@@ -713,7 +713,45 @@ body:has(.central-estudos-container[data-foco=true]) .layout{display:block!impor
 .central-topicos li span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .central-topicos li small { display: block; }
 .central-topicos li svg { flex: none; color: var(--study-accent); }
-.central-topicos li svg.central-topico-feito { color: #22c55e; }
+.central-topicos summary > span { flex-wrap:wrap; gap:6px 10px; }
+.central-topicos summary b { white-space:nowrap; }
+.central-topico-feito {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  margin-top:4px;
+  width:fit-content;
+  border-radius:10px;
+  padding:2px 8px;
+  color:#46dd97;
+  background:#22c55e19;
+  font-size:13px;
+  font-weight:700;
+}
+html[data-study-base-theme="claro"] .central-topico-feito { color:#116338; }
+.central-topicos li .central-topico-feito svg { color:currentColor; }
+.central-assunto-escolhido {
+  display:grid;
+  gap:6px;
+  margin-top:8px;
+  overflow-wrap:anywhere;
+  padding:12px;
+  border-radius:10px;
+  background:var(--study-accent-soft);
+  font-size:15px;
+  font-weight:600;
+  line-height:1.45;
+}
+.central-assunto-escolhido button {
+  justify-self:start;
+  border:0;
+  padding:5px 0;
+  background:transparent;
+  color:var(--study-accent);
+  font-size:14px;
+  text-decoration:underline;
+  cursor:pointer;
+}
 .central-topicos li a:is(:hover,:focus-visible) { background: var(--study-accent-soft); }
 .central-topicos :is(summary,a):focus-visible { outline: 2px solid var(--study-accent); outline-offset: -3px; }
 .central-estudos-cronometro .materiais-assunto-box { text-align: left; overflow-wrap: anywhere; }

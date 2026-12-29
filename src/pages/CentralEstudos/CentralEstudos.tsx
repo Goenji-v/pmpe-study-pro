@@ -24,7 +24,6 @@ import "./CentralEstudos.css";
 import "./CentralEstudosModal.css";
 
 import MateriaisDoAssunto from "../../components/MateriaisDoAssunto/MateriaisDoAssunto";
-import AssociacoesConteudo from "../../components/AssociacoesConteudo/AssociacoesConteudo";
 import { formatarDataRevisao } from "../../utils/revisoes";
 import { resumoRevisoesDaCentral } from "../../utils/revisoesCentral";
 import { localizarReferenciaCanonica } from "../../services/conteudos/sincronizacaoCanonica";
@@ -50,7 +49,7 @@ import {
   listarAssuntosUnificadosComModulo,
   listarModulosDaMateria,
 } from "../../services/conteudos/navegarConteudos";
-import { resolverAulaDaSessao, tituloDaAula } from "../../utils/aulaDaSessao";
+import { aulaVista, resolverAulaDaSessao, tituloDaAula } from "../../utils/aulaDaSessao";
 import { resolverLinksAtividade } from "../../utils/linksAtividade";
 import { criarDadosSessaoDaMissao } from "../../services/conteudos/sincronizacaoCanonica";
 import { salvarArquivoMaterial } from "../../services/materiaisService";
@@ -127,6 +126,7 @@ export default function CentralEstudos() {
 
   const [mensagem, setMensagem] =
     useState("");
+  const assuntoLivreRef = useRef<HTMLInputElement>(null);
   const escolhaRef = useRef<HTMLDetailsElement>(null);
   const [mostrarRevisoes, setMostrarRevisoes] = useState(false);
 
@@ -459,6 +459,9 @@ const [
   const nomeAula = estado.ativo && estado.aulaNome ? estado.aulaNome : aulaSelecionada
     ? tituloDaAula(aulaSelecionada, aulasDisponiveis.indexOf(aulaSelecionada)) : undefined;
 
+  const vistas = aulasDisponiveis.filter(aulaVista).length;
+  const assuntoComAula = nomeAula && [assuntoSelecionado?.nome ?? estado.assunto, nomeAula].join(" — ");
+
   const assuntoRdc = Boolean(
     materiaSelecionada && assuntoSelecionado && ehGradeSoldadoPMPE(configuracoes) &&
       assuntoDaTrilhaRdc(materiaSelecionada, assuntoSelecionado)
@@ -591,6 +594,11 @@ const [
     if (tipo !== "simulado") {
       atualizarDados({
         tipo,
+        // Uma revisão começa com a escolha em branco, mesmo após estudar uma aula.
+        ...(tipo === "revisao" && estado.tipo !== "revisao" && aulasDisponiveis.length > 1
+          ? {aulaId: undefined, urlAula: undefined,
+              ...(estado.objetivo === "Estudar " + estado.assunto + " · " + aulaSelecionada?.nome ? {objetivo:""} : {})}
+          : {}),
         formatoRevisao:
           tipo === "revisao"
             ? estado.formatoRevisao ?? "teoria"
@@ -1103,7 +1111,6 @@ const [
 
   return (
     <section className="central-estudos-container" data-foco={emFoco}>
-      <AssociacoesConteudo materiaId={materiaSelecionada?.id} />
       <div className="central-estudos-cabecalho">
         <div>
           <h1>
@@ -1276,24 +1283,25 @@ const [
                     )}
                   </select>
 
-                  <input
-                    value={
-                      estado.assunto
-                    }
-                    onChange={(
-                      evento
-                    ) =>
-                      alterarCampo(
-                        "assunto",
-                        evento.target
-                          .value
-                      )
-                    }
-                    disabled={
-                      estado.ativo
-                    }
-                    placeholder="Ou digite um assunto personalizado"
-                  />
+                  {assuntoComAula ? (
+                    <div className="central-assunto-escolhido">
+                      <output aria-label="Assunto e aula">{assuntoComAula}</output>
+                      {aulaSelecionada && !variasAulas && aulaVista(aulaSelecionada) &&
+                        <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
+                      {!estado.ativo && <button type="button" onClick={() => {
+                        alterarCampo("assunto", "");
+                        requestAnimationFrame(() => assuntoLivreRef.current?.focus());
+                      }}>Digitar outro assunto</button>}
+                    </div>
+                  ) : (
+                    <input
+                      ref={assuntoLivreRef}
+                      value={estado.assunto}
+                      onChange={evento => alterarCampo("assunto", evento.target.value)}
+                      disabled={estado.ativo}
+                      placeholder="Ou digite um assunto personalizado"
+                    />
+                  )}
                 </>
               )}
             </div>
@@ -1301,7 +1309,9 @@ const [
             {variasAulas && !estado.ativo && (
               <details className="central-topicos" key={assuntoSelecionado?.id} ref={escolhaRef} open>
                 <summary>
-                  <span>{nomeAula ?? "Escolha uma aula"} <b>{aulasDisponiveis.length}</b></span>
+                  <span>{estado.tipo === "revisao" ? "Aula para revisar" : "Aulas do assunto"}
+                    <b>{vistas} de {aulasDisponiveis.length} vistas</b>
+                  </span>
                   <ChevronDown size={19} aria-hidden="true" />
                 </summary>
                 <p>{estado.tipo === "revisao" ? "Selecione uma aula para esta sessão. A revisão continua vinculada ao assunto."
@@ -1311,13 +1321,17 @@ const [
                   {aulasDisponiveis.map((aula, indice) => {
                     const url = aula.url && /^https?:\/\//i.test(aula.url) ? aula.url : undefined;
                     const titulo = tituloDaAula(aula, indice);
+                    const vista = aulaVista(aula);
                     return <li key={aula.id}>
                       <label>
                         <input type="radio" name="aula-da-sessao" value={aula.id}
                           checked={aulaSelecionada?.id === aula.id}
                           onChange={() => selecionarAula(aula.id)}/>
-                        <span>{titulo}{!url && <small>Sem link de aula</small>}</span>
-                        {aula.concluida && <Check className="central-topico-feito" size={18} aria-label="Aula concluída" />}
+                        <span>{titulo}
+                          {vista && <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
+                          {!vista && aula.progresso?.status === "em_andamento" && <small>Em andamento</small>}
+                          {!url && <small>Sem link de aula</small>}
+                        </span>
                       </label>
                       {url && <a href={url} target="_blank" rel="noopener noreferrer"
                         aria-label={"Selecionar e abrir " + titulo} onClick={() => selecionarAula(aula.id)}>

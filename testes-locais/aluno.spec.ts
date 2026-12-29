@@ -546,7 +546,12 @@ test("dividir assuntos, desfazer vínculos e recuperar matéria depois de recarr
   await editor.getByRole("button",{name:"Adicionar link"}).click();
   await editor.getByRole("button",{name:"Salvar alterações"}).click();
   const painel=page.locator(".associacoes-conteudo");
-  await painel.locator("summary").first().click();
+  await expect(painel).toHaveCount(0);
+  await expect.poll(()=>JSON.stringify(nuvem.ler()?.materias)).toContain("APOSTILA COMUM");
+  await page.goto("/configuracoes");
+  await page.locator(".configuracoes-nav-item").filter({hasText:"Organização"}).click();
+  await expect(painel.getByText("Organizar assuntos e vincular materiais")).toBeVisible();
+  await expect(page.locator(".configuracoes-salvar")).toHaveCount(0);
   await painel.locator("select").first().selectOption({index:1});
   await painel.getByLabel("Como organizar?").selectOption("dividir");
   for (const nome of ["Analogias","Equivalências"]) {
@@ -560,15 +565,19 @@ test("dividir assuntos, desfazer vínculos e recuperar matéria depois de recarr
   await opcoes.nth(1).check();
   await painel.getByRole("button",{name:"Salvar associação"}).click();
   await expect.poll(()=>JSON.stringify(nuvem.ler()?.configuracoes.associacoesConteudo??{})).toContain("distribuicao");
-  await page.reload();
+  await page.goto("/estudos");
   await page.getByRole("button",{name:"Expandir Assuntos",exact:true}).click();
   for(const nome of ["ANALOGIAS","EQUIVALÊNCIAS"]){
     await page.getByRole("button",{name:nome,exact:true}).click();
     await expect(page.locator("dialog .materiais-assunto-curso")).toContainText("APOSTILA COMUM");
     await page.getByRole("button",{name:"Fechar perfil do assunto"}).click();
   }
+  await page.goto("/configuracoes#config-organizacao");
   await painel.getByText(/Associações salvas/).click();
   await painel.getByRole("button",{name:"Desfazer associação"}).click();
+  await expect.poll(()=>Object.keys(nuvem.ler()?.configuracoes.associacoesConteudo??{})).toHaveLength(0);
+  await page.goto("/estudos");
+  await page.getByRole("button",{name:"Expandir Assuntos",exact:true}).click();
   await expect(page.getByRole("button",{name:"Notas",exact:true})).toHaveCount(3);
   page.once("dialog",dialog=>dialog.accept());
   await page.getByRole("button",{name:"Excluir matéria",exact:true}).click();
@@ -594,6 +603,7 @@ test("modo foco mantém o cronômetro, esconde o menu e leva as notas para a fin
   await nuvem.conectar(context,origemLocal);
   await entrar(page);
   await page.goto("/estudos");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
   await page.locator("#nova-materia").fill("Foco de teste");
   await page.getByLabel("Primeiro assunto (opcional)").fill("Aula de teste");
   await page.getByRole("button",{name:"Adicionar",exact:true}).click();
@@ -1088,7 +1098,9 @@ test("Central reúne as aulas de Segurança da Informação em uma revisão com 
   await expect(opcao).toHaveCount(1);
   await seletores.nth(1).selectOption(await opcao.getAttribute("value") as string);
   await page.locator(".central-revisao-opcoes button").filter({hasText:"Teoria"}).click();
+  await expect(page.locator(".associacoes-conteudo")).toHaveCount(0);
   const lista = page.locator(".central-topicos");
+  await expect(lista.locator("summary")).toContainText("0 de 2 vistas");
   await expect(lista.locator("li")).toHaveCount(2);
   for(const [i,a] of assuntos.entries()){
     await expect(lista.locator("li").filter({hasText:a.nome}).locator("a")).toHaveAttribute("href","https://example.invalid/aula-"+i);
@@ -1109,6 +1121,7 @@ test("Central reúne as aulas de Segurança da Informação em uma revisão com 
   await radios.last().check();
   await expect(radios.first()).not.toBeChecked();
   const titulo = "Aula 02 · Política de senhas";
+  await expect(page.locator(".central-assunto-escolhido output")).toHaveText(/Segurança da informação — Aula 02 · Política de senhas/i);
   await expect(page.locator(".central-aula-atual")).toHaveText(titulo);
   for (const tipo of ["Questões","Aula"]) {
     await page.locator(".central-estudos-tipos button").filter({hasText:tipo}).click();
@@ -1125,4 +1138,19 @@ test("Central reúne as aulas de Segurança da Informação em uma revisão com 
     tipo:"aula", aulaId:"aula-1", aulaNome:titulo,
   }));
   expect(nuvem.ler()?.revisoes).toHaveLength(0);
+
+  await page.reload();
+  await seletores.first().selectOption({label:"Informática"});
+  await seletores.nth(1).selectOption(await opcao.getAttribute("value") as string);
+  await expect(lista.locator("summary")).toContainText("1 de 2 vistas");
+  await expect(lista.locator("li").last().getByText("Vista",{exact:true})).toBeVisible();
+  await expect(lista.locator("li").first().locator(".central-topico-feito")).toHaveCount(0);
+  await radios.last().check();
+  await page.locator(".central-estudos-tipos button").filter({hasText:"Revisão"}).click();
+  await expect(lista.locator("input:checked")).toHaveCount(0);
+  await expect(lista.locator("summary")).toContainText("1 de 2 vistas");
+  await radios.last().check();
+  await expect(page.locator(".central-aula-atual")).toHaveText(titulo);
+  await page.getByRole("button",{name:"Digitar outro assunto"}).click();
+  await expect(page.getByPlaceholder("Ou digite um assunto personalizado")).toHaveValue("");
 });

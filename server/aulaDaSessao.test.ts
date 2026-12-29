@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolverAulaDaSessao, tituloDaAula } from "../src/utils/aulaDaSessao";
+import { aulaVista, resolverAulaDaSessao, tituloDaAula } from "../src/utils/aulaDaSessao";
 import { aplicarAlteracoesComVinculoSeguro } from "../src/utils/vinculoPlano";
 import { idBlocoRdc } from "../src/utils/blocosConteudo";
 
@@ -30,4 +30,12 @@ test("escolher uma aula conserva a revisão do bloco e não conclui a missão da
   assert.equal(sessao.revisaoId,inicial.revisaoId);
   assert.equal(aplicarAlteracoesComVinculoSeguro(sessao,{formatoRevisao:"questoes"}).revisaoId,inicial.revisaoId);
   assert.equal(aplicarAlteracoesComVinculoSeguro(sessao,{assuntoId:"backup",aulaId:"outra"}).revisaoId,undefined);
+});
+
+test("aula vista usa a conclusão real ou o progresso salvo, sem depender da escolha para revisão",()=>{
+  assert.equal(aulaVista(conceitos),true);
+  assert.equal(aulaVista(exercicios),false);
+  const atualizadoEm = "2026-12-29T02:00:00Z";
+  assert.equal(aulaVista({...exercicios,progresso:{status:"em_andamento",atualizadoEm}}),false);
+  assert.equal(aulaVista({...exercicios,progresso:{status:"concluida",atualizadoEm}}),true);
 });

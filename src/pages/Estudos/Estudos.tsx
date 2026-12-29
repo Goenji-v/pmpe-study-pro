@@ -39,7 +39,6 @@ import type { ConfiguracoesComCursos } from "../../types/cursos";
 import type { ConfiguracoesComEdital } from "../../types/editalInteligente";
 import { aplicarCursosAtivosNasMaterias } from "../../utils/importacaoCurso";
 import FonteEstudoSelector from "../../components/FonteEstudo/FonteEstudoSelector";
-import AssociacoesConteudo from "../../components/AssociacoesConteudo/AssociacoesConteudo";
 import { listarAssuntosUnificadosComModulo } from "../../services/conteudos/navegarConteudos";
 import { fonteEstudoAtiva } from "../../utils/fonteEstudo";
 
@@ -624,7 +623,6 @@ export default function Estudos() {
           setUltima(undefined);
         }}>Desfazer</button>
       </div>}
-      <AssociacoesConteudo />
       <div className="conteudos-cadastros conteudos-cadastros-3">
         <article className="conteudos-painel-form">
           <h2>Nova matéria</h2>
@@ -772,7 +770,6 @@ export default function Estudos() {
                                 const urlAula = assunto.aulas?.find(a => !a.concluida)?.url ?? assunto.aulas?.[0]?.url ?? assunto.aula;
                                 return (
                         <div key={assunto.id} id={"conteudo-missao-" + assunto.id} className="sp-assunto" tabIndex={-1}>
-                          {assunto.identidadeConteudo?.status === "revisar" && <small>Assunto separado · vínculo opcional</small>}
                           <CartaoAssunto
                             assunto={assunto}
                             dados={metricasAssunto(materia, modulo, assunto)}

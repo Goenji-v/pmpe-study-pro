@@ -3,7 +3,8 @@ import { dataLocalIso } from "../../utils/dataLocalIso";
 import AlterarSenha from "./AlterarSenha";
 import { gerarPlanoEdital, preservarIdsPlanoAnterior } from "../../utils/planoEdital";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ShieldCheck, SlidersHorizontal, Target, UserRound } from "lucide-react";
+import AssociacoesConteudo from "../../components/AssociacoesConteudo/AssociacoesConteudo";
+import { CalendarDays, FolderTree, ShieldCheck, SlidersHorizontal, Target, UserRound } from "lucide-react";
 import { mesclarConfiguracoesEditadas } from "../../utils/mesclarConfiguracoesEditadas";
 import { Link } from "react-router-dom";
 
@@ -24,11 +25,12 @@ type ConfiguracoesFormulario = ConfiguracoesComEdital & {
   temaBasico?: TemaBasico;
 };
 
-type SecaoConfiguracoes = "perfil" | "planejamento" | "metas" | "preferencias" | "seguranca";
+type SecaoConfiguracoes = "perfil" | "planejamento" | "organizacao" | "metas" | "preferencias" | "seguranca";
 
 const SECOES_CONFIGURACOES = [
   { id: "perfil", titulo: "Meu perfil", resumo: "Dados do estudante", descricao: "Atualize seus dados e confira as informações da conta.", icone: UserRound },
   { id: "planejamento", titulo: "Planejamento", resumo: "Rotina e cronograma", descricao: "Organize dias de estudo, matérias, redação e simulado.", icone: CalendarDays },
+  { id: "organizacao", titulo: "Organização", resumo: "Assuntos e materiais", descricao: "Reúna ou separe assuntos e escolha em quais deles os materiais aparecem.", icone: FolderTree },
   { id: "metas", titulo: "Metas e revisões", resumo: "Objetivos diários", descricao: "Ajuste suas metas de questões, tempo e revisões.", icone: Target },
   { id: "preferencias", titulo: "Preferências", resumo: "Aparência e PDFs", descricao: "Personalize o tema e o modo de leitura dos materiais.", icone: SlidersHorizontal },
   { id: "seguranca", titulo: "Segurança e dados", resumo: "Senha, backup e privacidade", descricao: "Proteja sua conta, seus estudos e seus arquivos.", icone: ShieldCheck },
@@ -37,6 +39,7 @@ const SECOES_CONFIGURACOES = [
 function secaoConfiguracoesDaHash(hash: string): SecaoConfiguracoes {
   const identificador = hash.replace(/^#config-/, "");
   if (identificador === "planejamento" || identificador === "rotina" || identificador === "atividades") return "planejamento";
+  if (identificador === "organizacao") return "organizacao";
   if (identificador === "metas") return "metas";
   if (identificador === "preferencias" || identificador === "aparencia" || identificador === "leitura") return "preferencias";
   if (identificador === "seguranca" || identificador === "senha" || identificador === "backup") return "seguranca";
@@ -358,6 +361,7 @@ export default function Configuracoes() {
           </header>
 
           <div className={`configuracoes-grid configuracoes-grid-${secaoAtiva}`}>
+            {secaoAtiva === "organizacao" && <AssociacoesConteudo />}
             {secaoAtiva === "perfil" && (
               <>
         <div className="configuracoes-card">
@@ -731,6 +735,7 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
             )}
           </div>
 
+          {secaoAtiva !== "organizacao" && (<>
           <p className="configuracoes-salvamento-aviso">
             As alterações de perfil, planejamento, metas e tema são aplicadas ao salvar.
             As preferências de leitura de PDF são salvas automaticamente.
@@ -744,6 +749,7 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
           Restaurar padrão
         </button>
       </div>
+          </>)}
         </div>
       </div>
     </section>

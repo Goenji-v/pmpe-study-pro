@@ -19,3 +19,9 @@ export function tituloDaAula(aula: AulaAssunto, indice: number) {
   const nome = aula.nome.trim().replace(/^aula\s*\d+\s*[-–—:.]\s*/i, "");
   return /^aula\s*\d*$/i.test(nome) || !nome ? "Aula " + numero : "Aula " + numero + " · " + nome;
 }
+
+// O aluno pode ter terminado a sessão de teoria sem encerrar o assunto.
+// A seleção para revisar e o desempenho em questões não alteram este indicador.
+export function aulaVista(aula: AulaAssunto) {
+  return aula.concluida || aula.progresso?.status === "concluida";
+}

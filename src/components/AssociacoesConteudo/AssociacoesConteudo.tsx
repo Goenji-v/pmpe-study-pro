@@ -16,22 +16,26 @@ const alternar=(lista:string[],id:string)=>lista.includes(id)?lista.filter(i=>i!
 const modos={unir:"Associar a um assunto existente",separar:"Manter como assunto separado",
   dividir:"Dividir em vários assuntos",vincular:"Vincular material a vários assuntos"};
 
-export default function AssociacoesConteudo({materiaId}:{materiaId?:string}) {
+export default function AssociacoesConteudo() {
   const {materias,configuracoes,setConfiguracoes} = useApp();
   const [chave,setChave]=useState("");
-  const entradas = useMemo(() => materias.filter(m => !materiaId || m.id === materiaId)
-    .flatMap(materia => listarAssuntosUnificadosComModulo(materia).map(e => ({materia,...e}))),[materias,materiaId]);
+  const entradas = useMemo(() => materias
+    .flatMap(materia => listarAssuntosUnificadosComModulo(materia).map(e => ({materia,...e}))),[materias]);
   const salvas = Object.entries(configuracoes.associacoesConteudo ?? {}).filter(([chave,valor]) =>
     entradas.some(({materia,assunto}) => valor.materiaId===materia.id || [assunto.nome,...(assunto.nomesAlternativos ?? [])]
       .some(nome => chaveAssociacaoConteudo(materia.nome,nome) === chave)));
   const livres=entradas.filter(e=>!salvas.some(([k])=>k===chaveDe(e)));
   const pendentes = livres.filter(({assunto}) => assunto.identidadeConteudo?.status === "revisar");
   const selecionada=livres.find(e=>chaveDe(e)===chave);
-  if(!entradas.length) return null;
+  if(!entradas.length) return <p className="configuracoes-card">
+    Cadastre um assunto em Conteúdos para organizar seus vínculos aqui.
+  </p>;
   return <aside className="associacoes-conteudo" aria-label="Associações de assuntos">
-    <details>
-      <summary>{pendentes.length ? pendentes.length + (pendentes.length === 1 ? " assunto separado" : " assuntos separados") + " · conferir vínculos" : "Organizar assuntos e vincular materiais"}</summary>
-      <p>O Study Pro reúne nomes equivalentes na mesma matéria. Você pode estudar os demais assuntos separadamente ou ajustar os vínculos aqui.</p>
+    <details open>
+      <summary>Organizar assuntos e vincular materiais</summary>
+      {pendentes.length > 0 && <p>{pendentes.length === 1
+        ? "Um assunto foi mantido separado."
+        : pendentes.length + " assuntos foram mantidos separados."} Você pode conferir os vínculos abaixo.</p>}
       <div className="associacao-conteudo-item"><label>Qual conteúdo você quer organizar?
         <select value={selecionada?chave:""} onChange={e=>setChave(e.target.value)}>
           <option value="">Escolha a origem</option>

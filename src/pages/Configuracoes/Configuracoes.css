@@ -529,6 +529,7 @@
   align-items: start;
   gap: 17px;
 }
+.configuracoes-area .configuracoes-grid-organizacao,
 .configuracoes-area .configuracoes-grid-planejamento,
 .configuracoes-area .configuracoes-grid-metas {
   grid-template-columns: minmax(0, 1fr);
