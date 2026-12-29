@@ -1,3 +1,4 @@
+import { useTutorialAtivo } from "../../components/Tutorial/useAbrirTutorial";
 import { Maximize2, Minimize2, ChevronDown, ExternalLink, Check } from "lucide-react";
 import { assuntoDaTrilhaRdc, ehGradeSoldadoPMPE } from "../../utils/completarConteudosSoldadoPMPE";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
@@ -70,6 +71,7 @@ const TIPOS_ATIVIDADE_CENTRAL = [
 
 export default function CentralEstudos() {
   const location = useLocation();
+  const emTutorial = useTutorialAtivo();
   const navigate = useNavigate();
 
   const {
@@ -249,7 +251,7 @@ const [
   const prefillAplicadoRef = useRef(false);
 
   useEffect(() => {
-    if (prefillAplicadoRef.current || materias.length === 0) {
+    if (emTutorial || prefillAplicadoRef.current || materias.length === 0) {
       return;
     }
 
@@ -390,6 +392,7 @@ const [
       });
     }
   }, [
+    emTutorial,
     location.pathname,
     location.state,
     materias,

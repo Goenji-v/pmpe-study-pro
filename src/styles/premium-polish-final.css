@@ -85,9 +85,13 @@ html:not([data-study-base-theme="claro"]) .page {
   transform: translateY(-1px);
 }
 
-.header-notification-button svg {
-  width: 18px;
-  height: 18px;
+.header .header-notification-button svg {
+  width: 28px;
+  height: 28px;
+}
+@media (max-width: 430px) {
+  .header .header-notification-button svg { width: 26px; height: 26px; }
+  .header .header-search svg { width: 25px; height: 25px; flex-shrink: 0; }
 }
 
 /* Sidebar */

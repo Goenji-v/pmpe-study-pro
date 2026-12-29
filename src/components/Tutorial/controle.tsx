@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useApp } from "../../context/AppContext";
-import { AbrirTutorial, type Modo } from "./useAbrirTutorial";
+import { AbrirTutorial, TutorialAtivo, type Modo } from "./useAbrirTutorial";
 
 const Tutorial = lazy(() => import("./Tutorial"));
 
@@ -14,7 +14,9 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
   }
 
   return <AbrirTutorial.Provider value={abrir}>
-    {children}
+    <TutorialAtivo.Provider value={modo === "geral" || modo === "completo"}>
+      {children}
+    </TutorialAtivo.Provider>
     {(boasVindas || modo) && <Suspense fallback={null}>
       <Tutorial modo={modo} escolher={escolher} />
     </Suspense>}

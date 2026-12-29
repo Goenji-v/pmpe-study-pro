@@ -56,24 +56,24 @@ export default function Header() {
         onClick={() => navigate("/buscar", { state: { focoBusca: true } })}
         aria-label="Buscar conteúdos e questões"
       >
-        <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+        <Search size={22} strokeWidth={1.9} aria-hidden="true" />
         <span>Buscar conteúdos, questões...</span>
       </button>
 
       <div className="header-acoes">
         <CloudStatus />
         <button type="button" className="header-notification-button ajuda-pagina"
-          aria-label="Tutorial desta página" title="Tutorial desta página" onClick={() => abrirTutorial("pagina")}>
-          <CircleHelp size={19} aria-hidden="true" />
+          aria-label="Tutorial do Study Pro" title="Iniciar tutorial do Study Pro" onClick={() => abrirTutorial("geral")}>
+          <CircleHelp size={28} aria-hidden="true" />
         </button>
-        <button type="button" className="header-notification-button" aria-label={claro?'Ativar tema escuro':'Ativar tema claro'} title={claro?'Tema escuro':'Tema claro'} onClick={()=>{try{salvar({tema:claro?'escuro':'claro'});}catch{window.alert('Não foi possível guardar o tema neste navegador.');}}}>{claro?<Moon size={19}/>:<Sun size={19}/>}</button>
+        <button type="button" className="header-notification-button" aria-label={claro?'Ativar tema escuro':'Ativar tema claro'} title={claro?'Tema escuro':'Tema claro'} onClick={()=>{try{salvar({tema:claro?'escuro':'claro'});}catch{window.alert('Não foi possível guardar o tema neste navegador.');}}}>{claro?<Moon size={28}/>:<Sun size={28}/>}</button>
         <button
           type="button"
           className="header-notification-button"
           aria-label="Notificações"
           onClick={abrirNotificacoes}
         >
-          <Bell size={18} strokeWidth={1.9} aria-hidden="true" />
+          <Bell size={28} strokeWidth={1.9} aria-hidden="true" />
         </button>
         <UserProfileMenu />
       </div>

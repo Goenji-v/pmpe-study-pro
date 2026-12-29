@@ -10,7 +10,8 @@ const sessao = passo(".central-estudos-acoes", "Registre a sessão", "Inicie o c
 const revisoes = passo(".revisoes-resumo", "Fila de revisões", "Comece pelas atrasadas e pelas de hoje. Abra a revisão correspondente para que o resultado conte para o próximo retorno.");
 const questoes = passo(".central-questoes-abas", "Prática de questões", "Use Registrar para anotar um treino avulso. Ele conta no desempenho sem antecipar a revisão. Em Banco, encontre questões para praticar.");
 const rotina = passo('[data-secao="planejamento"]', "Planejamento", "Escolha os dias de estudo, o ritmo e a origem dos módulos. Salve as alterações antes de sair.");
-const ajuda = passo(".ajuda-pagina", "Ajuda em cada página", "Toque nesta interrogação para conhecer a tela que estiver usando. O guia completo fica em Configurações, na aba Tutorial.");
+const ajuda = passo(".ajuda-pagina", "Ajuda em cada página", "A interrogação inicia o guia na tela em que você está. Para começar pelo Dashboard, abra Configurações e escolha Tutorial.");
+const indice = passo(".termometro-titulo", "Termômetro por matéria", "Compare o progresso nas matérias. Use o X para ocultar a explicação do cálculo e o ícone de informação para consultá-la de novo.");
 const conteudos = [
   passo(".conteudos-cabecalho", "Encontre um assunto", "Busque pelo nome. Abra a matéria e o módulo para acessar as aulas, as notas e os materiais de cada assunto."),
   passo(".conteudos-painel-form", "Cadastro manual", "Comece pela matéria. Depois adicione um módulo e os assuntos que fazem parte dele."),
@@ -46,8 +47,9 @@ const paginas: Record<string, Passo[]> = {
   "/calendario": [passo(".calendario-controles", "Navegue pelas datas", "Avance ou volte um mês. Use Hoje para encontrar a data atual."), passo(".calendario-detalhes-topo", "Programação do dia", "Selecione uma data na grade para consultar aqui as atividades previstas.")],
   "/cronograma-ia": [passo(".tatico-botao-estrategia", "Ajustar estratégia", "Defina o período e os minutos disponíveis por dia antes de gerar uma proposta."), passo(".tatico-missao-superior", "Missão atual", "Confira o assunto em foco e o objetivo sugerido para o próximo estudo.")],
   "/materiais": [passo(".materiais-modos", "Adicionar material", "Escolha o formato e indique a matéria e o assunto. Confira o vínculo antes de salvar."), passo(".materiais-filtros", "Sua biblioteca", "Filtre os materiais para encontrar um arquivo ou link já salvo.")],
-  "/lixeira": [passo(".sp-lixeira > p", "Recupere itens", "Confira o prazo de 30 dias e o nome do item antes de restaurar. Se também excluiu a matéria, recupere-a primeiro.")],
+  "/lixeira": [passo(".sp-lixeira > p:first-of-type", "Recupere itens", "Confira o prazo de 30 dias e o nome do item antes de restaurar. Se também excluiu a matéria, recupere-a primeiro.")],
   "/inteligencia": [
+    indice,
     passo(".inteligencia-hub-abas button:first-child", "Visão geral", "Veja sua evolução e os assuntos com mais erros."),
     passo(".inteligencia-hub-abas button:nth-child(2)", "Central Inteligente", "Compare o aproveitamento por matéria e banca."),
     passo(".inteligencia-hub-abas button:nth-child(3)", "Relatórios", "Consulte o desempenho ao longo do tempo."),
@@ -95,10 +97,39 @@ export function guiaDaPagina(rota: string, disponivel: (alvo: string) => boolean
   return [passo("main h1, main h2", "Navegação", "O menu lateral reúne as áreas de estudo. No topo, consulte o salvamento e os avisos da conta."), ajuda];
 }
 
-export const guiaCompleto = [
-  { rota: "/", passos: [missao, cronometro, tempo, meta] },
-  { rota: "/central-estudos", passos: [atividade, sessao] },
-  { rota: "/revisoes", passos: [revisoes] },
-  { rota: "/questoes", passos: [questoes] },
-  { rota: "/configuracoes", passos: [rotina, ajuda] },
-].flatMap(({rota, passos}) => passos.map(item => ({ ...item, rota })));
+type Secao = { area: string; rota: string; passos: Passo[] };
+const secoes: Secao[] = [
+  { area: "Dashboard", rota: "/", passos: paginas["/"] },
+  { area: "Planejamento", rota: "/meu-edital", passos: [paginas["/meu-edital"][0]] },
+  { area: "Planejamento", rota: "/plano", passos: [plano[0]] },
+  { area: "Planejamento", rota: "/calendario", passos: [paginas["/calendario"][0]] },
+  { area: "Planejamento", rota: "/cronograma-ia", passos: [paginas["/cronograma-ia"][0]] },
+  { area: "Estudo de foco", rota: "/central-estudos", passos: [atividade, sessao] },
+  { area: "Estudo de foco", rota: "/cursos", passos: [paginas["/cursos"][0]] },
+  { area: "Estudo de foco", rota: "/estudos", passos: [conteudos[0]] },
+  { area: "Estudo de foco", rota: "/materiais", passos: [paginas["/materiais"][0]] },
+  { area: "Estudo de foco", rota: "/revisoes", passos: [revisoes] },
+  { area: "Prática", rota: "/questoes", passos: [questoes] },
+  { area: "Prática", rota: "/simulados", passos: [paginas["/simulados"][0]] },
+  { area: "Prática", rota: "/desempenho", passos: [paginas["/desempenho"][0]] },
+  { area: "Lixeira", rota: "/lixeira", passos: paginas["/lixeira"] },
+  { area: "Inteligência", rota: "/inteligencia", passos: [
+    indice, passo(".inteligencia-hub-abas", "Análises e relatórios", "Explore as bancas na Central Inteligente ou acompanhe a evolução em Relatórios. A consulta ao IA Coach é opcional."),
+  ] },
+  { area: "Configurações", rota: "/configuracoes", passos: [rotina, ajuda] },
+];
+
+function numerar(grupos: Secao[]) {
+  return grupos.flatMap(({ area, rota, passos }) => passos.map(item => ({ ...item, area, rota })));
+}
+
+export const guiaCompleto = numerar(secoes);
+
+// O botão do topo explica primeiro a tela aberta e continua sem repetir a mesma aba.
+export function guiaDesde(rota: string, locais: Passo[], somentePagina: boolean) {
+  const canonica = paginas[rota] ? secoes.find(s => paginas[s.rota] === paginas[rota]) : undefined;
+  const inicio = { area: canonica?.area ?? "Tela atual", rota, passos: locais };
+  if (somentePagina) return numerar([inicio]);
+  const i = canonica ? secoes.indexOf(canonica) : -1;
+  return numerar([inicio, ...secoes.slice(i + 1), ...secoes.slice(0, Math.max(i, 0))]);
+}

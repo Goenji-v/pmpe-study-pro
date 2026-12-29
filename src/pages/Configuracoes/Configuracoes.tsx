@@ -373,7 +373,7 @@ export default function Configuracoes() {
             {secaoAtiva === "tutorial" && (
               <div className="configuracoes-card">
                 <h2>Guia do Study Pro</h2>
-                <p>Comece pelo Dashboard e conheça as áreas principais. Para explorar apenas a tela atual, toque no ponto de interrogação no topo.</p>
+                <p>Aqui o guia começa pelo Dashboard. Pelo ponto de interrogação no topo, ele começa na tela atual e continua pelas outras áreas.</p>
                 <div className="configuracoes-acoes">
                   <button type="button" className="configuracoes-salvar" onClick={iniciarGuiaCompleto}>Iniciar tutorial completo</button>
                   <button type="button" className="configuracoes-restaurar" onClick={() => abrirTutorial("pagina")}>Conhecer as configurações</button>

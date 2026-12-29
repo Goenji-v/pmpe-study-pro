@@ -394,6 +394,7 @@ export type ItemLixeira = ConteudoExcluido & { chave:string; nome:string; exclui
 
 export type ConfiguracoesApp = {
   tutorialPendente?: boolean;
+  ocultarExplicacaoTermometro?: boolean;
   lixeira?: ItemLixeira[];
   ocultarAvisoRetornosNoPainel?: boolean;
   /** Escolhas do aluno para nomes ambíguos; a chave independe do curso/concurso. */

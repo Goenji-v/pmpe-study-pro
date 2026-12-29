@@ -45,6 +45,7 @@ dialog.guia-study {
 .guia-cartao small { color: #ffc20e; letter-spacing: .12em; font-size: 12px; font-weight: 750; text-transform: uppercase; }
 .guia-cartao h2 { margin: 5px 0 8px; font-size: 23px; line-height: 1.15; }
 .guia-cartao p { font-size: 15px; line-height: 1.45; margin: 0 0 16px; color: #dedede; }
+.guia-cartao .guia-aviso { font-size: 13px; color: #ffda73; }
 .guia-botoes { display: flex; gap: 10px; }
 .guia-cartao button {
   font: inherit;
@@ -67,3 +68,8 @@ dialog.guia-study {
   .guia-cartao h2 { font-size: 19px; margin-block: 3px; }
   .guia-cartao p { font-size: 14px; margin-bottom: 8px; }
 }
+.guia-cartao .guia-etapa { display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: space-between; letter-spacing: .07em; }
+.guia-etapa span:last-child { color: #ddd; }
+.guia-cartao progress { display: block; width: 100%; height: 4px; border: 0; border-radius: 4px; margin: 9px 0 14px; overflow: hidden; background: #404040; accent-color: #ffc20e; }
+.guia-cartao progress::-webkit-progress-bar { background: #404040; }
+.guia-cartao progress::-webkit-progress-value { background: #ffc20e; }

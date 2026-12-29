@@ -61,3 +61,17 @@
 .termometro-trilho div{background:#ffcd41;height:100%;border-radius:8px}
 .termometro-faixas>div:nth-child(2) .termometro-trilho div{background:#d99967}
 .termometro-faixas>div:nth-child(3) .termometro-trilho div{background:#46ce95}
+.termometro-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.termometro-titulo button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  padding: 0;
+  color: #ddd;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.termometro-titulo button:is(:hover, :focus-visible, [aria-expanded="false"]) { color: #ffcf50; background: #ffc20e12; }

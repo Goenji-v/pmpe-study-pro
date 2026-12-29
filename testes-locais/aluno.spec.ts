@@ -336,12 +336,19 @@ test("conta nova sem aceite só abre a área de estudos depois da leitura e da c
   await expect.poll(() => nuvem.ler()?.configuracoes.tutorialPendente).toBe(false);
   await page.goto("/plano");
   await expect(page.locator(".plano-edital-switch")).toBeVisible();
-  await page.getByRole("button",{name:"Tutorial desta página"}).click();
+  await page.getByRole("button",{name:"Tutorial do Study Pro"}).click();
   for (const titulo of ["Importar edital", "Importar curso", "Cadastrar assuntos"]) {
     await expect(page.locator("#guia-titulo")).toHaveText(titulo);
     await page.locator(".guia-avancar").click();
   }
+  await expect(page.locator("#guia-titulo")).toHaveText("Navegue pelas datas");
+  await page.locator(".guia-study").getByRole("button",{ name: "Voltar" }).click();
+  await expect(page.locator("#guia-titulo")).toHaveText("Cadastrar assuntos");
+  await page.locator(".guia-avancar").click();
+  await expect(page.locator("#guia-titulo")).toHaveText("Navegue pelas datas");
+  await page.locator(".guia-pular").click();
   await expect(page.locator(".guia-study")).toHaveCount(0);
+  await expect(page.locator(".plano-edital-switch")).toBeVisible();
   await page.goto("/configuracoes#config-planejamento");
   await expect(page.locator(".configuracoes-nav")).toBeVisible();
   await expect(page.locator(".guia-study")).toHaveCount(0);
@@ -641,6 +648,19 @@ test("termômetro sem tarefas adicionais, missões e uma única oferta semanal",
   await entrar(page);
   await page.goto("/inteligencia");
   await expect(page.getByRole("heading",{name:"Termômetro por matéria"})).toBeVisible();
+  const explicacao = page.locator("#termometro-explicacao");
+  const ocultar = page.getByRole("button", {name:"Ocultar explicação do índice"});
+  await expect(explicacao).toBeVisible();
+  await ocultar.click();
+  await expect(explicacao).toBeHidden();
+  await expect.poll(() => nuvem.ler()?.configuracoes.ocultarExplicacaoTermometro).toBe(true);
+  await page.reload();
+  const consultar = page.getByRole("button", {name:"Como o índice é calculado?"});
+  await expect(consultar).toBeVisible();
+  await expect(explicacao).toBeHidden();
+  await consultar.click();
+  await expect(explicacao.getByText(/acertos nas questões respondidas/i)).toBeVisible();
+  await ocultar.click();
   await expect(page.locator(".inteligencia-opcional, .inteligencia-container")).toHaveCount(0);
   const abas = page.locator(".inteligencia-hub-abas");
   await expect(abas.getByRole("button")).toHaveCount(4);
@@ -660,6 +680,8 @@ test("termômetro sem tarefas adicionais, missões e uma única oferta semanal",
       await expect(page.getByRole("heading", { name: "Desempenho por matéria" })).toBeVisible();
     }
   }
+  await expect(consultar).toBeVisible();
+  await expect(explicacao).toBeHidden();
   await page.goto("/conquistas");
   await expect(page.locator(".jornada-sp progress")).toHaveCount(4);
   await expect(page.locator(".jornada-sp li[aria-current=step]")).toHaveCount(1);
@@ -1300,29 +1322,37 @@ test("tutorial contextual, configurações e backups preservam a página e a ses
   const nuvem = nuvemSimulada();
   await nuvem.conectar(context, origemLocal);
   await entrar(page);
+  test.setTimeout(90_000);
+  for (const icone of await page.locator(".header .header-notification-button svg").all()) {
+    const caixa = await icone.boundingBox();
+    expect(caixa?.width).toBeGreaterThanOrEqual(26);
+    expect(caixa?.height).toBeGreaterThanOrEqual(26);
+  }
   const inicio = await page.evaluate(() => performance.timeOrigin);
   const recargas: string[] = [];
   page.on("request", r => {
     if (r.isNavigationRequest() || new URL(r.url()).pathname === "/rest/v1/configuracoes") recargas.push(r.url());
   });
   const guia = page.locator(".guia-study");
-  const ajudaPagina = page.getByRole("button", {name:"Tutorial desta página"});
+  const ajudaPagina = page.getByRole("button", {name:"Tutorial do Study Pro"});
   await ajudaPagina.click();
   await expect(guia).toContainText("Missão de hoje");
   await guia.getByRole("button",{ name: "Próximo" }).click();
   await expect(guia).toContainText("Cronômetro da sessão");
   await guia.getByText("Voltar").click();
   await expect(guia).toContainText("Missão de hoje");
-  await page.keyboard.press("Escape");
-  await expect(guia).toHaveCount(0);
-  const menu = page.locator(".sidebar-mobile-toggle");
-  if (await menu.isVisible()) await menu.click();
-  await page.locator('.sidebar-link[href="/configuracoes"]').click();
-  await page.locator('[data-secao="tutorial"]').click();
-  await page.getByRole("button",{name:"Iniciar tutorial completo"}).click();
-  for (const seletor of [".dashboard-pro-mission", ".dashboard-pro-timer", ".dashboard-pro-stat.azul",
-    ".dashboard-pro-weekly", ".central-estudos-tipos", ".central-estudos-acoes", ".revisoes-resumo",
-    ".central-questoes-abas", '[data-secao="planejamento"]', ".ajuda-pagina"]) {
+  const alvos = [
+    ".dashboard-pro-mission", ".dashboard-pro-timer", ".dashboard-pro-stat.azul", ".dashboard-pro-stat.roxo",
+    ".dashboard-pro-review-counts", ".dashboard-pro-weekly", ".cloud-status",
+    ".edital-fluxo", ".plano-edital-switch", ".calendario-controles", ".tatico-botao-estrategia",
+    ".central-estudos-tipos", ".central-estudos-acoes", ".cursos-hero", ".conteudos-cabecalho",
+    ".materiais-modos", ".revisoes-resumo", ".central-questoes-abas", ".simulados-central-acoes",
+    ".central-desempenho-abas", ".sp-lixeira > p:first-of-type", ".termometro-titulo", ".inteligencia-hub-abas",
+    '[data-secao="planejamento"]', ".ajuda-pagina"
+  ];
+  for (const [i, seletor] of alvos.entries()) {
+    await expect(guia.locator(".guia-etapa")).toContainText("Passo " + (i + 1) + " de " + alvos.length);
+    await expect(guia.locator("progress")).toHaveAttribute("value", String(i + 1));
     await expect(page.locator(seletor)).toBeVisible();
     await expect.poll(async () => page.evaluate(seletor => {
       const alvo = document.querySelector(seletor)?.getBoundingClientRect();
@@ -1336,6 +1366,14 @@ test("tutorial contextual, configurações e backups preservam a página e a ses
   }
   await expect(guia).toHaveCount(0);
   await expect(page.locator(".dashboard-pro-mission")).toBeVisible();
+  const menu = page.locator(".sidebar-mobile-toggle");
+  if (await menu.isVisible()) await menu.click();
+  await page.locator('.sidebar-link[href="/configuracoes"]').click();
+  await page.locator('[data-secao="tutorial"]').click();
+  await page.getByRole("button",{name:"Iniciar tutorial completo"}).click();
+  await expect(guia).toContainText("Missão de hoje");
+  await page.keyboard.press("Escape");
+  await expect(guia).toHaveCount(0);
   await nuvemBotao(page).click();
   await page.getByText("Ver backups e segurança").click();
   await expect(page.locator(".backup-title")).toBeVisible();

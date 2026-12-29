@@ -1,3 +1,4 @@
+import { useTutorialAtivo } from "../../components/Tutorial/useAbrirTutorial";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -67,9 +68,10 @@ export default function PlanoEditalGateway() {
   const analise = config.editalAtivo?.analise;
   const [modo, setModo] = useState<"edital" | "anterior">("edital");
   const navigate = useNavigate();
+  const emTutorial = useTutorialAtivo();
 
   useEffect(() => {
-    if (!analise || somenteEdital) return;
+    if (emTutorial || !analise || somenteEdital) return;
 
     setMaterias((atuais) =>
       aplicarCursosAtivosNasMaterias(
@@ -80,6 +82,7 @@ export default function PlanoEditalGateway() {
       )
     );
   }, [
+    emTutorial,
     analise,
     configCursos.cursos,
     cursosAtivosIds,
