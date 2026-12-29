@@ -60,18 +60,34 @@ export function listarAssuntosUnificadosComModulo(
 ): AssuntoComModulo[] {
   const modulos = listarModulosDaMateria(materia);
   const resultado: AssuntoComModulo[] = [];
-  const conhecidos = new Set(modulos.flatMap(modulo => modulo.assuntos)
-    .filter(a => a.origemEditalId || !/^(curso:|curso-visao|curso-complementar)/.test(a.id) || a.identidadeConteudo?.confirmada)
-    .map(a => identificarBlocoConteudo(materia.nome,a.nome,materia.associacoesConteudo).id));
+  const conhecidos = new Set<string>();
+  const vistosNoCurso = new Set<string>();
+  const identidades = new Map<Assunto,ReturnType<typeof identificarBlocoConteudo>>();
+  const deCurso = /^(curso:|curso-visao|curso-complementar)/;
+  for (const original of modulos.flatMap(modulo => modulo.assuntos)) {
+    let identidade = identificarBlocoConteudo(materia.nome, original.nome, materia.associacoesConteudo, original);
+    if (identidade.status === "proprio" && !identidade.confirmada && original.identidadeConteudo?.status === "proprio") {
+      identidade = {...identidade,id:original.identidadeConteudo.id};
+    }
+    identidades.set(original,identidade);
+    if (original.origemEditalId || !deCurso.test(original.id) || identidade.confirmada) {
+      conhecidos.add(identidade.id);
+    } else if (identidade.status === "proprio" && original.vinculoCurso?.status !== "ambiguo") {
+      // Um título específico repetido em módulos do curso também é reconhecível
+      // fora do catálogo. Exigir igualdade normalizada, sem aproximar palavras.
+      const nome = normalizarNomeAssunto(original.nome);
+      if (nome.length < 10 || !nome.includes(" ") ||
+          /^(?:aulas?|parte|introducao|revisao|exercicios|questoes|material|resumo|modulo|conceitos? gerais)\b/.test(nome)) continue;
+      if (vistosNoCurso.has(identidade.id)) conhecidos.add(identidade.id);
+      vistosNoCurso.add(identidade.id);
+    }
+  }
 
   for (const modulo of modulos) {
     for (const original of modulo.assuntos) {
-      let identidadeConteudo = identificarBlocoConteudo(materia.nome, original.nome,materia.associacoesConteudo,original);
-      if (identidadeConteudo.status === "proprio" && original.identidadeConteudo?.status === "proprio") {
-        identidadeConteudo = {...identidadeConteudo,id:original.identidadeConteudo.id};
-      }
+      let identidadeConteudo = identidades.get(original)!;
       if (identidadeConteudo.status === "proprio" && !identidadeConteudo.confirmada &&
-          /^(curso:|curso-visao|curso-complementar)/.test(original.id) && !conhecidos.has(identidadeConteudo.id)) {
+          deCurso.test(original.id) && !conhecidos.has(identidadeConteudo.id)) {
         identidadeConteudo = {...identidadeConteudo,status:"revisar"};
       }
       // Ao expandir um nome digitado (ex.: NACIONALIDADE), mantenha a caixa

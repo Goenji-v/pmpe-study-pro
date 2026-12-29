@@ -72,11 +72,25 @@ test("grade PMPE e grade anterior preservam nove aulas, PDF e progresso, sem esc
   assert.equal(JSON.stringify(m),original);
 });
 
-test("importação em módulos diferentes mantém aulas, links e materiais identificados",()=>{
+function importar(titulos: string[]) {
   const curso: CursoImportado = {id:"web",nome:"Aulas",origem:"texto",criadoEm:"2026-12-28",atualizadoEm:"2026-12-28",
-    materias:[{id:"inf",nome:materia,ordem:1,modulos:assuntos.map((nome,i)=>({id:"mod"+i,nome,ordem:i,
+    materias:[{id:"inf",nome:materia,ordem:1,modulos:titulos.map((nome,i)=>({id:"mod"+i,nome,ordem:i,
       aulas:[{id:"a"+i,nome,url:"https://example.invalid/"+i,ordem:1,concluida:i===0}]}))}]};
-  const m = aplicarCursosAtivosNasMaterias([],[curso],[curso.id])[0];
+  return aplicarCursosAtivosNasMaterias([],[curso],[curso.id])[0];
+}
+
+test("títulos específicos repetidos fora do catálogo mantêm ambas as aulas, títulos genéricos ficam separados",()=>{
+  const entradas = listar(importar(["Proteção de dados avançada", "PROTECAO DE DADOS AVANCADA", "Introdução", "Introdução"]));
+  assert.equal(entradas.length,3);
+  const bloco = entradas.find(e=>e.assunto.nome==="Proteção de dados avançada")!.assunto;
+  assert.equal(bloco.aulas?.length,2);
+  assert.equal(bloco.concluido,false);
+  assert.equal(bloco.aulas?.filter(a=>a.concluida).length,1);
+  assert.equal(entradas.filter(e=>e.assunto.identidadeConteudo?.status==="revisar").length,2);
+});
+
+test("importação em módulos diferentes mantém aulas, links e materiais identificados",()=>{
+  const m = importar(assuntos);
   const entradas = listar(m);
   assert.equal(entradas.length,1);
   const {assunto} = entradas[0];
