@@ -1,0 +1,69 @@
+html:has(.guia-study[open]) { overflow: hidden; }
+dialog.guia-study {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  color: #fafafa;
+}
+.guia-study[open] { display: grid; place-items: center; }
+.guia-study::backdrop { background: transparent; }
+.guia-nevoa {
+  position: absolute;
+  inset: 0;
+  background: rgb(6 6 8 / 58%);
+  backdrop-filter: blur(5px);
+}
+.guia-moldura {
+  position: absolute;
+  outline: 2px solid #ffc20e;
+  border-radius: 12px;
+  box-shadow: 0 0 24px #ffc20e33;
+}
+.guia-cartao {
+  position: absolute;
+  box-sizing: border-box;
+  background: #191919;
+  border: 1px solid #494337;
+  border-radius: 18px;
+  width: min(390px, 100% - 24px);
+  max-height: calc(100dvh - 32px);
+  padding: 20px 22px 10px;
+  overflow: auto;
+  outline: none;
+  box-shadow: 0 10px 40px #0008;
+  text-align: left;
+}
+.guia-cartao img { display: block; margin-bottom: 14px; }
+.guia-cartao small { color: #ffc20e; letter-spacing: .12em; font-size: 12px; font-weight: 750; text-transform: uppercase; }
+.guia-cartao h2 { margin: 5px 0 8px; font-size: 23px; line-height: 1.15; }
+.guia-cartao p { font-size: 15px; line-height: 1.45; margin: 0 0 16px; color: #dedede; }
+.guia-botoes { display: flex; gap: 10px; }
+.guia-cartao button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 10px;
+  background: #303030;
+  color: #fafafa;
+  padding: 9px 16px;
+  min-height: 44px;
+  cursor: pointer;
+  border: 0;
+}
+.guia-cartao button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.guia-cartao .guia-avancar { background: #ffc20e; color: #121212; flex: 1; }
+.guia-cartao .guia-pular { background: transparent; color: #ddd; font-size: 14px; width: 100%; }
+.guia-cartao button:hover { filter: brightness(1.1); text-decoration: underline; }
+@media(max-height: 580px) {
+  .guia-cartao { padding: 12px 14px 4px; max-height: 68dvh; }
+  .guia-cartao h2 { font-size: 19px; margin-block: 3px; }
+  .guia-cartao p { font-size: 14px; margin-bottom: 8px; }
+}

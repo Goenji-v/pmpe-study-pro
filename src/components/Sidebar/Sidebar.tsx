@@ -4,6 +4,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import { prepararConfiguracoes } from "../rotasConta";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronRight,
@@ -320,6 +321,8 @@ function ItemMenu({
     <NavLink
       to={to}
       end={final}
+      onPointerEnter={to === "/configuracoes" ? prepararConfiguracoes : undefined}
+      onFocus={to === "/configuracoes" ? prepararConfiguracoes : undefined}
       onClick={onNavigate}
       className={({ isActive }) =>
         `sidebar-link ${isActive ? "sidebar-link-ativo" : ""} ${Icone ? "sidebar-link-com-icone" : "sidebar-link-subitem"}`

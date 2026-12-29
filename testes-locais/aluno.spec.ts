@@ -329,7 +329,14 @@ test("conta nova sem aceite só abre a área de estudos depois da leitura e da c
   await page.getByRole("checkbox",{name:/Li e concordo/}).check();
   await confirmar.click();
   await expect(nuvemBotao(page)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /Boas-vindas/ })).toBeVisible();
+  await page.getByRole("button", { name: "Quero o tutorial" }).click();
+  await expect(page.locator("#guia-titulo")).toHaveText("Missão de hoje");
+  await page.getByRole("button", { name: "Pular tutorial" }).click();
+  await expect.poll(() => nuvem.ler()?.configuracoes.tutorialPendente).toBe(false);
   await page.goto("/configuracoes#config-planejamento");
+  await expect(page.locator(".configuracoes-nav")).toBeVisible();
+  await expect(page.locator(".guia-study")).toHaveCount(0);
   const edital = page.locator("#fonte-edital");
   const curso = page.locator("#fonte-curso");
   await expect(edital).toBeChecked();
@@ -1279,4 +1286,58 @@ test("notificações salvam por categoria e o navegador só pede a permissão um
   quantidade++;
   await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
   await expect(page.locator("html")).toHaveAttribute("data-avisos",/study-pro-central/);
+});
+
+test("tutorial contextual, configurações e backups preservam a página e a sessão", async ({page, context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  const inicio = await page.evaluate(() => performance.timeOrigin);
+  const recargas: string[] = [];
+  page.on("request", r => {
+    if (r.isNavigationRequest() || new URL(r.url()).pathname === "/rest/v1/configuracoes") recargas.push(r.url());
+  });
+  const guia = page.locator(".guia-study");
+  const ajudaPagina = page.getByRole("button", {name:"Tutorial desta página"});
+  await ajudaPagina.click();
+  await expect(guia).toContainText("Missão de hoje");
+  await guia.getByRole("button",{ name: "Próximo" }).click();
+  await expect(guia).toContainText("Cronômetro da sessão");
+  await guia.getByText("Voltar").click();
+  await expect(guia).toContainText("Missão de hoje");
+  await page.keyboard.press("Escape");
+  await expect(guia).toHaveCount(0);
+  const menu = page.locator(".sidebar-mobile-toggle");
+  if (await menu.isVisible()) await menu.click();
+  await page.locator('.sidebar-link[href="/configuracoes"]').click();
+  await page.locator('[data-secao="tutorial"]').click();
+  await page.getByRole("button",{name:"Iniciar tutorial completo"}).click();
+  for (const seletor of [".dashboard-pro-mission", ".dashboard-pro-timer", ".dashboard-pro-stat.azul",
+    ".dashboard-pro-weekly", ".central-estudos-tipos", ".central-estudos-acoes", ".revisoes-resumo",
+    ".central-questoes-abas", '[data-secao="planejamento"]', ".ajuda-pagina"]) {
+    await expect(page.locator(seletor)).toBeVisible();
+    await expect.poll(async () => page.evaluate(seletor => {
+      const alvo = document.querySelector(seletor)?.getBoundingClientRect();
+      const caixa = document.querySelector(".guia-moldura")?.getBoundingClientRect();
+      const cartao = document.querySelector(".guia-cartao")?.getBoundingClientRect();
+      return Boolean(alvo && caixa && cartao && caixa.top < alvo.bottom && caixa.bottom > alvo.top &&
+        caixa.left < alvo.right && caixa.right > alvo.left && cartao.top >= 0 && cartao.bottom <= innerHeight &&
+        (cartao.bottom <= caixa.top || caixa.bottom <= cartao.top || cartao.right <= caixa.left || caixa.right <= cartao.left));
+    }, seletor), {message:seletor}).toBe(true);
+    await guia.getByRole("button",{name:seletor === ".ajuda-pagina" ? "Concluir" : "Próximo"}).click();
+  }
+  await expect(guia).toHaveCount(0);
+  await expect(page.locator(".dashboard-pro-mission")).toBeVisible();
+  await nuvemBotao(page).click();
+  await page.getByText("Ver backups e segurança").click();
+  await expect(page.locator(".backup-title")).toBeVisible();
+  await expect(page.locator(".cloud-status-painel")).toHaveCount(0);
+  await ajudaPagina.click();
+  await expect(guia).toContainText("Sincronização");
+  await guia.getByText("Pular tutorial").click();
+  await page.locator(".user-profile-trigger").click();
+  await page.getByRole("menuitem",{name:"Configurações"}).click();
+  await expect(page.locator(".configuracoes-nav")).toBeVisible();
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(inicio);
+  expect(recargas).toEqual([]);
 });

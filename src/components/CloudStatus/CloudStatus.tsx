@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { prepararBackup } from "../rotasConta";
 import {
   useEffect,
   useMemo,
@@ -268,7 +270,8 @@ export default function CloudStatus() {
               </>
             )}
 
-            <a href="/backup">Ver backups e segurança</a>
+            <Link to="/backup" onPointerEnter={prepararBackup} onFocus={prepararBackup}
+              onClick={() => setPainelAberto(false)}>Ver backups e segurança</Link>
           </div>
         </div>
       )}

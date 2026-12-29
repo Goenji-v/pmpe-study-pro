@@ -1,7 +1,8 @@
 import { useAuth } from "../../context/AuthContext";
 import { useIdentidadePreview } from "../../services/identidadePreview";
 import "./Header.css";
-import { Bell, Search, Sun, Moon } from "lucide-react";
+import { useAbrirTutorial } from "../Tutorial/useAbrirTutorial";
+import { CircleHelp, Bell, Search, Sun, Moon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import {
@@ -13,6 +14,7 @@ import UserProfileMenu from "../UserProfileMenu/UserProfileMenu";
 
 export default function Header() {
   const navigate = useNavigate();
+  const abrirTutorial = useAbrirTutorial();
   const { usuario } = useAuth();
   const { dados, salvar } = useIdentidadePreview(usuario?.id);
   const location = useLocation();
@@ -60,6 +62,10 @@ export default function Header() {
 
       <div className="header-acoes">
         <CloudStatus />
+        <button type="button" className="header-notification-button ajuda-pagina"
+          aria-label="Tutorial desta página" title="Tutorial desta página" onClick={() => abrirTutorial("pagina")}>
+          <CircleHelp size={19} aria-hidden="true" />
+        </button>
         <button type="button" className="header-notification-button" aria-label={claro?'Ativar tema escuro':'Ativar tema claro'} title={claro?'Tema escuro':'Tema claro'} onClick={()=>{try{salvar({tema:claro?'escuro':'claro'});}catch{window.alert('Não foi possível guardar o tema neste navegador.');}}}>{claro?<Moon size={19}/>:<Sun size={19}/>}</button>
         <button
           type="button"

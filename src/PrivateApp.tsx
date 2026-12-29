@@ -1,4 +1,5 @@
-import TelaCarregamento from "./components/TelaCarregamento";
+import { TutorialProvider } from "./components/Tutorial/controle";
+import { carregarBackup, carregarConfiguracoes } from "./components/rotasConta";
 import AberturaInterface, { RotaInicialPronta } from "./components/AberturaInterface";
 import LeitorMaterial from "./components/LeitorMaterial/LeitorMaterial";
 import RetomarNavegacao from "./components/RetomarNavegacao/RetomarNavegacao";
@@ -69,9 +70,9 @@ const SimuladosGateway = lazy(() => import("./pages/Simulados/SimuladosGateway")
 const SimuladosOficiais = lazy(() => import("./pages/SimuladosOficiais/SimuladosOficiais"));
 const SimuladoOficial = lazy(() => import("./pages/SimuladoOficial/SimuladoOficial"));
 const SimuladoPdf = lazy(() => import("./pages/SimuladoPdf/SimuladoPdf"));
-const Backup = lazy(() => import("./pages/Backup/Backup"));
+const Backup = lazy(carregarBackup);
 const CentralQuestoes = lazy(() => import("./pages/CentralQuestoes/CentralQuestoes"));
-const Configuracoes = lazy(() => import("./pages/Configuracoes/Configuracoes"));
+const Configuracoes = lazy(carregarConfiguracoes);
 const BancoQuestoes = lazy(() => import("./pages/BancoQuestoes/BancoQuestoes"));
 const InteligenciaHub = lazy(() => import("./pages/InteligenciaHub/InteligenciaHub"));
 const EstatisticasSimuladoIA = lazy(() => import("./pages/EstatisticasSimuladoIA/EstatisticasSimuladoIA"));
@@ -93,7 +94,7 @@ const DashboardGamificacaoSpotlight = lazy(
 );
 
 function CarregandoRota() {
-  return <TelaCarregamento mensagem="Carregando dados..." tela={false} />;
+  return <p role="status">Abrindo seção…</p>;
 }
 
 function ConteudoPrivado() {
@@ -141,6 +142,7 @@ function ConteudoPrivado() {
           <CronometroProvider>
             <QuestaoIACronometroBridge />
             <CentralRedacaoBridge />
+          <TutorialProvider>
             <div className="layout study-pro-neon">
 
               <Sidebar />
@@ -243,6 +245,7 @@ function ConteudoPrivado() {
                 </main>
               </div>
             </div>
+          </TutorialProvider>
           </CronometroProvider>
           </AberturaInterface>
         </AppProvider>

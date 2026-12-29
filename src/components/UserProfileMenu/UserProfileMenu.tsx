@@ -1,5 +1,6 @@
 import { useIdentidadePreview } from "../../services/identidadePreview";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { prepararBackup, prepararConfiguracoes } from "../rotasConta";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { useApp } from "../../context/AppContext";
@@ -216,8 +217,8 @@ export default function UserProfileMenu() {
             <Link to="/ranking" role="menuitem">Ranking</Link>
             <Link to="/conquistas" role="menuitem">Conquistas</Link>
             <Link to="/loja" role="menuitem">Loja & Inventário</Link>
-            <Link to="/backup" role="menuitem">Backup e Segurança</Link>
-            <Link to="/configuracoes" role="menuitem">Configurações</Link>
+            <Link onPointerEnter={prepararBackup} onFocus={prepararBackup} to="/backup" role="menuitem">Backup e Segurança</Link>
+            <Link onPointerEnter={prepararConfiguracoes} onFocus={prepararConfiguracoes} to="/configuracoes" role="menuitem">Configurações</Link>
             {administrador && (
               <Link to="/admin" role="menuitem">Administração</Link>
             )}

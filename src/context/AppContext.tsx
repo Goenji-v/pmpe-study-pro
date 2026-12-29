@@ -899,6 +899,7 @@ function EstadoDaConta({
   // O nome cadastral é apenas a semente da conta nova. Mudanças de metadados
   // de autenticação não devem reiniciar a hidratação de uma conta já aberta.
   const nomeCadastroInicialRef = useRef(nomeCadastro);
+  const cadastroComTermos = useRef(Boolean(usuario?.user_metadata?.termos_aceitos_em));
   const [configuracoes, setConfiguracoes] = useLocalStorage<ConfiguracoesApp>(
     chaveDaConta(userId, "configuracoes"), criarConfiguracoesIniciais(nomeCadastro)
   );
@@ -1632,6 +1633,9 @@ function EstadoDaConta({
             atualizadoEm: agora,
             salvoEm: agora,
           };
+
+          // Só o primeiro estado de um novo cadastro oferece o guia automaticamente.
+          if (cadastroComTermos.current) estadoInicial.configuracoes.tutorialPendente = true;
 
           // Se outra sessão criou a conta depois da consulta, o CAS de
           // revisão zero recusa sobrescrever o estado dela.

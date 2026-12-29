@@ -291,3 +291,10 @@
 @media (min-width: 601px) and (max-width: 900px) {
   .layout .header { padding-left: 60px !important; }
 }
+
+@media (max-width: 355px) {
+  .layout .header .header-search { width: 36px; flex-basis: 36px; }
+  .layout .header .header-acoes { gap: 3px !important; }
+  .layout .header .header-acoes > .header-notification-button { width: 36px; flex-basis: 36px; }
+  .layout .header .header-acoes .cloud-status { width: 50px; }
+}

@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import OrganizarRevisoes from "./OrganizarRevisoes";
 import AssociacoesConteudo from "../../components/AssociacoesConteudo/AssociacoesConteudo";
 import { PreferenciasAvisos } from "../../components/NotificationCenter/PermissaoNotificacoes";
-import { Bell, CalendarDays, FolderTree, ShieldCheck, SlidersHorizontal, Target, UserRound } from "lucide-react";
+import { useAbrirTutorial } from "../../components/Tutorial/useAbrirTutorial";
+import { CircleHelp, Bell, CalendarDays, FolderTree, ShieldCheck, SlidersHorizontal, Target, UserRound } from "lucide-react";
 import { mesclarConfiguracoesEditadas } from "../../utils/mesclarConfiguracoesEditadas";
 import { Link } from "react-router-dom";
 
@@ -27,7 +28,7 @@ type ConfiguracoesFormulario = ConfiguracoesComEdital & {
   temaBasico?: TemaBasico;
 };
 
-type SecaoConfiguracoes = "perfil" | "planejamento" | "organizacao" | "notificacoes" | "metas" | "preferencias" | "seguranca";
+type SecaoConfiguracoes = "perfil" | "planejamento" | "organizacao" | "notificacoes" | "metas" | "preferencias" | "seguranca" | "tutorial";
 
 const SECOES_CONFIGURACOES = [
   { id: "perfil", titulo: "Meu perfil", resumo: "Dados do estudante", descricao: "Atualize seus dados e confira as informações da conta.", icone: UserRound },
@@ -37,6 +38,7 @@ const SECOES_CONFIGURACOES = [
   { id: "notificacoes", titulo: "Notificações", resumo: "Avisos neste aparelho", descricao: "Ative uma vez por aparelho e escolha os alertas que deseja receber.", icone: Bell },
   { id: "preferencias", titulo: "Preferências", resumo: "Aparência e PDFs", descricao: "Personalize o tema e o modo de leitura dos materiais.", icone: SlidersHorizontal },
   { id: "seguranca", titulo: "Segurança e dados", resumo: "Senha, backup e privacidade", descricao: "Proteja sua conta, seus estudos e seus arquivos.", icone: ShieldCheck },
+  { id: "tutorial", titulo: "Tutorial", resumo: "Aprenda a usar o Study Pro", descricao: "Veja como planejar, estudar e acompanhar seu progresso.", icone: CircleHelp },
 ] as const;
 
 function secaoConfiguracoesDaHash(hash: string): SecaoConfiguracoes {
@@ -44,6 +46,7 @@ function secaoConfiguracoesDaHash(hash: string): SecaoConfiguracoes {
   if (identificador === "planejamento" || identificador === "rotina" || identificador === "atividades") return "planejamento";
   if (identificador === "organizacao") return "organizacao";
   if (identificador === "notificacoes") return "notificacoes";
+  if (identificador === "tutorial") return "tutorial";
   if (identificador === "metas") return "metas";
   if (identificador === "preferencias" || identificador === "aparencia" || identificador === "leitura") return "preferencias";
   if (identificador === "seguranca" || identificador === "senha" || identificador === "backup") return "seguranca";
@@ -52,6 +55,7 @@ function secaoConfiguracoesDaHash(hash: string): SecaoConfiguracoes {
 
 export default function Configuracoes() {
   const { configuracoes, setConfiguracoes, materias, statusNuvem, erroNuvem, alteracoesPendentes, ultimaSincronizacao } = useApp();
+  const abrirTutorial = useAbrirTutorial();
   const { showToast } = useToast();
   const configInicial = configuracoes as ConfiguracoesFormulario;
   const economia = obterEstadoEconomia(configuracoes);
@@ -68,6 +72,11 @@ export default function Configuracoes() {
   function limparAvisos() {
     setInvalido(null);
     setSalvo(null);
+  }
+  function iniciarGuiaCompleto() {
+    const editou = Object.keys(camposEditados.current).length > 0 || diasRitmoEditados.current !== undefined;
+    if (editou && !window.confirm("O tutorial abre outras páginas. Sair sem salvar suas alterações?")) return;
+    abrirTutorial("completo");
   }
   function indicarErro(secao: SecaoConfiguracoes, id: string, texto: string) {
     setSalvo(null);
@@ -337,6 +346,7 @@ export default function Configuracoes() {
             return (
               <button
                 key={secao.id}
+                data-secao={secao.id}
                 type="button"
                 className={selecionada ? "configuracoes-nav-item ativo" : "configuracoes-nav-item"}
                 aria-current={selecionada ? "page" : undefined}
@@ -360,6 +370,16 @@ export default function Configuracoes() {
           </header>
 
           <div className={`configuracoes-grid configuracoes-grid-${secaoAtiva}`}>
+            {secaoAtiva === "tutorial" && (
+              <div className="configuracoes-card">
+                <h2>Guia do Study Pro</h2>
+                <p>Comece pelo Dashboard e conheça as áreas principais. Para explorar apenas a tela atual, toque no ponto de interrogação no topo.</p>
+                <div className="configuracoes-acoes">
+                  <button type="button" className="configuracoes-salvar" onClick={iniciarGuiaCompleto}>Iniciar tutorial completo</button>
+                  <button type="button" className="configuracoes-restaurar" onClick={() => abrirTutorial("pagina")}>Conhecer as configurações</button>
+                </div>
+              </div>
+            )}
             {secaoAtiva === "notificacoes" && <PreferenciasAvisos />}
             {secaoAtiva === "organizacao" && <><OrganizarRevisoes /><AssociacoesConteudo /></>}
             {secaoAtiva === "perfil" && (
@@ -734,7 +754,7 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
             )}
           </div>
 
-          {secaoAtiva !== "organizacao" && secaoAtiva !== "notificacoes" && (<>
+          {secaoAtiva !== "tutorial" && secaoAtiva !== "organizacao" && secaoAtiva !== "notificacoes" && (<>
           <p className="configuracoes-salvamento-aviso">
             As alterações de perfil, planejamento, metas e tema são aplicadas ao salvar.
             As preferências de leitura de PDF são salvas automaticamente.

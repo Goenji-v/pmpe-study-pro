@@ -530,6 +530,7 @@
   gap: 17px;
 }
 .configuracoes-grid-notificacoes .configuracoes-checkbox { padding: 12px 0; cursor: pointer; }
+.configuracoes-area .configuracoes-grid-tutorial,
 .configuracoes-area .configuracoes-grid-notificacoes,
 .configuracoes-area .configuracoes-grid-organizacao,
 .configuracoes-area .configuracoes-grid-planejamento,
