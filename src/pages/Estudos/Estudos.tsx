@@ -296,7 +296,7 @@ export default function Estudos() {
       assunto.id === cadastro.assuntoId || assunto.origensUnificadas?.some(o => o.assuntoId === cadastro.assuntoId)
     )?.assunto;
     const grupo = alvo && !trilhaRdcAtiva && agruparAssuntosParaExibicao(materia.nome, modulo.id,
-      entrada.map(item => item.assunto).filter(a => a.identidadeConteudo?.status !== "revisar"))
+      entrada.map(item => item.assunto))
       .find(g => g.tipo !== "unico" && g.assuntos.some(a => a.id === alvo.id));
     setModulosFechados(anterior => ({ ...anterior, [chave]: false }));
     if (grupo) setAssuntosExpandidos(anterior => ({ ...anterior, [grupo.chave]: true }));
@@ -685,7 +685,7 @@ export default function Estudos() {
         const unificar = true;
         const modulosExibidos = modulosOriginais.length ? [{ ...modulosOriginais[0], nome: "Assuntos",
           assuntos: listarAssuntosUnificadosComModulo(materias.find(m => m.id === materia.id) ?? materia)
-            .map(({assunto}) => assunto).filter(a => a.identidadeConteudo?.status !== "revisar") }] : [];
+            .map(({assunto}) => assunto) }] : [];
         const todos = modulosExibidos.flatMap((m) => m.assuntos);
         const concluidos = todos.filter(conteudoConcluido).length;
         const progresso = calcularProgressoAssuntos(todos).percentual;
@@ -772,6 +772,7 @@ export default function Estudos() {
                                 const urlAula = assunto.aulas?.find(a => !a.concluida)?.url ?? assunto.aulas?.[0]?.url ?? assunto.aula;
                                 return (
                         <div key={assunto.id} id={"conteudo-missao-" + assunto.id} className="sp-assunto" tabIndex={-1}>
+                          {assunto.identidadeConteudo?.status === "revisar" && <small>Assunto separado · vínculo opcional</small>}
                           <CartaoAssunto
                             assunto={assunto}
                             dados={metricasAssunto(materia, modulo, assunto)}

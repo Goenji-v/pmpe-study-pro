@@ -1,3 +1,4 @@
+import { topicoSeguranca } from "./blocosConteudo";
 import type { Revisao } from "../types";
 import { chaveDaMateria } from "./desempenhoMaterias";
 
@@ -84,7 +85,7 @@ export function identificarGrupoIntegrado(
     (/\bfonologia\b|\bfonem|\bletras e sons|\bsom da fala|\bdigraf|\bencontro(s)? (consonantal|consonantais|vocalic|vocalicos)|\bsilab|\bmonossilab|\bditong|\btritong|\bhiato/.test(assunto))) {
     grupo = "fonologia";
   } else if (materia === "informatica" &&
-    (/\bseguranca da informacao\b|\bconceitos? de protecao e seguranca\b|\bprotecao e seguranca\b/.test(assunto))) {
+    topicoSeguranca(revisao.assunto)) {
     grupo = "seguranca-informacao";
   }
 

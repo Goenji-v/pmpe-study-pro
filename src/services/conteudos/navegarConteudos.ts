@@ -4,7 +4,7 @@ import type {
   Materia,
   Modulo,
 } from "../../types";
-import { identificarPastaConteudo } from "../../utils/identidadeConteudo";
+import { ID_SEGURANCA, identificarBlocoConteudo, reunirAulasSeguranca } from "../../utils/blocosConteudo";
 
 export function conteudoConcluido(assunto: Assunto): boolean {
   return assunto.concluido || Boolean(assunto.aulas?.length &&
@@ -62,11 +62,11 @@ export function listarAssuntosUnificadosComModulo(
   const resultado: AssuntoComModulo[] = [];
   const conhecidos = new Set(modulos.flatMap(modulo => modulo.assuntos)
     .filter(a => a.origemEditalId || !/^(curso:|curso-visao|curso-complementar)/.test(a.id) || a.identidadeConteudo?.confirmada)
-    .map(a => identificarPastaConteudo(materia.nome,a.nome,materia.associacoesConteudo).id));
+    .map(a => identificarBlocoConteudo(materia.nome,a.nome,materia.associacoesConteudo).id));
 
   for (const modulo of modulos) {
     for (const original of modulo.assuntos) {
-      let identidadeConteudo = identificarPastaConteudo(materia.nome, original.nome,materia.associacoesConteudo,original);
+      let identidadeConteudo = identificarBlocoConteudo(materia.nome, original.nome,materia.associacoesConteudo,original);
       if (identidadeConteudo.status === "proprio" && original.identidadeConteudo?.status === "proprio") {
         identidadeConteudo = {...identidadeConteudo,id:original.identidadeConteudo.id};
       }
@@ -88,7 +88,8 @@ export function listarAssuntosUnificadosComModulo(
         existente.id === assunto.id ||
         (identidadeConteudo.status !== "revisar" && existente.identidadeConteudo?.status !== "revisar" &&
           (existente.identidadeConteudo?.id === identidadeConteudo.id ||
-            (!existente.id.startsWith("individual:") && !assunto.id.startsWith("individual:") &&
+            (!existente.identidadeConteudo?.confirmada && !identidadeConteudo.confirmada &&
+              !existente.id.startsWith("individual:") && !assunto.id.startsWith("individual:") &&
               assuntosEquivalentesParaNavegacao(existente.nome, assunto.nome))))
       );
 
@@ -100,7 +101,9 @@ export function listarAssuntosUnificadosComModulo(
       const atual = resultado[indice];
       // O assunto do edital/base conserva a chave; a ordem dos cursos não
       // pode trocar o ID de destino. As demais chaves continuam como aliases.
-      const trocar = prioridadeOrigem(assunto) < prioridadeOrigem(atual.assunto);
+      const trocar = prioridadeOrigem(assunto) < prioridadeOrigem(atual.assunto) ||
+        (prioridadeOrigem(assunto) === prioridadeOrigem(atual.assunto) &&
+          assunto.id.endsWith(":assunto:seguranca") && identidadeConteudo.id === ID_SEGURANCA);
       resultado[indice] = {
         modulo: trocar ? modulo : atual.modulo,
         assunto: trocar ? mesclarAssuntosParaNavegacao(assunto,atual.assunto)
@@ -521,13 +524,16 @@ function mesclarAssuntosParaNavegacao(
   base: Assunto,
   extra: Assunto
 ): Assunto {
-  const aulas = deduplicarAulasParaNavegacao([
-    ...(base.aulas ?? []),
-    ...(extra.aulas ?? []),
-  ]);
+  const todas = [...(base.aulas ?? []), ...(extra.aulas ?? [])];
+  const seguranca = base.identidadeConteudo?.id === ID_SEGURANCA;
+  const aulas = deduplicarAulasParaNavegacao(seguranca ? reunirAulasSeguranca(todas) : todas);
   const materiais = deduplicarMateriaisParaNavegacao([
     ...(base.materiais ?? []),
     ...(extra.materiais ?? []),
+    ...todas.flatMap(a => {
+      if (!seguranca || !a.url || !/^informatica-seguranca-informacao-aula-(1|11)$/.test(a.id)) return [];
+      return [{id: a.id + ":apoio", nome: a.nome, url: a.url, tipo: "link" as const, criadoEm: ""}];
+    }),
     ...materiaisDosLinksLegados(base),
     ...materiaisDosLinksLegados(extra),
   ]);
@@ -546,6 +552,8 @@ function mesclarAssuntosParaNavegacao(
       ) === indice
   );
 
+  const blocoComAulas = aulas.length > 1 || (seguranca && aulas.length > 0);
+  const completo = blocoComAulas ? aulas.every(a => a.concluida) : Boolean(base.concluido || extra.concluido);
   const temOrigemCurso =
     Boolean(extra.origemConteudo === "curso" || extra.origemConteudo === "mesclado") ||
     aulas.some((aula) => Boolean(aula.origemCurso) || ehAulaVisaoCurso(aula.id));
@@ -568,12 +576,12 @@ function mesclarAssuntosParaNavegacao(
       extra.aula,
     questoes: base.questoes ?? extra.questoes,
     pdf: base.pdf ?? extra.pdf,
-    resumo: base.resumo ?? extra.resumo,
+    resumo: juntarTextoNavegacao(base.resumo, extra.resumo),
     anotacoes: juntarTextoNavegacao(base.anotacoes, extra.anotacoes),
     materiais: materiais.length > 0 ? materiais : undefined,
     tarefas: tarefas.length > 0 ? tarefas : undefined,
-    concluido: Boolean(base.concluido || extra.concluido),
-    concluidoEm: base.concluidoEm ?? extra.concluidoEm,
+    concluido: completo,
+    concluidoEm: completo ? base.concluidoEm ?? extra.concluidoEm : undefined,
     conclusaoOrigem: base.conclusaoOrigem ?? extra.conclusaoOrigem,
     origemConteudo:
       base.origemEditalId && temOrigemCurso

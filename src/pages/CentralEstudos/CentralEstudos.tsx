@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Maximize2, Minimize2, ChevronDown, ExternalLink, Check } from "lucide-react";
 import { assuntoDaTrilhaRdc, ehGradeSoldadoPMPE } from "../../utils/completarConteudosSoldadoPMPE";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
@@ -443,7 +443,7 @@ const [
     materiaSelecionada && assuntoSelecionado && ehGradeSoldadoPMPE(configuracoes) &&
       assuntoDaTrilhaRdc(materiaSelecionada, assuntoSelecionado)
   );
-  const concluirAulaRdc = estado.tipo === "aula" && assuntoRdc && Boolean(aulaSelecionada);
+  const concluirAula = estado.tipo === "aula" && (assuntoRdc || aulasDisponiveis.length > 1) && Boolean(aulaSelecionada);
 
   const materiaObrigatoria =
     estado.tipo === "aula" ||
@@ -454,8 +454,8 @@ const [
     estado.tipo === "simulado";
 
   const formatoRevisao = estado.formatoRevisao ?? "teoria";
-  const aulasParaRevisar = estado.tipo === "revisao" && formatoRevisao === "teoria" && assuntoRdc
-    ? aulasDisponiveis.filter(aula => aula.url && /^https?:\/\//i.test(aula.url))
+  const aulasParaRevisar = estado.tipo === "revisao" && formatoRevisao === "teoria"
+    ? aulasDisponiveis
     : [];
 
   const revisaoPorQuestoes = estado.tipo === "revisao" && formatoRevisao === "questoes";
@@ -678,7 +678,7 @@ const [
           estado.assuntoId,
 
         aulaId:
-          estado.aulaId ?? (concluirAulaRdc ? aulaSelecionada?.id : undefined),
+          estado.aulaId ?? (concluirAula ? aulaSelecionada?.id : undefined),
 
         tipo:
           estado.tipo,
@@ -1238,7 +1238,7 @@ const [
                       )
                     )}
                     {assuntosComModulo.some(({assunto}) => assunto.identidadeConteudo?.status === "revisar") && (
-                      <optgroup label="A associar — conteúdo preservado">
+                      <optgroup label="Assuntos separados">
                         {assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status === "revisar")
                           .map(({assunto}) => <option key={assunto.id} value={assunto.id}>{assunto.nome}</option>)}
                       </optgroup>
@@ -1535,7 +1535,33 @@ const [
             )}
           </div>
 
+          {aulasParaRevisar.length > 1 && (
+            <details className="central-topicos" key={assuntoSelecionado?.id} open>
+              <summary>
+                <span>Aulas do assunto <b>{aulasParaRevisar.length}</b></span>
+                <ChevronDown size={19} aria-hidden="true" />
+              </summary>
+              <p>Uma revisão para o assunto inteiro. Abra a aula que quiser consultar.</p>
+              <ol>
+                {aulasParaRevisar.map((aula, indice) => {
+                  const url = aula.url && /^https?:\/\//i.test(aula.url) ? aula.url : undefined;
+                  const conteudo = <>
+                    <span className="central-topico-ordem">{String(indice + 1).padStart(2, "0")}</span>
+                    <span>{aula.nome}{!url && <small>Sem link de aula</small>}</span>
+                    {aula.concluida && <Check className="central-topico-feito" size={18} aria-label="Aula concluída" />}
+                    {url && <ExternalLink size={16} aria-hidden="true" />}
+                  </>;
+                  return <li key={aula.id}>{url
+                    ? <a href={url} target="_blank" rel="noopener noreferrer">{conteudo}</a>
+                    : <div>{conteudo}</div>}
+                  </li>;
+                })}
+              </ol>
+            </details>
+          )}
+
           <MateriaisDoAssunto
+            aulasEmRevisao={aulasParaRevisar}
             materia={materiaSelecionada?.nome ?? estado.materia}
             materiaId={materiaSelecionada?.id ?? estado.materiaId}
             modulo={assuntoSelecionado ? "Assuntos" : estado.modulo}
@@ -1550,19 +1576,6 @@ const [
             pdfDoConteudo={assuntoSelecionado?.pdf}
             onAtalhosCarregados={setAtalhosMateriais}
           />
-
-          {aulasParaRevisar.length > 1 && (
-            <details className="central-estudos-campo">
-              <summary>Aulas deste assunto ({aulasParaRevisar.length})</summary>
-              <ul>
-                {aulasParaRevisar.map(aula => (
-                  <li key={aula.id}>
-                    <a href={aula.url} target="_blank" rel="noopener noreferrer">{aula.nome}</a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
 
           {emFoco && <label className="central-foco-notas">Anotações da sessão
             <textarea value={estado.observacao??""} rows={6} placeholder="Anote o que você quer lembrar…"
@@ -1994,9 +2007,9 @@ const [
                   />
 
                   <span>
-                    <strong>{concluirAulaRdc ? "Concluir esta aula" : "Concluir este assunto"}</strong>
+                    <strong>{concluirAula ? "Concluir esta aula" : "Concluir este assunto"}</strong>
                     <small>
-                      {concluirAulaRdc
+                      {concluirAula
                         ? "A revisão do assunto será agendada quando todas as aulas estiverem concluídas."
                         : "Marque quando terminar o conteúdo. A revisão 1–5–7–14–30 será agendada uma única vez."}
                     </small>

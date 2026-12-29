@@ -1065,3 +1065,36 @@ test("API nativa do Chrome com permissão concedida e sem serviço ativo", async
     await browser.close();
   }
 });
+
+test("Central reúne as aulas de Segurança da Informação em uma revisão com links individuais", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const assuntos = ["Segurança da Informação — Conceitos", "Política de senhas"].map((nome,i) => ({
+    id:"seg-" + i, nome, prioridade:"media", concluido:false, ordem:i+1,
+    aulas:[{id:"aula-"+i, nome, ordem:1, concluida:false, url:"https://example.invalid/aula-"+i}]
+  }));
+  estado.materias = [{id:"inf-teste",nome:"Informática",assuntos,modulos:[{id:"mod-teste",nome:"Geral",ordem:1,assuntos}]}];
+  estado.syncRevision++;
+  await page.goto("/central-estudos");
+  const premio = page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click();});
+  await page.locator(".central-estudos-tipos button").filter({hasText:"Revisão"}).click();
+  const seletores = page.locator(".central-estudos-formulario select");
+  await seletores.first().selectOption({label:"Informática"});
+  const opcao = seletores.nth(1).locator("option").filter({hasText:/^Segurança da informação$/i});
+  await expect(opcao).toHaveCount(1);
+  await seletores.nth(1).selectOption(await opcao.getAttribute("value") as string);
+  await page.locator(".central-revisao-opcoes button").filter({hasText:"Teoria"}).click();
+  const lista = page.locator(".central-topicos");
+  await expect(lista.locator("li")).toHaveCount(2);
+  for(const [i,a] of assuntos.entries()){
+    await expect(lista.locator("a").filter({hasText:a.nome})).toHaveAttribute("href","https://example.invalid/aula-"+i);
+  }
+  await expect(lista).toHaveCSS("text-align","left");
+  expect(await lista.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await lista.locator("summary").click();
+  await expect(lista.locator("li").first()).not.toBeVisible();
+});

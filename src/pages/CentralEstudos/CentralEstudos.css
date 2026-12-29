@@ -653,3 +653,68 @@ body:has(.central-estudos-container[data-foco=true]) .layout{display:block!impor
 .central-estudos-container[data-foco=true] .central-estudos-tempo{font-variant-numeric:tabular-nums;color:#fbc944!important;font-size:clamp(2.1rem,9vw,5rem)}
 .central-foco-notas{width:100%;text-align:left;margin:1rem 0;font-weight:600}
 .central-foco-notas textarea{display:block;margin-top:.65rem;padding:1rem;resize:vertical;border:1px solid #ffffff26;border-radius:10px;width:100%;font:inherit;line-height:1.6;background:#0b0b0b;color:#fcfcfc}
+
+.central-topicos {
+  width: 100%;
+  min-width: 0;
+  margin-top: 16px;
+  border: 1px solid var(--study-border);
+  background: var(--study-surface-soft);
+  border-radius: 14px;
+  text-align: left;
+}
+.central-topicos summary, .central-topicos summary > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.central-topicos summary {
+  justify-content: space-between;
+  padding: 15px;
+  color: var(--study-text);
+  font-weight: 750;
+  list-style: none;
+  cursor: pointer;
+}
+.central-topicos summary::-webkit-details-marker { display: none; }
+.central-topicos[open] summary svg { transform: rotate(180deg); }
+.central-topicos summary b, .central-topico-ordem {
+  color: var(--study-accent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+.central-topicos summary b { padding: 3px 9px; border-radius: 12px; background: var(--study-accent-soft); }
+.central-topicos > p, .central-topicos small {
+  color: var(--study-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.central-topicos > p { margin: 0; padding: 0 15px 14px; }
+.central-topicos ol { list-style: none; margin: 0; padding: 0; }
+.central-topicos li { border-top: 1px solid var(--study-border); }
+.central-topicos li > :is(a,div) {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 50px;
+  padding: 12px 15px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--study-text);
+  text-decoration: none;
+}
+.central-topicos li span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.central-topicos li small { display: block; }
+.central-topicos li svg { flex: none; color: var(--study-accent); }
+.central-topicos li svg.central-topico-feito { color: #22c55e; }
+.central-topicos li a:is(:hover,:focus-visible) { background: var(--study-accent-soft); }
+.central-topicos :is(summary,a):focus-visible { outline: 2px solid var(--study-accent); outline-offset: -3px; }
+.central-estudos-cronometro .materiais-assunto-box { text-align: left; overflow-wrap: anywhere; }
+.materiais-assunto-box[data-apoio] .materiais-assunto-topo {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.materiais-assunto-box[data-apoio] .materiais-assunto-topo button { min-height: 44px; }

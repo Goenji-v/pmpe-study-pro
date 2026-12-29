@@ -21,6 +21,7 @@ import { useAuth } from "./AuthContext";
 import { useToast } from "./ToastContext";
 import {
   listarModulosDaMateria,
+  encontrarAssunto,
 } from "../services/conteudos/navegarConteudos";
 import { atualizarAssuntoNaArvore } from "../services/conteudos/migrarEstruturaConteudos";
 import { obterReferenciasDaMissao, planoPMPE } from "../data/planoPMPE";
@@ -1032,8 +1033,10 @@ export function CronometroProvider({
       !referenciaMissao
     ) {
       const materia = materias.find((item) => mesmoTexto(item.nome, sessaoAtiva.materia));
+      const bloco = materia && sessaoAtiva.assuntoId
+        ? encontrarAssunto(materia, sessaoAtiva.assuntoId, sessaoAtiva.moduloId) : null;
       const assunto = materia
-        ? listarModulosDaMateria(materia)
+        ? bloco ?? listarModulosDaMateria(materia)
             .flatMap((modulo) => modulo.assuntos.map((item) => ({ modulo, assunto: item })))
             .find(({ modulo, assunto }) =>
               (!sessaoAtiva.moduloId || modulo.id === sessaoAtiva.moduloId) &&
@@ -1042,13 +1045,14 @@ export function CronometroProvider({
         : undefined;
 
       if (materia && assunto) {
-        const aulaId = sessaoAtiva.tipo === "aula" && ehGradeSoldadoPMPE(configuracoes) &&
-          assuntoDaTrilhaRdc(materia, assunto.assunto) ? sessaoAtiva.aulaId : undefined;
+        const porAula = (ehGradeSoldadoPMPE(configuracoes) && assuntoDaTrilhaRdc(materia, assunto.assunto)) ||
+          (assunto.assunto.aulas?.length ?? 0) > 1;
+        const aulaId = sessaoAtiva.tipo === "aula" && porAula ? sessaoAtiva.aulaId : undefined;
         if (aulaId && assunto.assunto.aulas?.some(aula => aula.id === aulaId)) {
           revisaoCriada = !assunto.assunto.concluido &&
             assunto.assunto.aulas.every(aula => aula.id === aulaId || aula.concluida);
           definirConclusaoAula(materia.id, assunto.assunto.id, aulaId, true, assunto.modulo.id);
-        } else {
+        } else if (sessaoAtiva.tipo !== "aula" || !porAula || !assunto.assunto.aulas?.length) {
           definirConclusaoAssunto(materia.id, assunto.assunto.id, true, assunto.modulo.id);
           revisaoCriada = true;
         }

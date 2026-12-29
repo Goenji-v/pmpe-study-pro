@@ -30,12 +30,13 @@ export default function AssociacoesConteudo({materiaId}:{materiaId?:string}) {
   if(!entradas.length) return null;
   return <aside className="associacoes-conteudo" aria-label="Associações de assuntos">
     <details>
-      <summary>{pendentes.length ? pendentes.length+" nome(s) precisam de associação" : "Organizar assuntos e vincular materiais"}</summary>
+      <summary>{pendentes.length ? pendentes.length + (pendentes.length === 1 ? " assunto separado" : " assuntos separados") + " · conferir vínculos" : "Organizar assuntos e vincular materiais"}</summary>
+      <p>O Study Pro reúne nomes equivalentes na mesma matéria. Você pode estudar os demais assuntos separadamente ou ajustar os vínculos aqui.</p>
       <div className="associacao-conteudo-item"><label>Qual conteúdo você quer organizar?
         <select value={selecionada?chave:""} onChange={e=>setChave(e.target.value)}>
           <option value="">Escolha a origem</option>
           {[...pendentes,...livres.filter(e=>!pendentes.includes(e))].map(e=>
-            <option value={chaveDe(e)} key={e.materia.id+e.assunto.id}>{pendentes.includes(e)?"Pendente · ":""}{e.materia.nome} → {e.assunto.nome}</option>)}
+            <option value={chaveDe(e)} key={e.materia.id+e.assunto.id}>{pendentes.includes(e)?"Separado · ":""}{e.materia.nome} → {e.assunto.nome}</option>)}
         </select>
       </label></div>
       {selecionada && <Editor key={chave} entrada={selecionada} entradas={entradas} fechar={()=>setChave("")}/>}

@@ -9,7 +9,7 @@ import type {
   TipoSessao,
 } from "../../types";
 import { listarModulosDaMateria, listarAssuntosUnificadosComModulo } from "./navegarConteudos";
-import { identificarPastaConteudo } from "../../utils/identidadeConteudo";
+import { identificarBlocoConteudo } from "../../utils/blocosConteudo";
 import {
   materiasEquivalentes,
   scoreAssociacaoAssunto,
@@ -81,7 +81,7 @@ export function localizarReferenciaCanonica(
       const nomes = lista.filter(({assunto}) => [assunto.nome,...(assunto.nomesAlternativos ?? [])]
         .some(nome => normalizar(nome) === normalizar(entrada.assunto!)));
       if (nomes.length === 1) return {materia:materiaUnificada,...nomes[0]};
-      const identidade = identificarPastaConteudo(materiaUnificada.nome,entrada.assunto);
+      const identidade = identificarBlocoConteudo(materiaUnificada.nome,entrada.assunto);
       if (identidade.status === "revisar") return null;
       const porIdentidade = lista.filter(({assunto}) => assunto.identidadeConteudo?.id === identidade.id);
       if (porIdentidade.length === 1) return {materia:materiaUnificada,...porIdentidade[0]};
