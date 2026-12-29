@@ -1,7 +1,8 @@
-import { correspondeFiltroCatalogo, filtroMateriaCatalogo } from "./filtrosCatalogoIA";
+import { correspondeFiltroCatalogo, filtroMateriaCatalogo, nomesAssuntoCatalogo, filtroAssuntoCatalogo } from "./filtrosCatalogoIA";
 import { supabase } from "../lib/supabase";
 import type { Dificuldade, OrigemQuestao, QuestaoIA } from "../types/index";
 import {
+  pertenceAoCatalogo,
   fingerprintQuestaoIA,
   reconciliarQuestoesComCatalogo,
   normalizarChaveIA,
@@ -45,6 +46,7 @@ export type FiltrosCatalogoIA = {
   dificuldade: "Fácil" | "Média" | "Difícil" | "Mista";
   quantidade: number;
   preferencia: PreferenciaReusoIA;
+  nomesAssunto?: Set<string>;
   concursoAlvo?: string;
 };
 
@@ -241,7 +243,7 @@ export async function consultarResumoCatalogoIA(
 
 export async function atualizarQuestoesAntesDoTreino(questoes: QuestaoIA[]) {
   if (questoes.length === 0) return [];
-  const ids = [...new Set(questoes.map((q) => q.id).filter(ehUuid))];
+  const ids = [...new Set(questoes.filter(pertenceAoCatalogo).map((q) => q.id))];
   if (ids.length === 0) return questoes;
 
   const { data: authData } = await supabase.auth.getUser();
@@ -265,12 +267,7 @@ export async function atualizarQuestoesAntesDoTreino(questoes: QuestaoIA[]) {
     ativas.push(...((data ?? []) as LinhaCatalogoIA[]).filter(ehQuestaoValida).map(converterLinha));
   }
 
-  const idsCatalogados = new Set(ids);
-  const locaisSemCatalogo = questoes.filter((q) => !idsCatalogados.has(q.id));
-  return [
-    ...reconciliarQuestoesComCatalogo(questoes.filter((q) => idsCatalogados.has(q.id)), ativas),
-    ...locaisSemCatalogo,
-  ];
+  return reconciliarQuestoesComCatalogo(questoes, ativas, pertenceAoCatalogo);
 }
 
 export async function salvarQuestoesGeradasNoCatalogo(
@@ -337,7 +334,7 @@ export async function registrarRespostasQuestoesIA(
   respostas: Record<string, string>
 ) {
   const respondidas = questoes.filter(
-    (questao) => respostas[questao.id] && ehUuid(questao.id)
+    (questao) => respostas[questao.id] && pertenceAoCatalogo(questao)
   );
 
   if (respondidas.length === 0) return;
@@ -365,6 +362,8 @@ export async function registrarRespostasQuestoesIA(
 
 async function buscarCandidatas(filtros: FiltrosCatalogoIA) {
   const linhas: LinhaCatalogoIA[] = [];
+  const assuntos = filtros.nomesAssunto ?? nomesAssuntoCatalogo(filtros.materia, filtros.assunto);
+  if (!assuntos.size) return [];
   const tamanhoPagina = 500;
   // Paginação estável evita perder candidatas quando o catálogo passa de 1.000.
   for (let inicio = 0; ; inicio += tamanhoPagina) {
@@ -376,7 +375,7 @@ async function buscarCandidatas(filtros: FiltrosCatalogoIA) {
       .eq("compatibilidade_edital", "direta")
       .eq("concurso_alvo", filtros.concursoAlvo?.trim() || "PMPE")
       .or(filtroMateriaCatalogo(filtros.materia))
-      .or(`assunto_chave.eq.${JSON.stringify(normalizarChaveIA(filtros.assunto))},assunto_chave.is.null`)
+      .or(filtroAssuntoCatalogo(assuntos))
       .order("id")
       .range(inicio, inicio + tamanhoPagina - 1);
 
@@ -386,7 +385,7 @@ async function buscarCandidatas(filtros: FiltrosCatalogoIA) {
     const { data, error } = await consulta;
     if (error) throw new Error(`Não foi possível consultar o banco compartilhado: ${error.message}`);
     const pagina = (data ?? []) as LinhaCatalogoIA[];
-    linhas.push(...pagina.filter(linha => correspondeFiltroCatalogo(linha, filtros) && ehQuestaoValida(linha)));
+    linhas.push(...pagina.filter(linha => correspondeFiltroCatalogo(linha, filtros, assuntos) && ehQuestaoValida(linha)));
     if (pagina.length < tamanhoPagina) break;
   }
   return linhas.map(converterLinha);
@@ -494,10 +493,4 @@ function converterDificuldade(
   if (dificuldade === "Fácil") return "facil";
   if (dificuldade === "Difícil") return "dificil";
   return "media";
-}
-
-function ehUuid(valor: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    valor
-  );
 }

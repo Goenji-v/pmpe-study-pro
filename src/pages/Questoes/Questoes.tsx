@@ -1,3 +1,4 @@
+import { validarRegistroQuestoes } from "../../utils/validarRegistroQuestoes";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import { useEffect, useState } from "react";
 import "./Questoes.css";
@@ -82,19 +83,9 @@ export default function Questoes() {
       return;
     }
 
-    if (certas < 0 || erradas < 0 || minutos < 0) {
-      showToast(
-        "Certas, erradas e minutos não podem ser negativos.",
-        "error"
-      );
-      return;
-    }
-
-    if (certas + erradas === 0) {
-      showToast(
-        "Informe pelo menos uma questão certa ou errada.",
-        "warning"
-      );
+    const erro = validarRegistroQuestoes(certas, erradas, minutos);
+    if (erro) {
+      showToast(erro, "warning");
       return;
     }
 

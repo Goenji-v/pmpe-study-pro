@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import { CHAVE_ORIGEM_REVISAO_QUESTOES, type OrigemRevisaoIA } from "../../utils/resultadoQuestoesIA";
+import { dividirAssuntosCatalogo } from "../../services/filtrosCatalogoIA";
 import { useNavigate } from "react-router-dom";
 
 import "./GerarSimuladoIA.css";
@@ -337,6 +338,11 @@ export default function GerarSimuladoIA() {
     return selecionados;
   }, [assuntoPersonalizado, assuntosSelecionados, opcoesAssuntos]);
 
+  const lotesCatalogo = useMemo(
+    () => dividirAssuntosCatalogo(materiaSelecionada, assuntosParaGerar.map(item => item.assunto)),
+    [materiaSelecionada, assuntosParaGerar]
+  );
+
   const validacaoMultiAssunto = useMemo(
     () =>
       validarGeracaoMultiAssunto(
@@ -394,8 +400,9 @@ export default function GerarSimuladoIA() {
         }
         const historico = preferenciaReuso==="banco" ? new Set<string>() : await listarIdsRespondidos();
         const resumos = await Promise.all(
-          assuntosParaGerar.map((item) =>
+          assuntosParaGerar.map((item, indice) =>
             consultarResumoCatalogoIA({
+              nomesAssunto: lotesCatalogo[indice],
               materia: materiaSelecionada,
               materiaId: materiaAtual?.id,
               modulo: item.modulo,
@@ -468,6 +475,7 @@ export default function GerarSimuladoIA() {
     conteudosSemana,
     tentativaBanco,
     assuntosParaGerar,
+    lotesCatalogo,
     banca,
     configuracoes.concurso,
     dificuldade,
@@ -550,6 +558,7 @@ export default function GerarSimuladoIA() {
     const concursoAlvo = configuracoes.concurso || "PMPE";
 
     const selecaoCatalogo = await selecionarDoCatalogoIA({
+      nomesAssunto: lotesCatalogo[indice],
       materia: materiaSelecionada,
       materiaId: materiaAtual?.id,
       modulo: item.modulo,

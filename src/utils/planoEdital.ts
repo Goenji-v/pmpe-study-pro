@@ -6,12 +6,28 @@ import {
   type AnaliseEdital,
   type ConfiguracoesComEdital,
   type DiaPlanoEdital,
+  type EditalAtivo,
   type DiaSemanaId,
   type MateriaEdital,
   type PlanoEdital,
   type PrioridadeEdital,
   type SemanaPlanoEdital,
 } from "../types/editalInteligente";
+
+type DocumentoEdital = Pick<EditalAtivo, "storagePath" | "nomeArquivo">;
+
+export async function confirmarPdfDoPlano(
+  anterior: (DocumentoEdital & { catalogoId?: string }) | undefined | null,
+  enviado: DocumentoEdital | null,
+  arquivo: File | null,
+  enviar: (arquivo: File, id: string) => Promise<DocumentoEdital>
+) {
+  // Se o upload inicial falhou, a análise é do arquivo novo. Nunca usar o PDF antigo nesse caso.
+  const pdf = enviado ?? (arquivo ? await enviar(arquivo, crypto.randomUUID()) :
+    anterior && !anterior.catalogoId ? anterior : null);
+  if (!pdf?.storagePath) throw new Error("O PDF ainda não foi salvo. Selecione novamente o arquivo e tente aplicar o plano.");
+  return { pdf, usaNovoPdf: Boolean(enviado || arquivo) };
+}
 
 const ORDEM_PRIORIDADE: Record<PrioridadeEdital, number> = {
   alta: 3,

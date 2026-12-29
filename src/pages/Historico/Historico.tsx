@@ -1,3 +1,4 @@
+import { validarRegistroQuestoes } from "../../utils/validarRegistroQuestoes";
 import { useLixeira } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
 import { useState } from "react";
@@ -90,24 +91,20 @@ export default function Historico() {
       return;
     }
 
-    if (
-      registroEditado.certas < 0 ||
-      registroEditado.erradas < 0 ||
-      registroEditado.minutos < 0
-    ) {
-      alert("Os valores não podem ser negativos.");
-      return;
-    }
-
-    if (registroEditado.certas + registroEditado.erradas === 0) {
-      alert("Informe pelo menos uma questão certa ou errada.");
+    const erro = validarRegistroQuestoes(registroEditado.certas, registroEditado.erradas, registroEditado.minutos);
+    if (erro) {
+      alert(erro);
       return;
     }
 
     setQuestoes((registrosAnteriores) =>
       registrosAnteriores.map((registro) =>
         registro.id === registroEditado.id
-          ? registroEditado
+          ? registro.materiaId === registroEditado.materiaId && registro.assuntoId === registroEditado.assuntoId &&
+            registro.moduloId === registroEditado.moduloId && registro.assunto === registroEditado.assunto &&
+            registro.materia === registroEditado.materia
+            ? registroEditado
+            : { ...registroEditado, aulaId: undefined, aulaNome: undefined }
           : registro
       )
     );

@@ -1,3 +1,4 @@
+import { aplicarEdicaoSessao } from "../../services/conteudos/sincronizacaoCanonica";
 import { useLixeira } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
 import { useEstadoNavegacao } from "../../hooks/useEstadoNavegacao";
@@ -18,7 +19,7 @@ import type {
 export default function HistoricoSessoes() {
   const guardar = useLixeira();
   const location = useLocation();
-  const { sessoes, setSessoes } = useApp();
+  const { materias, sessoes, setSessoes } = useApp();
   const { showToast } = useToast();
 
   const [busca, setBusca] = useEstadoNavegacao("historico:busca", "");
@@ -140,7 +141,7 @@ export default function HistoricoSessoes() {
       return;
     }
 
-    if (sessaoEditada.minutos <= 0) {
+    if (!Number.isFinite(sessaoEditada.minutos) || sessaoEditada.minutos <= 0) {
       showToast(
         "O tempo precisa ser maior que zero.",
         "warning"
@@ -151,17 +152,7 @@ export default function HistoricoSessoes() {
     setSessoes((anteriores) =>
       anteriores.map((sessao) =>
         sessao.id === sessaoEditada.id
-          ? {
-              ...sessaoEditada,
-              materia:
-                sessaoEditada.materia.trim(),
-              assunto:
-                sessaoEditada.assunto.trim(),
-              objetivo:
-                sessaoEditada.objetivo?.trim(),
-              observacao:
-                sessaoEditada.observacao?.trim(),
-            }
+          ? aplicarEdicaoSessao(materias, sessao, sessaoEditada)
           : sessao
       )
     );

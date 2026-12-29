@@ -517,8 +517,11 @@ test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincro
   await page.locator("#materia").selectOption({ label: "DIREITO CONSTITUCIONAL" });
   await page.locator("#modulo").selectOption({ index: 1 });
   await page.locator("#assunto").selectOption({ label: "NACIONALIDADE" });
-  await page.locator("#certas").fill("8");
+  await page.locator("#certas").fill("1.5");
   await page.locator("#erradas").fill("7");
+  await page.getByRole("button", { name: "Salvar registro" }).click();
+  await expect(page.getByText(/Use números inteiros/).first()).toBeVisible();
+  await page.locator("#certas").fill("8");
   await page.getByRole("button", { name: "Salvar registro" }).click();
   await expect.poll(() => nuvem.ler()?.questoes).toEqual([
     expect.objectContaining({ assuntoId, certas: 8, erradas: 7 }),
@@ -1153,4 +1156,53 @@ test("Central reúne as aulas de Segurança da Informação em uma revisão com 
   await expect(page.locator(".central-aula-atual")).toHaveText(titulo);
   await page.getByRole("button",{name:"Digitar outro assunto"}).click();
   await expect(page.getByPlaceholder("Ou digite um assunto personalizado")).toHaveValue("");
+});
+
+test("questão pessoal com duas alternativas permanece no treino após recarregar", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/banco-questoes");
+  const cadastro = page.locator(".banco-cadastro-manual");
+  await cadastro.locator("summary").click();
+  await cadastro.getByPlaceholder("Ex.: Língua Portuguesa").fill("Informática");
+  await cadastro.getByPlaceholder("Ex.: Morfologia").fill("Geral");
+  await cadastro.getByPlaceholder("Ex.: Substantivos").fill("Backup");
+  await cadastro.getByPlaceholder("Digite o enunciado da questão.").fill("Backup é uma cópia de segurança.");
+  await cadastro.locator(".banco-form-group").filter({hasText:"Alternativa A"}).locator("input").fill("Certo");
+  await cadastro.locator(".banco-form-group").filter({hasText:"Alternativa B"}).locator("input").fill("Errado");
+  await cadastro.getByRole("button", {name:"Salvar questão"}).click();
+  await page.locator("button.treinar").first().click();
+  const alternativas = page.locator(".resolver-ia-alternativa");
+  await expect(alternativas).toHaveCount(2);
+  await page.reload();
+  await expect(alternativas).toHaveCount(2);
+  await page.getByRole("button", { name: /Começar agora/ }).click();
+  await alternativas.first().click();
+  await expect(alternativas.first()).toHaveClass(/selecionada/);
+});
+
+test("missão de reforço abre o gerador com a matéria e o assunto selecionados", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/estudos");
+  await page.locator("#nova-materia").fill("INFORMÁTICA");
+  await page.getByLabel("Primeiro assunto (opcional)").fill("BACKUP");
+  await page.getByRole("button", {name:"Adicionar",exact:true}).click();
+  await expect.poll(() => nuvem.ler()?.materias?.length).toBe(1);
+  await page.goto("/registrar-questoes");
+  await page.locator("#materia").selectOption({index:1});
+  await page.locator("#modulo").selectOption({index:1});
+  await page.locator("#assunto").selectOption({index:1});
+  await page.locator("#certas").fill("3");
+  await page.locator("#erradas").fill("7");
+  await page.getByRole("button", {name:"Salvar registro"}).click();
+  await expect.poll(() => nuvem.ler()?.questoes?.length).toBe(1);
+  await page.goto("/inteligencia?aba=central");
+  const missao = page.locator(".inteligencia-item-missao").filter({hasText:/Reforçar .*backup/i});
+  await missao.getByRole("button",{name:"Abrir"}).click();
+  await expect(page.locator("#gerar-ia-materia")).toHaveValue(/informática/i);
+  await expect(page.locator(".gerar-ia-assunto-chip.selecionado")).toHaveText(/backup/i);
+  expect(nuvem.ler()?.revisoes).toHaveLength(0);
 });

@@ -18,7 +18,8 @@ import type {
   RegistroQuestao,
 } from "../../types";
 
-import { normalizarBancaConcurso } from "../../utils/bancasConcurso";
+import { calcularMetricasConsolidadas } from "../../utils/metricasConsolidadas";
+import { calcularDesempenhoAssuntos, calcularDesempenhoBancas, calcularDesempenhoMaterias } from "../../services/inteligencia/calcularCentralInteligencia";
 
 import "./CentralQuestoes.css";
 
@@ -70,35 +71,18 @@ export default function CentralQuestoes() {
     [questoes]
   );
 
-  const materias = useMemo(
-    () =>
-      agruparDesempenho(
-        questoes,
-        (registro) =>
-          registro.materia
-      ),
+  const materias = useMemo(() =>
+    calcularDesempenhoMaterias(questoes, [], []).map(item => ({ ...item, nome: item.materia })),
     [questoes]
   );
 
-  const bancas = useMemo(
-    () =>
-      agruparDesempenho(
-        questoes,
-        (registro) =>
-          normalizarBancaConcurso(
-            registro.banca
-          )
-      ),
+  const bancas = useMemo(() =>
+    calcularDesempenhoBancas(questoes).map(item => ({ ...item, nome: item.banca })),
     [questoes]
   );
 
-  const assuntos = useMemo(
-    () =>
-      agruparDesempenho(
-        questoes,
-        (registro) =>
-          `${registro.materia} — ${registro.assunto}`
-      ),
+  const assuntos = useMemo(() =>
+    calcularDesempenhoAssuntos(questoes).map(item => ({ ...item, nome: `${item.materia} — ${item.assunto}` })),
     [questoes]
   );
 
@@ -405,7 +389,7 @@ function VisaoGeral({
         <CardResumo
           titulo="Questões"
           valor={resumo.total}
-          detalhe={`${resumo.certas} certas e ${resumo.erradas} erradas`}
+          detalhe={`${resumo.certas} certas e ${resumo.erradas} erradas ou em branco`}
           icone="📝"
         />
 
@@ -758,7 +742,7 @@ function CardAssunto({
 
         <p>
           {item.certas} certas •{" "}
-          {item.erradas} erradas •{" "}
+          {item.erradas} erradas ou em branco •{" "}
           {item.total} questões
         </p>
       </div>
@@ -786,117 +770,11 @@ function MensagemPositiva({
 function calcularResumo(
   questoes: RegistroQuestao[]
 ) {
-  const resumo =
-    questoes.reduce(
-      (acumulador, registro) => {
-        acumulador.certas +=
-          registro.certas;
-
-        acumulador.erradas +=
-          registro.erradas;
-
-        acumulador.minutos +=
-          registro.minutos;
-
-        return acumulador;
-      },
-      {
-        certas: 0,
-        erradas: 0,
-        minutos: 0,
-      }
-    );
-
-  const total =
-    resumo.certas +
-    resumo.erradas;
-
-  const percentual =
-    total === 0
-      ? 0
-      : Math.round(
-          (resumo.certas /
-            total) *
-            100
-        );
-
+  const metricas = calcularMetricasConsolidadas({ questoes, sessoes: [], simulados: [] });
   return {
-    ...resumo,
-    total,
-    percentual,
+    certas: metricas.certas, erradas: metricas.erradas + metricas.emBranco,
+    minutos: metricas.minutos, total: metricas.questoes, percentual: metricas.aproveitamento,
   };
-}
-
-function agruparDesempenho(
-  questoes: RegistroQuestao[],
-  obterNome: (
-    registro: RegistroQuestao
-  ) => string
-): DesempenhoAgrupado[] {
-  const grupos =
-    new Map<
-      string,
-      {
-        certas: number;
-        erradas: number;
-      }
-    >();
-
-  questoes.forEach(
-    (registro) => {
-      const nome =
-        obterNome(registro);
-
-      const grupoAtual =
-        grupos.get(nome) || {
-          certas: 0,
-          erradas: 0,
-        };
-
-      grupoAtual.certas +=
-        registro.certas;
-
-      grupoAtual.erradas +=
-        registro.erradas;
-
-      grupos.set(
-        nome,
-        grupoAtual
-      );
-    }
-  );
-
-  return Array.from(
-    grupos.entries()
-  ).map(
-    ([
-      nome,
-      desempenho,
-    ]) => {
-      const total =
-        desempenho.certas +
-        desempenho.erradas;
-
-      const percentual =
-        total === 0
-          ? 0
-          : Math.round(
-              (desempenho.certas /
-                total) *
-                100
-            );
-
-      return {
-        nome,
-        certas:
-          desempenho.certas,
-        erradas:
-          desempenho.erradas,
-        total,
-        percentual,
-      };
-    }
-  );
 }
 
 function calcularUltimosSeteDias(
@@ -988,11 +866,11 @@ function calcularUltimosSeteDias(
         registro.certas;
 
       dia.erradas +=
-        registro.erradas;
+        registro.erradas + (registro.emBranco ?? 0);
 
       dia.total +=
         registro.certas +
-        registro.erradas;
+        registro.erradas + (registro.emBranco ?? 0);
     }
   );
 

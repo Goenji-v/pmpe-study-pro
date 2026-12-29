@@ -50,6 +50,7 @@ import {
 } from "../../services/seguranca/backupMigracaoEditalService";
 import { useAuth } from "../../context/AuthContext";
 import {
+  confirmarPdfDoPlano,
   gerarPlanoEdital,
   mesclarMateriasDoEdital,
   normalizarAnaliseEdital,
@@ -541,34 +542,8 @@ export default function MeuEdital() {
           pdfAntigoParaRemover = editalAnterior.storagePath;
         }
       } else {
-        let pdf =
-          pdfNovo ??
-          (editalAnterior && !editalAnterior.catalogoId
-            ? {
-                storagePath: editalAnterior.storagePath,
-                nomeArquivo: editalAnterior.nomeArquivo,
-              }
-            : null);
-        let pdfEnviadoAgora = false;
-
-        if (!pdf && arquivo) {
-          pdf = await enviarPdfEdital(
-            arquivo,
-            crypto.randomUUID()
-          );
-          setPdfNovo(pdf);
-          pdfEnviadoAgora = true;
-        }
-
-        if (!pdf) {
-          throw new Error(
-            "O PDF ainda não foi salvo. Selecione novamente o arquivo e tente aplicar o plano."
-          );
-        }
-
-        const usaNovoPdf = Boolean(
-          pdfNovo || pdfEnviadoAgora
-        );
+        const { pdf, usaNovoPdf } = await confirmarPdfDoPlano(editalAnterior, pdfNovo, arquivo, enviarPdfEdital);
+        if (usaNovoPdf && !pdfNovo) setPdfNovo(pdf);
         const id =
           editalAnterior?.id &&
           !editalAnterior.catalogoId &&
@@ -884,17 +859,17 @@ export default function MeuEdital() {
             <input
               type="file"
               accept="application/pdf,.pdf"
+              disabled={processando || aplicando}
               onChange={(evento) => {
                 const novoArquivo = evento.target.files?.[0] ?? null;
+                if (!novoArquivo) return;
                 setArquivo(novoArquivo);
                 setErroProcessamento(null);
                 setCatalogoSelecionadoId("");
-                if (novoArquivo) {
-                  setAnalise(null);
-                  setPlanoPrevio(null);
-    setMigracaoPrevia(null);
-                  setPdfNovo(null);
-                }
+                setAnalise(null);
+                setPlanoPrevio(null);
+                setMigracaoPrevia(null);
+                setPdfNovo(null);
               }}
             />
             <strong>{arquivo?.name ?? "Selecionar PDF"}</strong>
@@ -926,7 +901,7 @@ export default function MeuEdital() {
           <button
             type="button"
             className="edital-botao-principal"
-            disabled={!arquivo || processando}
+            disabled={!arquivo || processando || aplicando}
             onClick={() => void processarPdf()}
           >
             {processando
@@ -1009,7 +984,7 @@ export default function MeuEdital() {
               <button
                 type="button"
                 className="edital-botao-secundario edital-reanalisar-cargo"
-                disabled={!arquivo || processando}
+                disabled={!arquivo || processando || aplicando}
                 onClick={() => void processarPdf()}
               >
                 {arquivo
@@ -1262,7 +1237,7 @@ export default function MeuEdital() {
           <button
             type="button"
             className="edital-botao-principal"
-            disabled={aplicando}
+            disabled={aplicando || processando}
             onClick={() => void aplicarPlano()}
           >
             {aplicando

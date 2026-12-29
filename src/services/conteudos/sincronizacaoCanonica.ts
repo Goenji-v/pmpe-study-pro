@@ -176,6 +176,25 @@ export function criarDadosSessaoDaMissao(
   };
 }
 
+/** A troca de conteúdo é explícita. Os IDs antigos teriam prioridade sobre os nomes editados. */
+export function aplicarEdicaoSessao(materias: Materia[], anterior: SessaoEstudo, edicao: SessaoEstudo): SessaoEstudo {
+  const materia = edicao.materia.trim();
+  const assunto = edicao.assunto.trim();
+  const nova = { ...edicao, materia, assunto, objetivo: edicao.objetivo?.trim(), observacao: edicao.observacao?.trim() };
+  if (normalizar(materia) === normalizar(anterior.materia) && normalizar(assunto) === normalizar(anterior.assunto)) return nova;
+
+  const ref = localizarReferenciaCanonica(materias, { materia, assunto });
+  if (ref && ref.materia.id === anterior.materiaId && ref.assunto.id === anterior.assuntoId) return nova;
+  return {
+    ...nova,
+    materia: ref?.materia.nome ?? materia, materiaId: ref?.materia.id,
+    modulo: ref?.modulo.nome, moduloId: ref?.modulo.id,
+    assunto: ref?.assunto.nome ?? assunto, assuntoId: ref?.assunto.id,
+    aulaId: undefined, aulaNome: undefined, revisaoId: undefined,
+    missaoId: undefined, semana: undefined, dia: undefined,
+  };
+}
+
 export function reconciliarSessoesComConteudos(
   materias: Materia[],
   sessoes: SessaoEstudo[]

@@ -30,6 +30,7 @@ export type DesempenhoBanca = {
 };
 
 export type MissaoDia = {
+  revisaoId?: string;
   id: string;
   tipo:
     | "revisao"

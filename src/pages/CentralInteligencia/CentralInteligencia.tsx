@@ -1,4 +1,5 @@
-import { armazenamentoLocalDaConta as localStorage } from "../../services/armazenamentoConta";
+import { chaveDaMateria } from "../../utils/desempenhoMaterias";
+import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -22,7 +23,7 @@ import {
 
 export default function CentralInteligencia() {
   const navigate = useNavigate();
-  const { questoes, sessoes, revisoes, simulados, configuracoes } = useApp();
+  const { materias, questoes, sessoes, revisoes, simulados, configuracoes } = useApp();
 
   const dados = useMemo(
     () =>
@@ -47,22 +48,29 @@ export default function CentralInteligencia() {
   );
 
   function abrirMissao(missao: MissaoDia) {
-    localStorage.setItem(
-      "pmpe_missao_inteligente_atual",
-      JSON.stringify({ ...missao, criadaEm: new Date().toISOString() })
-    );
+    if (missao.revisaoId) {
+      navigate(missao.rota, { state: { revisaoId: missao.revisaoId } });
+      return;
+    }
+    const cadastro = materias.find(m => m.nome === missao.materia) ??
+      materias.find(m => chaveDaMateria(m.nome) === chaveDaMateria(missao.materia));
+    const materia = cadastro?.nome ?? missao.materia;
+    if (missao.tipo === "questoes") {
+      sessionStorage.setItem("pmpe:gerar-ia:prefill", JSON.stringify({
+        materia, assunto: missao.assunto, quantidade: missao.quantidadeQuestoes,
+        banca: configuracoes.bancaPadrao,
+      }));
+    }
+    if (missao.tipo === "estudo") {
+      navigate(missao.rota, { state: { prefillSessao: {
+        tipo: "aula", materia, materiaId: cadastro?.id, assunto: missao.assunto ?? "", objetivo: missao.titulo,
+      } } });
+      return;
+    }
     navigate(missao.rota);
   }
 
   function iniciarMissaoCompleta() {
-    localStorage.setItem(
-      "pmpe_missao_inteligente_dia",
-      JSON.stringify({
-        data: new Date().toISOString(),
-        missoes: dados.missoes,
-        tempoTotal: dados.tempoMissao,
-      })
-    );
     const primeiraMissao = dados.missoes[0];
     if (primeiraMissao) abrirMissao(primeiraMissao);
     else navigate("/central-estudos");

@@ -229,7 +229,7 @@ export default function ResolverSimuladoIA() {
         subassunto: item.subassunto,
         dificuldade: item.dificuldade,
         enunciado: item.enunciado,
-        alternativas: Object.entries(item.alternativas).map(([id, texto]) => ({
+        alternativas: Object.entries(item.alternativas).filter(([, texto]) => texto.trim()).map(([id, texto]) => ({
           id,
           texto,
         })),
@@ -1311,7 +1311,7 @@ export default function ResolverSimuladoIA() {
                 LetraAlternativa,
                 string
               ][]
-            ).map(
+            ).filter(([, texto]) => texto.trim()).map(
               ([
                 letra,
                 texto,
