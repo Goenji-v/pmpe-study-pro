@@ -1,7 +1,8 @@
-import { correspondeFiltroCatalogo, filtroMateriaCatalogo } from "./filtrosCatalogoIA";
+import { correspondeFiltroCatalogo, filtroMateriaCatalogo, nomesAssuntoCatalogo, filtroAssuntoCatalogo } from "./filtrosCatalogoIA";
 import { supabase } from "../lib/supabase";
 import type { Dificuldade, OrigemQuestao, QuestaoIA } from "../types/index";
 import {
+  pertenceAoCatalogo,
   fingerprintQuestaoIA,
   reconciliarQuestoesComCatalogo,
   normalizarChaveIA,
@@ -45,6 +46,7 @@ export type FiltrosCatalogoIA = {
   dificuldade: "Fácil" | "Média" | "Difícil" | "Mista";
   quantidade: number;
   preferencia: PreferenciaReusoIA;
+  nomesAssunto?: Set<string>;
   concursoAlvo?: string;
 };
 
@@ -63,7 +65,7 @@ export async function selecionarDoCatalogoIA(
 ) {
   const questoes = await buscarCandidatas(filtros);
   const idsRespondidos =
-    filtros.preferencia === "nao_respondidas"
+    filtros.preferencia !== "banco"
       ? await listarIdsRespondidos()
       : new Set<string>();
 
@@ -109,6 +111,7 @@ export async function selecionarDoCatalogoParaSimuladoIA(
   ) {
     return {
       reutilizadas: [] as QuestaoIA[],
+      totalCompativeis:0, naoRespondidas:0,
       quantidadeGerar: Math.max(
         0,
         entrada.quantidade
@@ -117,7 +120,7 @@ export async function selecionarDoCatalogoParaSimuladoIA(
   }
 
   const idsRespondidos =
-    entrada.preferencia === "nao_respondidas"
+    entrada.preferencia !== "banco"
       ? await listarIdsRespondidos()
       : new Set<string>();
 
@@ -201,7 +204,10 @@ export async function selecionarDoCatalogoParaSimuladoIA(
     });
   }
 
+  const idsUnicos = [...new Set(lotes.flat().map(q=>q.id))];
   return {
+    totalCompativeis:idsUnicos.length,
+    naoRespondidas:idsUnicos.filter(id=>!idsRespondidos.has(id)).length,
     reutilizadas,
     quantidadeGerar: Math.max(
       0,
@@ -211,10 +217,11 @@ export async function selecionarDoCatalogoParaSimuladoIA(
 }
 
 export async function consultarResumoCatalogoIA(
-  filtros: FiltrosCatalogoIA
+  filtros: FiltrosCatalogoIA,
+  historico?: ReadonlySet<string>
 ) {
   const questoes = await buscarCandidatas(filtros);
-  const idsRespondidos = await listarIdsRespondidos();
+  const idsRespondidos = historico ?? await listarIdsRespondidos();
   const naoRespondidas = questoes.filter(
     (questao) => !idsRespondidos.has(questao.id)
   );
@@ -236,7 +243,7 @@ export async function consultarResumoCatalogoIA(
 
 export async function atualizarQuestoesAntesDoTreino(questoes: QuestaoIA[]) {
   if (questoes.length === 0) return [];
-  const ids = [...new Set(questoes.map((q) => q.id).filter(ehUuid))];
+  const ids = [...new Set(questoes.filter(pertenceAoCatalogo).map((q) => q.id))];
   if (ids.length === 0) return questoes;
 
   const { data: authData } = await supabase.auth.getUser();
@@ -260,12 +267,7 @@ export async function atualizarQuestoesAntesDoTreino(questoes: QuestaoIA[]) {
     ativas.push(...((data ?? []) as LinhaCatalogoIA[]).filter(ehQuestaoValida).map(converterLinha));
   }
 
-  const idsCatalogados = new Set(ids);
-  const locaisSemCatalogo = questoes.filter((q) => !idsCatalogados.has(q.id));
-  return [
-    ...reconciliarQuestoesComCatalogo(questoes.filter((q) => idsCatalogados.has(q.id)), ativas),
-    ...locaisSemCatalogo,
-  ];
+  return reconciliarQuestoesComCatalogo(questoes, ativas, pertenceAoCatalogo);
 }
 
 export async function salvarQuestoesGeradasNoCatalogo(
@@ -332,7 +334,7 @@ export async function registrarRespostasQuestoesIA(
   respostas: Record<string, string>
 ) {
   const respondidas = questoes.filter(
-    (questao) => respostas[questao.id] && ehUuid(questao.id)
+    (questao) => respostas[questao.id] && pertenceAoCatalogo(questao)
   );
 
   if (respondidas.length === 0) return;
@@ -360,6 +362,8 @@ export async function registrarRespostasQuestoesIA(
 
 async function buscarCandidatas(filtros: FiltrosCatalogoIA) {
   const linhas: LinhaCatalogoIA[] = [];
+  const assuntos = filtros.nomesAssunto ?? nomesAssuntoCatalogo(filtros.materia, filtros.assunto);
+  if (!assuntos.size) return [];
   const tamanhoPagina = 500;
   // Paginação estável evita perder candidatas quando o catálogo passa de 1.000.
   for (let inicio = 0; ; inicio += tamanhoPagina) {
@@ -371,7 +375,7 @@ async function buscarCandidatas(filtros: FiltrosCatalogoIA) {
       .eq("compatibilidade_edital", "direta")
       .eq("concurso_alvo", filtros.concursoAlvo?.trim() || "PMPE")
       .or(filtroMateriaCatalogo(filtros.materia))
-      .or(`assunto_chave.eq.${JSON.stringify(normalizarChaveIA(filtros.assunto))},assunto_chave.is.null`)
+      .or(filtroAssuntoCatalogo(assuntos))
       .order("id")
       .range(inicio, inicio + tamanhoPagina - 1);
 
@@ -381,25 +385,22 @@ async function buscarCandidatas(filtros: FiltrosCatalogoIA) {
     const { data, error } = await consulta;
     if (error) throw new Error(`Não foi possível consultar o banco compartilhado: ${error.message}`);
     const pagina = (data ?? []) as LinhaCatalogoIA[];
-    linhas.push(...pagina.filter(linha => correspondeFiltroCatalogo(linha, filtros) && ehQuestaoValida(linha)));
+    linhas.push(...pagina.filter(linha => correspondeFiltroCatalogo(linha, filtros, assuntos) && ehQuestaoValida(linha)));
     if (pagina.length < tamanhoPagina) break;
   }
   return linhas.map(converterLinha);
 }
 
 export async function listarIdsRespondidos() {
-  const { data, error } = await supabase
-    .from("respostas_questoes_ia")
-    .select("questao_id")
-    .limit(10000);
-
-  if (error) {
-    throw new Error(
-      `Não foi possível consultar seu histórico de questões: ${error.message}`
-    );
+  const resultado=new Set<string>();
+  const tamanho=500;
+  for(let inicio=0; ; inicio+=tamanho){
+    const {data,error}=await supabase.from("respostas_questoes_ia")
+      .select("questao_id").order("questao_id").range(inicio,inicio+tamanho-1);
+    if(error) throw new Error("Não foi possível consultar seu histórico de questões: "+error.message);
+    for(const linha of data??[]) resultado.add(String(linha.questao_id));
+    if(!data || data.length<tamanho) return resultado;
   }
-
-  return new Set((data ?? []).map((linha) => String(linha.questao_id)));
 }
 
 function converterLinha(linha: LinhaCatalogoIA): QuestaoIA {
@@ -492,10 +493,4 @@ function converterDificuldade(
   if (dificuldade === "Fácil") return "facil";
   if (dificuldade === "Difícil") return "dificil";
   return "media";
-}
-
-function ehUuid(valor: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    valor
-  );
 }

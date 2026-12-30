@@ -1,3 +1,6 @@
+import { aplicarEdicaoSessao } from "../../services/conteudos/sincronizacaoCanonica";
+import { useLixeira } from "../../hooks/useLixeira";
+import Lixeira from "../../components/Lixeira";
 import { useEstadoNavegacao } from "../../hooks/useEstadoNavegacao";
 import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -14,8 +17,9 @@ import type {
 } from "../../types/index";
 
 export default function HistoricoSessoes() {
+  const guardar = useLixeira();
   const location = useLocation();
-  const { sessoes, setSessoes } = useApp();
+  const { materias, sessoes, setSessoes } = useApp();
   const { showToast } = useToast();
 
   const [busca, setBusca] = useEstadoNavegacao("historico:busca", "");
@@ -47,6 +51,7 @@ export default function HistoricoSessoes() {
           sessao.assunto
             .toLowerCase()
             .includes(termo) ||
+          sessao.aulaNome?.toLowerCase().includes(termo) ||
           sessao.objetivo
             ?.toLowerCase()
             .includes(termo) ||
@@ -136,7 +141,7 @@ export default function HistoricoSessoes() {
       return;
     }
 
-    if (sessaoEditada.minutos <= 0) {
+    if (!Number.isFinite(sessaoEditada.minutos) || sessaoEditada.minutos <= 0) {
       showToast(
         "O tempo precisa ser maior que zero.",
         "warning"
@@ -147,17 +152,7 @@ export default function HistoricoSessoes() {
     setSessoes((anteriores) =>
       anteriores.map((sessao) =>
         sessao.id === sessaoEditada.id
-          ? {
-              ...sessaoEditada,
-              materia:
-                sessaoEditada.materia.trim(),
-              assunto:
-                sessaoEditada.assunto.trim(),
-              objetivo:
-                sessaoEditada.objetivo?.trim(),
-              observacao:
-                sessaoEditada.observacao?.trim(),
-            }
+          ? aplicarEdicaoSessao(materias, sessao, sessaoEditada)
           : sessao
       )
     );
@@ -172,10 +167,13 @@ export default function HistoricoSessoes() {
 
   function excluirSessao(id: string) {
     const confirmar = window.confirm(
-      "Deseja excluir esta sessão de estudo?"
+      "Mover esta sessão para a lixeira por 30 dias?"
     );
 
     if (!confirmar) return;
+    const registro = sessoes.find(item=>item.id===id);
+    if (!registro) return;
+    guardar({tipo:"Sessão",dado:registro});
 
     setSessoes((anteriores) =>
       anteriores.filter(
@@ -188,7 +186,7 @@ export default function HistoricoSessoes() {
     }
 
     showToast(
-      "Sessão excluída.",
+      "Sessão movida para a lixeira.",
       "info"
     );
   }
@@ -228,6 +226,7 @@ export default function HistoricoSessoes() {
         </div>
       </div>
 
+      <Lixeira />
       <div className="historico-sessoes-resumo">
         <ResumoCard
           titulo="Tempo acumulado"
@@ -592,6 +591,7 @@ export default function HistoricoSessoes() {
                           <p>
                             {sessao.assunto}
                           </p>
+                          {sessao.aulaNome && <p>{sessao.aulaNome}</p>}
                         </div>
 
                         <strong className="historico-sessao-tempo">

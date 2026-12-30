@@ -158,8 +158,8 @@
 
 .oficial-intro-acoes button:not(.secundario),
 .oficial-resultado-pendente button {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: var(--spn-red,#2563eb);
+  border-color: var(--spn-gold,#2563eb);
   color: white;
 }
 
@@ -222,7 +222,7 @@
   padding: 30px;
   border: 1px solid rgba(127, 127, 127, 0.22);
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.35);
+  background: var(--spn-inset,rgba(15, 23, 42, 0.35));
 }
 
 .oficial-intro > p,
@@ -284,7 +284,7 @@
 }
 
 .oficial-resultado-pendente > strong {
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
 }
 
 .resultado-oficial {

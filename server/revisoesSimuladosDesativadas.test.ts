@@ -98,7 +98,11 @@ test("nenhum diagnóstico cria automaticamente revisões a partir de simulados",
   assert.doesNotMatch(diagnostico, /criarRevisoes\(|Criar revisões/);
   assert.match(diagnostico, /Treinar erros/);
   assert.doesNotMatch(revisoes, /importarRevisoesIA\(|carregarRevisoesIA\(/);
-  assert.match(resolver, /revisaoAutomaticaPermitida = novoResultado\.tipo !== "simulado"/);
+  assert.doesNotMatch(resolver, /aplicarRevisoesDoResultadoIA|aplicarRevisaoAdaptativa/);
+  assert.match(resolver, /origemRevisaoDoCaderno/);
+  const manual = readFileSync("src/pages/Questoes/Questoes.tsx", "utf8");
+  assert.doesNotMatch(manual, /setRevisoes|aplicarRevisaoAdaptativa/);
+  assert.match(manual, /setQuestoes/);
 });
 
 test("Redação fica fora da agenda, conserva registros e não ocupa vagas", () => {

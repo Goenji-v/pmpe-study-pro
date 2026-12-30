@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import "./EconomiaGamificacaoBridge.css";
+import PrimeirosPassos from "../PrimeirosPassos/PrimeirosPassos";
+import { listarAssuntosDaMateria } from "../../services/conteudos/navegarConteudos";
 
 import { useApp } from "../../context/AppContext";
 import { calcularGamificacao } from "../../services/gamificacaoService";
@@ -177,6 +179,9 @@ export default function EconomiaGamificacaoBridge() {
     [economia]
   );
 
+  const totalAssuntos = useMemo(() => materias.reduce(
+    (total, materia) => total + listarAssuntosDaMateria(materia).length, 0
+  ), [materias]);
   const mostrarLogin =
     location.pathname === "/" &&
     statusNuvem !== "carregando" &&
@@ -209,7 +214,14 @@ export default function EconomiaGamificacaoBridge() {
         </div>
       )}
 
-      {mostrarLogin && recompensaLogin && (
+      <PrimeirosPassos totalAssuntos={totalAssuntos}>
+        {mostrarLogin && recompensaLogin && (
+          <button type="button" className="primeiros-passos-bonus" onClick={resgatarLogin}>
+            Resgatar {recompensaLogin.moedas} moedas de hoje
+          </button>
+        )}
+      </PrimeirosPassos>
+      {totalAssuntos > 0 && mostrarLogin && recompensaLogin && (
         <div className="economia-login-overlay" role="presentation">
           <section
             className="economia-login-card"

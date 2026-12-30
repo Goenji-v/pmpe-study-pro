@@ -2,10 +2,11 @@ import type { Revisao } from "../types";
 import { identificarGrupoIntegrado, normalizarTopicoIntegrado } from "./catalogoRevisoesIntegradas";
 import { chaveDaMateria } from "./desempenhoMaterias";
 import { materiaComRevisaoManual } from "./revisoesRegulares";
-import { identificarPastaConteudo, identidadeDaDisciplina } from "./identidadeConteudo";
+import { idBlocoRdc, identificarBlocoConteudo, topicoSeguranca } from "./blocosConteudo";
+import { identidadeDaDisciplina } from "./identidadeConteudo";
 
 type Referencia = Pick<Revisao, "materia" | "assunto"> &
-  Partial<Pick<Revisao, "escopoGrupo" | "revisaoIndividualDoAssunto" | "origemSimulado" | "id" | "integradaEmId">>;
+  Partial<Pick<Revisao, "assuntoId" | "escopoGrupo" | "revisaoIndividualDoAssunto" | "origemSimulado" | "id" | "integradaEmId">>;
 
 /**
  * Chave estável do ASSUNTO principal, e não da aula ou do ID do conteúdo.
@@ -14,13 +15,20 @@ type Referencia = Pick<Revisao, "materia" | "assunto"> &
  * independentes quando não fizerem parte destas famílias.
  */
 export function chaveAssuntoPrincipal(revisao: Referencia): string | null {
+  if (revisao.assuntoId?.startsWith("individual:")) return null;
   if (!revisao.escopoGrupo && !revisao.origemSimulado && !revisao.integradaEmId && !revisao.id?.startsWith("ia-") &&
       identidadeDaDisciplina(revisao.materia) === "legislacao") {
-    const identidade = identificarPastaConteudo(revisao.materia,revisao.assunto);
+    const identidade = identificarBlocoConteudo(revisao.materia,revisao.assunto);
     if (identidade.status === "identificado") return identidade.id;
   }
-  if (revisao.escopoGrupo || revisao.revisaoIndividualDoAssunto || revisao.origemSimulado ||
-      revisao.integradaEmId || revisao.id?.startsWith("ia-")) return null;
+  if (revisao.escopoGrupo || revisao.origemSimulado || revisao.integradaEmId || revisao.id?.startsWith("ia-")) return null;
+  // A grade RDC marca o bloco como individual. Ele ainda corresponde às aulas antigas.
+  if (chaveDaMateria(revisao.materia) === "informatica" &&
+      (revisao.assuntoId === idBlocoRdc ||
+       topicoSeguranca(revisao.assunto, !!revisao.assuntoId?.includes("rdc-pmpe-g4uvgyi")))) {
+    return "informatica:seguranca-informacao";
+  }
+  if (revisao.revisaoIndividualDoAssunto) return null;
   const grupo = identificarGrupoIntegrado(revisao);
   if (grupo) return chaveDaMateria(revisao.materia) + ":" + grupo.id;
 
@@ -47,6 +55,12 @@ export function chaveAssuntoPrincipal(revisao: Referencia): string | null {
       /^fundamentos da computacao(?:\b|$)/.test(normalizarTopicoIntegrado(revisao.assunto))) {
     return "informatica:fundamentos-computacao";
   }
+  // Duplicidade legada confirmada no checklist: mesma orientação de História.
+  // Não agrupar outros temas por semelhança de texto.
+  if (["historia", "historia de pernambuco"].includes(chaveDaMateria(revisao.materia)) &&
+      normalizarTopicoIntegrado(revisao.assunto) === "como estudar historia de pernambuco") {
+    return "historia:como-estudar-historia-de-pernambuco";
+  }
   return null;
 }
 
@@ -54,6 +68,8 @@ export function tituloAssuntoPrincipal(revisao: Referencia): string {
   const grupo = identificarGrupoIntegrado(revisao);
   if (grupo) return grupo.titulo;
   const chave = chaveAssuntoPrincipal(revisao);
+  if (chave?.startsWith("legislacao/")) return identificarBlocoConteudo(revisao.materia,revisao.assunto).nome;
+  if (chave === "informatica:seguranca-informacao") return "Segurança da Informação";
   if (chave === "rlm:logica-argumentativa") return "Lógica argumentativa";
   if (chave === "rlm:analise-combinatoria") return "Análise combinatória";
   if (chave === "rlm:probabilidade") return "Probabilidade";

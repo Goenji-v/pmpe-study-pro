@@ -3,7 +3,7 @@ import { useEstadoNavegacao } from "../../hooks/useEstadoNavegacao";
 import { armazenamentoLocalDaConta as localStorage } from "../../services/armazenamentoConta";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { definirTipoSessaoQuestoesIAAtiva } from "../../services/cadernosSimuladosIAService";
+import { definirTipoSessaoQuestoesIAAtiva, limparCadernoSimuladoIAAtivo } from "../../services/cadernosSimuladosIAService";
 
 import "./BancoQuestoes.css";
 import "./BancoQuestoesBiblioteca.css";
@@ -13,7 +13,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { listarQuestoesPublicadas } from "../../services/catalogoQuestoesService";
 import { listarIdsRespondidos } from "../../services/catalogoQuestoesIAService";
-import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
+import { modulosDeQuestoes } from "../../utils/modulosCadastro";
 
 import type {
   Assunto,
@@ -203,7 +203,7 @@ export default function BancoQuestoes() {
   );
 
   const modulosDisponiveis = materiaSelecionada
-    ? listarModulosDaMateria(materiaSelecionada)
+    ? modulosDeQuestoes(materiaSelecionada, configuracoes)
     : [];
 
   const moduloSelecionado = modulosDisponiveis.find(
@@ -479,6 +479,7 @@ export default function BancoQuestoes() {
     const questoesIA = sorteadas.map(converterParaQuestaoIA);
 
     localStorage.setItem(CHAVE_QUESTOES_IA, JSON.stringify(questoesIA));
+    limparCadernoSimuladoIAAtivo();
     definirTipoSessaoQuestoesIAAtiva("questoes");
     navigate("/resolver-simulado-ia/prova");
   }

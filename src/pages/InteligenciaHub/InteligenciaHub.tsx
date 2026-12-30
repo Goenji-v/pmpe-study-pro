@@ -1,4 +1,4 @@
-import { useEstadoNavegacao } from "../../hooks/useEstadoNavegacao";
+import Termometro from "./Termometro";
 import { lazy, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -14,7 +14,7 @@ const IACoach = lazy(
   () => import("../IACoach/IACoach")
 );
 
-type AbaInteligencia = "visao-geral" | "relatorio" | "coach";
+type AbaInteligencia = "visao-geral" | "central" | "relatorio" | "coach";
 
 const ABAS: Array<{
   id: AbaInteligencia;
@@ -24,38 +24,32 @@ const ABAS: Array<{
   {
     id: "visao-geral",
     titulo: "Visão geral",
-    descricao: "Desempenho e prioridades",
+    descricao: "Evolução e erros",
+  },
+  {
+    id: "central",
+    titulo: "Central Inteligente",
+    descricao: "Bancas e desempenho",
   },
   {
     id: "relatorio",
-    titulo: "Relatório",
-    descricao: "Diagnóstico detalhado",
+    titulo: "Relatórios",
+    descricao: "Evolução e histórico",
   },
   {
     id: "coach",
     titulo: "IA Coach",
-    descricao: "Próxima ação recomendada",
+    descricao: "Consulta opcional",
   },
 ];
 
 export default function InteligenciaHub() {
   const [parametros, setParametros] = useSearchParams();
-  const [abaSalva, salvarAba] = useEstadoNavegacao<AbaInteligencia>("inteligencia:aba", "visao-geral");
-  const valorAba = parametros.get("aba") ?? abaSalva;
+  const valorAba = parametros.get("aba");
   const abaAtiva: AbaInteligencia =
-    valorAba === "relatorio" || valorAba === "coach"
+    valorAba === "central" || valorAba === "relatorio" || valorAba === "coach"
       ? valorAba
       : "visao-geral";
-
-  function selecionarAba(aba: AbaInteligencia) {
-    salvarAba(aba);
-    if (aba === "visao-geral") {
-      setParametros({ aba: "visao-geral" });
-      return;
-    }
-
-    setParametros({ aba });
-  }
 
   return (
     <section className="inteligencia-hub">
@@ -66,7 +60,7 @@ export default function InteligenciaHub() {
             type="button"
             className={abaAtiva === aba.id ? "ativo" : ""}
             aria-current={abaAtiva === aba.id ? "page" : undefined}
-            onClick={() => selecionarAba(aba.id)}
+            onClick={() => setParametros({ aba: aba.id })}
           >
             <strong>{aba.titulo}</strong>
             <span>{aba.descricao}</span>
@@ -76,7 +70,8 @@ export default function InteligenciaHub() {
 
       <div className="inteligencia-hub-conteudo">
         <Suspense fallback={<div className="inteligencia-hub-carregando">Carregando análise...</div>}>
-          {abaAtiva === "visao-geral" && <CentralInteligencia />}
+          {abaAtiva === "visao-geral" && <Termometro />}
+          {abaAtiva === "central" && <CentralInteligencia />}
           {abaAtiva === "relatorio" && <RelatorioInteligente />}
           {abaAtiva === "coach" && <IACoach />}
         </Suspense>

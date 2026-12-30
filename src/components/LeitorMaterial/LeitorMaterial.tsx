@@ -5,6 +5,7 @@ import { armazenamentoLocalDaConta as storage } from '../../services/armazenamen
 import type { PedidoPdf } from '../../services/leitorMaterial';
 import type { AnotacoesPdf } from '../../pages/SimuladoPdf/PdfAnotavel';
 import './LeitorMaterial.css';
+import { mensagemFalhaPdf, arquivoTemAssinaturaPdf } from '../../utils/validacaoLeitorPdf';
 const PdfAnotavel = lazy(() => import('../../pages/SimuladoPdf/PdfAnotavel'));
 type PedidoLeitor = PedidoPdf & { aberturaExternaBloqueada?: boolean };
 
@@ -67,14 +68,21 @@ function PainelPdf({ pedido, fechar }: { pedido: PedidoLeitor; fechar: () => voi
         const resposta = await fetch(pedido.url, { signal: controle.signal, credentials: 'omit' });
         if (!resposta.ok) throw new Error('Arquivo indisponível.');
         const blob = await resposta.blob();
-        if (!(await blob.slice(0, 5).text()).startsWith('%PDF-')) throw new Error('O endereço não fornece um PDF diretamente.');
+        if (!(await arquivoTemAssinaturaPdf(blob))) throw new Error('O endereço não fornece um PDF diretamente.');
         setArquivo(new File([blob], pedido.nome, { type: 'application/pdf' }));
       } catch (e) {
-        if (!controle.signal.aborted) setErro(`${e instanceof Error ? e.message : 'Falha na leitura.'} Se o provedor bloquear a leitura, selecione uma cópia do PDF abaixo para anotar aqui.`);
+        if (!controle.signal.aborted) setErro(mensagemFalhaPdf(e));
       }
     })();
     return () => controle.abort();
   }, [pedido]);
+  async function selecionarPdf(f?: File) {
+    if (!f) return;
+    try {
+      if (!(await arquivoTemAssinaturaPdf(f))) { setErro('O arquivo selecionado não é um PDF válido. Selecione outra cópia.'); return; }
+      setArquivo(f); setErro('');
+    } catch { setErro('Não foi possível ler o arquivo neste aparelho. Tente selecionar outra cópia.'); }
+  }
   if (pedido.aberturaExternaBloqueada) {
     return <dialog ref={dialog} className="leitor-material" onCancel={fechar}>
       <header><div><small>MATERIAL DE ESTUDO</small><h2>{pedido.nome}</h2></div><button type="button" onClick={fechar} aria-label="Fechar aviso de PDF">Fechar ✕</button></header>
@@ -91,7 +99,7 @@ function PainelPdf({ pedido, fechar }: { pedido: PedidoLeitor; fechar: () => voi
 
   return <dialog ref={dialog} className="leitor-material" onCancel={fechar}>
     <header><div><small>MATERIAL DE ESTUDO</small><h2>{pedido.nome}</h2><p>{salvar ? 'Marcações salvas neste aparelho para sua conta.' : 'Marcações temporárias: serão descartadas ao fechar.'}</p></div><button onClick={fechar} aria-label="Fechar PDF">Fechar ✕</button></header>
-    {erro && <div role="status" className="leitor-aviso"><p>{erro}</p><label>Selecionar PDF deste aparelho <input type="file" accept="application/pdf" onChange={e => { const f=e.target.files?.[0]; if(f){setArquivo(f);setErro('');} }} /></label><a href={pedido.url} target="_blank" rel="noopener noreferrer">Abrir no provedor</a></div>}
+    {erro && <div role="status" className="leitor-aviso"><p>{erro}</p><label>Selecionar PDF deste aparelho <input type="file" accept="application/pdf" onChange={e => { const f=e.target.files?.[0]; e.currentTarget.value=''; void selecionarPdf(f); }} /></label><a href={pedido.url} target="_blank" rel="noopener noreferrer">Abrir no provedor</a></div>}
     {!arquivo && erro && driveId && <iframe title={`Prévia de ${pedido.nome}`} src={`https://drive.google.com/file/d/${driveId}/preview`} className="leitor-drive-preview" referrerPolicy="no-referrer" />}
     {arquivo ? <Suspense fallback={<p>Preparando leitor…</p>}><PdfAnotavel key={arquivo.name + arquivo.lastModified} arquivo={arquivo} pausado={false} anotacoesIniciais={iniciais} onAnotacoesChange={guardar} /></Suspense> : !erro && <p>Abrindo PDF…</p>}
   </dialog>;

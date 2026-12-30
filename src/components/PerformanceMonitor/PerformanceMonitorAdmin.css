@@ -1,10 +1,10 @@
 .performance-admin {
   margin-top: 24px;
   padding: 20px;
-  border: 1px solid var(--premium-border, #334155);
+  border: 1px solid var(--premium-border, var(--spn-line,#334155));
   border-radius: 18px;
-  background: var(--premium-surface, #111d2f);
-  color: var(--premium-text, #eef5ff);
+  background: var(--premium-surface, var(--spn-inset,#111d2f));
+  color: var(--premium-text, var(--spn-white,#eef5ff));
   color-scheme: dark;
 }
 
@@ -30,7 +30,7 @@
 
 .performance-admin-topo h2 {
   margin: 4px 0;
-  color: var(--premium-text, #eef5ff);
+  color: var(--premium-text, var(--spn-white,#eef5ff));
 }
 
 .performance-admin-topo p,
@@ -38,7 +38,7 @@
 .performance-admin-resumo,
 .performance-admin-amostra,
 .performance-admin-card small {
-  color: var(--premium-muted, #8fa2ba);
+  color: var(--premium-muted, var(--spn-muted,#8fa2ba));
 }
 
 .performance-admin-topo > div:first-child > span {
@@ -50,31 +50,31 @@
 .performance-admin-controles select,
 .performance-admin-controles button {
   min-height: 42px;
-  border: 1px solid #64748b;
+  border: 1px solid var(--spn-line,#64748b);
   border-radius: 10px;
-  background: var(--premium-surface-2, #0d1828);
-  color: var(--premium-text, #eef5ff);
+  background: var(--premium-surface-2, var(--spn-inset,#0d1828));
+  color: var(--premium-text, var(--spn-white,#eef5ff));
   padding: 0 12px;
 }
 
 .performance-admin-controles select option {
-  background: var(--premium-surface-2, #0d1828);
-  color: var(--premium-text, #eef5ff);
+  background: var(--premium-surface-2, var(--spn-inset,#0d1828));
+  color: var(--premium-text, var(--spn-white,#eef5ff));
 }
 
 .performance-admin-controles button:hover:not(:disabled) {
-  background: var(--premium-surface-3, #142238);
-  border-color: #60a5fa;
+  background: var(--premium-surface-3, var(--spn-panel,#142238));
+  border-color: var(--spn-gold,#60a5fa);
 }
 
 .performance-admin-controles button:disabled {
-  color: var(--premium-muted, #8fa2ba);
+  color: var(--premium-muted, var(--spn-muted,#8fa2ba));
   cursor: wait;
 }
 
 .performance-admin-controles :is(select, button):focus-visible,
 .performance-admin-tabela-area:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid var(--spn-gold,#60a5fa);
   outline-offset: 3px;
 }
 
@@ -86,9 +86,9 @@
 
 .performance-admin-card {
   padding: 14px;
-  border: 1px solid var(--premium-border, #334155);
+  border: 1px solid var(--premium-border, var(--spn-line,#334155));
   border-radius: 14px;
-  background: var(--premium-surface-2, #0d1828);
+  background: var(--premium-surface-2, var(--spn-inset,#0d1828));
   min-width: 0;
 }
 
@@ -122,9 +122,9 @@
 .performance-admin-tabela-area {
   overflow-x: auto;
   max-width: 100%;
-  border: 1px solid var(--premium-border, #334155);
+  border: 1px solid var(--premium-border, var(--spn-line,#334155));
   border-radius: 12px;
-  background: var(--premium-surface-2, #0d1828);
+  background: var(--premium-surface-2, var(--spn-inset,#0d1828));
 }
 
 .performance-admin-tabela {
@@ -134,7 +134,7 @@
   align-items: center;
   min-width: 860px;
   padding: 11px 12px;
-  border-top: 1px solid var(--premium-border, #334155);
+  border-top: 1px solid var(--premium-border, var(--spn-line,#334155));
   font-size: 0.88rem;
 }
 
@@ -145,7 +145,7 @@
 .performance-admin-tabela.cabecalho {
   border-top: 0;
   font-weight: 700;
-  background: var(--premium-surface-3, #142238);
+  background: var(--premium-surface-3, var(--spn-panel,#142238));
 }
 
 .performance-admin-status {
@@ -167,8 +167,8 @@
 }
 
 .performance-admin-vazio {
-  background: var(--premium-surface-2, #0d1828);
-  color: var(--premium-muted, #8fa2ba);
+  background: var(--premium-surface-2, var(--spn-inset,#0d1828));
+  color: var(--premium-muted, var(--spn-muted,#8fa2ba));
 }
 
 .performance-admin-erro {

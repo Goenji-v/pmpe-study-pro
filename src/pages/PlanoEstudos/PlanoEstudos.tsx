@@ -1,4 +1,5 @@
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
+import { horizonteDepoisDaProva } from "../../utils/planoAtivo";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useMemo,
@@ -197,6 +198,7 @@ export default function PlanoEstudos() {
     [materiasPlanejadas, concluidas, planoCalendario]
   );
 
+  const horizonte = horizonteDepoisDaProva(planoCalendario, configuracoes.dataInicioPlano, configuracoes.dataProva, concluidasPlano);
   const primeiraPendenciaUtil = getPrimeiraPendenciaUtil(
     concluidasPlano,
     planoCalendario
@@ -549,6 +551,7 @@ export default function PlanoEstudos() {
         </div>
       </div>
 
+      {horizonte && <div role="status" className="plano-pendencias-anteriores"><strong>Atenção: o plano ultrapassa a data da prova.</strong><p>{horizonte.pendentes} missão(ões) pendente(s) após a prova, até {horizonte.fim.split("-").reverse().join("/")}. Revise os dias e o ritmo nas configurações. Nenhum conteúdo será excluído automaticamente.</p><button type="button" onClick={() => navigate("/configuracoes")}>Ajustar planejamento</button></div>}
       <section className="plano-adaptacao">
         <div className="plano-adaptacao-principal">
           <div>
@@ -635,6 +638,7 @@ export default function PlanoEstudos() {
                   itemSemana.numero
                 }
                 type="button"
+                aria-pressed={semanaSelecionada === itemSemana.numero}
                 className={
                   `plano-semana-botao ${
                     semanaSelecionada ===
@@ -695,6 +699,7 @@ export default function PlanoEstudos() {
               <button
                 key={itemDia.numero}
                 type="button"
+                aria-pressed={diaSelecionado === itemDia.numero}
                 className={
                   `plano-dia-botao ${
                     diaSelecionado ===
@@ -787,11 +792,12 @@ export default function PlanoEstudos() {
                     <strong>🎯 Missão 2 — Simulado</strong>
                     {simuladoDomingoConcluido && <span>✓ Concluído</span>}
                   </div>
-                  <div className="plano-domingo-form">
+                  <div className="plano-domingo-form plano-simulado-form">
                     <input
                       disabled={simuladoDomingoConcluido}
                       value={nomeSimulado}
                       onChange={(e) => setNomeSimulado(e.target.value)}
+                      aria-label="Nome do simulado"
                       placeholder="Nome do simulado"
                     />
                     <input
@@ -801,6 +807,7 @@ export default function PlanoEstudos() {
                       max="200"
                       value={totalSimulado}
                       onChange={(e) => setTotalSimulado(e.target.value)}
+                      aria-label="Quantidade de questões"
                       placeholder="Quantidade de questões · ex.: 60"
                     />
                     <small className="plano-domingo-ajuda">

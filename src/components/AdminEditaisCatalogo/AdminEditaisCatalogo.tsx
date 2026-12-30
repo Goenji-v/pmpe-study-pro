@@ -305,7 +305,7 @@ export default function AdminEditaisCatalogo() {
             <label>
               <span>Código do cargo</span>
               <input
-                value={formulario.codigoCargo}
+                data-manter-caixa value={formulario.codigoCargo}
                 onChange={(evento) =>
                   atualizar("codigoCargo", evento.target.value)
                 }
@@ -323,7 +323,7 @@ export default function AdminEditaisCatalogo() {
             <label className="admin-editais-campo-largo">
               <span>Fonte oficial</span>
               <input
-                value={formulario.fonteUrl}
+                inputMode="url" value={formulario.fonteUrl}
                 onChange={(evento) =>
                   atualizar("fonteUrl", evento.target.value)
                 }

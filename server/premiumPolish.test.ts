@@ -20,9 +20,11 @@ test("acabamento premium é carregado depois das camadas visuais existentes", ()
   assert.ok(polish > hero);
 });
 
-test("topo usa ícone vetorial de notificações", () => {
+test("topo usa ícones vetoriais ampliados para notificações, tutorial e tema", () => {
   assert.match(header, /import \{[^}]*\bBell\b[^}]*\} from "lucide-react"/);
-  assert.match(header, /<Bell size=\{18\}/);
+  for (const icone of ["Bell", "CircleHelp", "Sun", "Moon"]) {
+    assert.ok(header.includes("<" + icone + " size={28}"), icone);
+  }
   assert.doesNotMatch(header, />\s*🔔\s*</);
 });
 

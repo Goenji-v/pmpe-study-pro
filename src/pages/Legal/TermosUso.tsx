@@ -12,7 +12,7 @@ export default function TermosUso() {
             Voltar
           </Link>
           <div className="legal-brand">
-            <img src="/assets/study-pro-logo-original-v2.jpg" alt="Study Pro" />
+            <img src="/assets/study-pro-sp-v8.svg" alt="Study Pro" />
             <div>
               <span>DOCUMENTO LEGAL</span>
               <h1>Termos de Uso</h1>
@@ -21,6 +21,21 @@ export default function TermosUso() {
           </div>
         </header>
 
+        <TextoTermos />
+
+        <footer className="legal-footer">
+          <FileText size={17} aria-hidden="true" />
+          <span>Study Pro · Termos de Uso</span>
+          <Link to="/privacidade">Política de Privacidade</Link>
+        </footer>
+      </section>
+    </main>
+  );
+}
+
+export function TextoTermos({ emDialogo = false }: { emDialogo?: boolean }) {
+  return (
+    <>
         <div className="legal-highlight">
           <ShieldCheck size={22} aria-hidden="true" />
           <p>
@@ -83,7 +98,7 @@ export default function TermosUso() {
             <p>
               O funcionamento do serviço pode envolver armazenamento local no dispositivo e
               sincronização com serviços de nuvem. A forma de tratamento dos dados pessoais está
-              detalhada na <Link to="/privacidade">Política de Privacidade</Link>.
+              detalhada na <Link to="/privacidade" target={emDialogo ? "_blank" : undefined} rel="noopener noreferrer">Política de Privacidade</Link>.
             </p>
           </section>
 
@@ -150,13 +165,6 @@ export default function TermosUso() {
             </p>
           </section>
         </article>
-
-        <footer className="legal-footer">
-          <FileText size={17} aria-hidden="true" />
-          <span>Study Pro · Termos de Uso</span>
-          <Link to="/privacidade">Política de Privacidade</Link>
-        </footer>
-      </section>
-    </main>
+    </>
   );
 }

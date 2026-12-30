@@ -1,5 +1,6 @@
 /* Contexto exporta Provider e hook intencionalmente no mesmo módulo. */
 /* oxlint-disable react/only-export-components */
+import "./Toast.css";
 import {
   useCallback,
   createContext,
@@ -45,7 +46,7 @@ export function ToastProvider({
     const id = crypto.randomUUID();
 
     setToasts((old) => [
-      ...old,
+      ...old.slice(-2),
       {
         id,
         message,
@@ -55,7 +56,7 @@ export function ToastProvider({
 
     window.setTimeout(() => {
       removerToast(id);
-    }, 3500);
+    }, type === "warning" || type === "error" ? 8000 : 4200);
   }, [removerToast]);
 
   const valorContexto = useMemo(() => ({ showToast }), [showToast]);
@@ -68,9 +69,10 @@ export function ToastProvider({
         {toasts.map((toast) => (
           <div
             key={toast.id}
+            role={toast.type === "warning" || toast.type === "error" ? "alert" : "status"}
             className={`toast toast-${toast.type}`}
           >
-            <span className="toast-icon">
+            <span className="toast-icon" aria-hidden="true">
               {toast.type === "success"
                 ? "✅"
                 : toast.type === "error"

@@ -45,3 +45,9 @@ test("só consolida quando cada subassunto possui a cota exata", () => {
     /não atingiu as 2 questões esperadas/i
   );
 });
+
+test("treinos curtos aceitam uma a quatro questões só no modo banco",()=>{
+  assert.equal(validarGeracaoMultiAssunto(2,1,60,true).valida,true);
+  assert.equal(validarGeracaoMultiAssunto(2,0,60,true).valida,false);
+  assert.equal(validarGeracaoMultiAssunto(2,1,60,false).valida,false);
+});

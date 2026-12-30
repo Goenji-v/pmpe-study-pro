@@ -1,19 +1,34 @@
 .cronograma-container.tatico-container {
-  --tatico-bg: #0f172a;
-  --tatico-card: #182235;
-  --tatico-card-2: #111b2e;
-  --tatico-border: #2d3b52;
-  --tatico-border-soft: rgba(148, 163, 184, 0.18);
-  --tatico-text: #f8fafc;
-  --tatico-muted: #94a3b8;
-  --tatico-soft: #cbd5e1;
-  --tatico-purple: #8b5cf6;
-  --tatico-purple-soft: #c4b5fd;
-  --tatico-green: #4ade80;
-  --tatico-yellow: #fbbf24;
-  --tatico-red: #f87171;
+  --tatico-card: var(--study-surface, #151515);
+  --tatico-interno: var(--study-surface-soft, #111);
+  --tatico-elevado: var(--study-surface-strong, #1c1c1c);
+  --tatico-border: var(--study-border, #383838);
+  --tatico-border-soft: color-mix(in srgb, var(--tatico-border) 75%, transparent);
+  --tatico-text: var(--study-text, #f7f7f7);
+  --tatico-muted: var(--study-muted, #b7b7b7);
+  --tatico-soft: var(--study-text-soft, #dedede);
+  --tatico-acento: var(--study-accent, #ffc20e);
+  --tatico-destaque: var(--study-accent-strong, #ffda62);
+  --tatico-fundo-acento: var(--study-accent-soft, #ffc20e12);
+  --tatico-borda-acento: var(--study-accent-border, #ffc20e80);
+  --tatico-texto-botao: #151000;
+  --tatico-green: #bbf7d0;
+  --tatico-yellow: #fde68a;
+  --tatico-red: #fca5a5;
   width: 100%;
+  overflow-wrap: anywhere;
   color: var(--tatico-text);
+}
+
+html[data-study-base-theme="claro"] .cronograma-container.tatico-container {
+  --tatico-acento: #805500;
+  --tatico-destaque: #684400;
+  --tatico-fundo-acento: #fff6d9;
+  --tatico-borda-acento: #bc8a21;
+  --tatico-texto-botao: #fff;
+  --tatico-red: #991b1b;
+  --tatico-yellow: #854d0e;
+  --tatico-green: #166534;
 }
 
 .tatico-container *,
@@ -26,7 +41,7 @@
 .tatico-container input,
 .tatico-container select,
 .tatico-container textarea {
-  font: inherit;
+  font-family: inherit;
 }
 
 .tatico-cabecalho {
@@ -67,8 +82,8 @@
 .tatico-eyebrow,
 .tatico-secao-label {
   display: block;
-  color: var(--tatico-purple-soft);
-  font-size: 10px;
+  color: var(--tatico-destaque);
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -89,7 +104,7 @@
   min-height: 42px;
   padding: 10px 14px;
   color: var(--tatico-soft);
-  background: rgba(30, 41, 59, 0.72);
+  background: var(--tatico-elevado);
   border: 1px solid var(--tatico-border);
   border-radius: 10px;
   font-size: 13px;
@@ -98,9 +113,9 @@
 }
 
 .tatico-botao-estrategia:hover {
-  color: #ffffff;
-  background: #1e293b;
-  border-color: #5b4d84;
+  color: var(--tatico-text);
+  background: var(--tatico-fundo-acento);
+  border-color: var(--tatico-borda-acento);
 }
 
 .tatico-alerta {
@@ -112,32 +127,32 @@
 }
 
 .tatico-alerta-erro {
-  color: #fecaca;
+  color: var(--tatico-red);
   background: rgba(220, 38, 38, 0.13);
   border: 1px solid rgba(248, 113, 113, 0.38);
 }
 
 .tatico-alerta-info {
   margin: 12px 0 0;
-  color: #bfdbfe;
-  background: rgba(37, 99, 235, 0.1);
-  border: 1px solid rgba(96, 165, 250, 0.24);
+  color: var(--tatico-destaque);
+  background: var(--tatico-fundo-acento);
+  border: 1px solid var(--tatico-borda-acento);
 }
 
 .tatico-missao-atual,
 .tatico-painel {
   margin-bottom: 16px;
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.98), rgba(20, 30, 48, 0.98));
+  background: var(--tatico-card);
   border: 1px solid var(--tatico-border);
   border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.12);
+  box-shadow: 0 12px 32px #0002;
 }
 
 .tatico-missao-atual {
   position: relative;
   overflow: hidden;
   padding: 22px;
-  border-color: rgba(139, 92, 246, 0.38);
+  border-color: var(--tatico-borda-acento);
 }
 
 .tatico-missao-atual::before {
@@ -145,7 +160,7 @@
   inset: 0 0 auto;
   height: 2px;
   content: "";
-  background: linear-gradient(90deg, #7c3aed, #a78bfa, transparent 78%);
+  background: linear-gradient(90deg, var(--tatico-acento), transparent 78%);
 }
 
 .tatico-missao-superior,
@@ -172,7 +187,7 @@
   align-items: center;
   width: fit-content;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   line-height: 1;
 }
@@ -182,28 +197,28 @@
 }
 
 .tatico-status.aprovado {
-  color: #bbf7d0;
+  color: var(--tatico-green);
   background: rgba(34, 197, 94, 0.12);
   border: 1px solid rgba(74, 222, 128, 0.28);
 }
 
 .tatico-status.pendente {
-  color: #fde68a;
+  color: var(--tatico-yellow);
   background: rgba(245, 158, 11, 0.11);
   border: 1px solid rgba(251, 191, 36, 0.28);
 }
 
 .tatico-status.neutro {
   color: var(--tatico-soft);
-  background: rgba(100, 116, 139, 0.13);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: var(--tatico-elevado);
+  border: 1px solid var(--tatico-border-soft);
 }
 
 .tatico-prioridade-badge {
   padding: 8px 10px;
-  color: var(--tatico-purple-soft);
-  background: rgba(124, 58, 237, 0.12);
-  border: 1px solid rgba(167, 139, 250, 0.28);
+  color: var(--tatico-destaque);
+  background: var(--tatico-fundo-acento);
+  border: 1px solid var(--tatico-borda-acento);
 }
 
 .tatico-missao-grid {
@@ -221,7 +236,7 @@
   display: block;
   margin-bottom: 6px;
   color: var(--tatico-muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -249,11 +264,11 @@
 
 .tatico-missao-meta span {
   padding: 7px 9px;
-  color: #dbeafe;
-  background: #111c30;
-  border: 1px solid #2b3b55;
+  color: var(--tatico-soft);
+  background: var(--tatico-interno);
+  border: 1px solid var(--tatico-border);
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -265,7 +280,7 @@
 
 .tatico-missao-contexto > div {
   padding: 13px;
-  background: rgba(15, 23, 42, 0.64);
+  background: var(--tatico-interno);
   border: 1px solid var(--tatico-border-soft);
   border-radius: 11px;
 }
@@ -277,7 +292,7 @@
 
 .tatico-missao-contexto span {
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -300,13 +315,13 @@
   min-width: 220px;
   min-height: 48px;
   padding: 12px 18px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #7c3aed, #8b5cf6);
-  border: 1px solid rgba(196, 181, 253, 0.28);
+  color: var(--tatico-texto-botao);
+  background: var(--tatico-acento);
+  border: 1px solid var(--tatico-borda-acento);
   border-radius: 11px;
-  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.18);
-  font-size: 13px;
-  font-weight: 900;
+  box-shadow: 0 0 12px var(--study-accent-glow, #ffc20e30);
+  font-size: 15px;
+  font-weight: 800;
   cursor: pointer;
   transition: transform 150ms ease, filter 150ms ease;
 }
@@ -324,15 +339,15 @@
 
 .tatico-botao-principal.compacto {
   min-width: 160px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 9px 13px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .tatico-ajuda-inline {
   color: var(--tatico-muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -360,8 +375,8 @@
 .tatico-botao-fechar {
   display: grid;
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   color: var(--tatico-muted);
   background: transparent;
@@ -369,10 +384,6 @@
   border-radius: 9px;
   place-items: center;
   font-size: 20px;
-}
-
-.tatico-estrategia {
-  border-color: rgba(96, 165, 250, 0.24);
 }
 
 .tatico-estrategia-grid {
@@ -391,7 +402,7 @@
   flex-direction: column;
   gap: 6px;
   color: var(--tatico-soft);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -399,11 +410,13 @@
 .tatico-estrategia-grid select,
 .tatico-estrategia-grid textarea {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 9px 10px;
-  color: #ffffff;
-  background: #0d1728;
-  border: 1px solid #33445d;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--tatico-text);
+  background: var(--tatico-interno);
+  border: 1px solid var(--tatico-border);
   border-radius: 9px;
   outline: none;
 }
@@ -411,8 +424,8 @@
 .tatico-estrategia-grid input:focus,
 .tatico-estrategia-grid select:focus,
 .tatico-estrategia-grid textarea:focus {
-  border-color: #7c6bb2;
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.08);
+  border-color: var(--tatico-acento);
+  box-shadow: 0 0 0 3px var(--tatico-fundo-acento);
 }
 
 .tatico-campo-fixo {
@@ -421,7 +434,7 @@
   justify-content: center;
   min-height: 64px;
   padding: 9px 11px;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--tatico-interno);
   border: 1px solid var(--tatico-border-soft);
   border-radius: 9px;
 }
@@ -429,7 +442,7 @@
 .tatico-campo-fixo span,
 .tatico-campo-fixo small {
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-campo-fixo strong {
@@ -459,13 +472,13 @@
 }
 
 .tatico-estrategia-rodape span {
-  color: #bfdbfe;
-  font-size: 11px;
+  color: var(--tatico-destaque);
+  font-size: 13px;
 }
 
 .tatico-estrategia-rodape small {
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-estrategia-acoes,
@@ -476,34 +489,36 @@
 }
 
 .tatico-botao-secundario {
-  min-height: 38px;
+  min-height: 44px;
   padding: 8px 12px;
   color: var(--tatico-soft);
-  background: #26344a;
-  border: 1px solid #3a4b65;
+  background: var(--tatico-elevado);
+  border: 1px solid var(--tatico-border);
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
 }
 
+.tatico-botao-fechar:hover,
 .tatico-botao-secundario:hover {
-  background: #304059;
+  border-color: var(--tatico-borda-acento);
+  background: var(--tatico-fundo-acento);
 }
 
 .tatico-botao-texto {
   padding: 7px 0;
-  color: var(--tatico-purple-soft);
+  color: var(--tatico-destaque);
   background: transparent;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
 }
 
 .tatico-total-plano {
   flex: 0 0 auto;
   padding: 8px 10px;
-  color: #ddd6fe;
-  background: rgba(124, 58, 237, 0.11);
-  border: 1px solid rgba(167, 139, 250, 0.24);
+  color: var(--tatico-destaque);
+  background: var(--tatico-fundo-acento);
+  border: 1px solid var(--tatico-borda-acento);
   border-radius: 9px;
   font-size: 12px;
 }
@@ -514,7 +529,7 @@
   gap: 18px;
   padding: 12px 14px;
   margin-bottom: 11px;
-  background: rgba(15, 23, 42, 0.48);
+  background: var(--tatico-interno);
   border: 1px solid var(--tatico-border-soft);
   border-radius: 11px;
 }
@@ -526,7 +541,7 @@
 
 .tatico-plano-resumo > div span {
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -540,7 +555,7 @@
 .tatico-plano-resumo > span {
   align-self: center;
   color: var(--tatico-muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -551,15 +566,15 @@
 
 .tatico-dia-card {
   overflow: hidden;
-  background: #101a2b;
+  background: var(--tatico-interno);
   border: 1px solid var(--tatico-border-soft);
   border-radius: 11px;
   transition: border-color 150ms ease, background 150ms ease;
 }
 
 .tatico-dia-card.aberto {
-  background: #111c30;
-  border-color: rgba(139, 92, 246, 0.36);
+  background: var(--tatico-interno);
+  border-color: var(--tatico-borda-acento);
 }
 
 .tatico-dia-resumo,
@@ -594,8 +609,8 @@
 }
 
 .tatico-dia-data span {
-  color: var(--tatico-purple-soft);
-  font-size: 10px;
+  color: var(--tatico-destaque);
+  font-size: 12px;
   font-weight: 900;
   text-transform: capitalize;
 }
@@ -610,7 +625,7 @@
   margin-top: 2px;
   overflow: hidden;
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -630,11 +645,11 @@
 
 .tatico-dia-meta span {
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-dia-meta b {
-  color: var(--tatico-purple-soft);
+  color: var(--tatico-destaque);
   font-size: 17px;
   text-align: center;
 }
@@ -643,7 +658,7 @@
   display: grid;
   gap: 7px;
   padding: 0 12px 12px;
-  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  border-top: 1px solid var(--tatico-border-soft);
 }
 
 .tatico-tarefa-linha {
@@ -652,7 +667,7 @@
   gap: 10px;
   align-items: start;
   padding: 11px 0;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+  border-bottom: 1px solid var(--tatico-border-soft);
 }
 
 .tatico-tarefa-linha:last-child {
@@ -664,12 +679,12 @@
   display: grid;
   width: 27px;
   height: 27px;
-  color: #ddd6fe;
-  background: rgba(124, 58, 237, 0.14);
-  border: 1px solid rgba(167, 139, 250, 0.22);
+  color: var(--tatico-destaque);
+  background: var(--tatico-fundo-acento);
+  border: 1px solid var(--tatico-borda-acento);
   border-radius: 8px;
   place-items: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -685,13 +700,13 @@
 .tatico-tarefa-info span {
   margin-top: 2px;
   color: var(--tatico-soft);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-tarefa-info p {
   margin: 5px 0 0;
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -703,24 +718,24 @@
 }
 
 .tatico-tarefa-acao > span {
-  color: #ffffff;
-  font-size: 11px;
+  color: var(--tatico-text);
+  font-size: 13px;
   font-weight: 900;
 }
 
 .tatico-tarefa-acao > small {
   color: var(--tatico-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .tatico-tarefa-acao button {
   min-width: 84px;
   margin-top: 4px;
   padding: 7px 9px;
-  color: #ffffff;
-  background: #6d4bc7;
+  color: var(--tatico-texto-botao);
+  background: var(--tatico-acento);
   border-radius: 7px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -730,8 +745,8 @@
   padding: 24px;
   color: var(--tatico-muted);
   text-align: center;
-  background: rgba(15, 23, 42, 0.42);
-  border: 1px dashed #334155;
+  background: var(--tatico-interno);
+  border: 1px dashed var(--tatico-border);
   border-radius: 11px;
   font-size: 12px;
 }
@@ -755,7 +770,7 @@
 .tatico-diagnostico-resumo > div,
 .tatico-relatorio-grid > div {
   padding: 12px;
-  background: #101a2b;
+  background: var(--tatico-interno);
   border: 1px solid var(--tatico-border-soft);
   border-radius: 10px;
 }
@@ -772,7 +787,7 @@
 .tatico-relatorio-grid span,
 .tatico-relatorio-grid small {
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-diagnostico-resumo strong {
@@ -784,8 +799,8 @@
 .tatico-explicacao-prioridade {
   padding: 12px 14px;
   margin-top: 9px;
-  background: rgba(124, 58, 237, 0.09);
-  border: 1px solid rgba(167, 139, 250, 0.23);
+  background: var(--tatico-fundo-acento);
+  border: 1px solid var(--tatico-borda-acento);
   border-radius: 10px;
 }
 
@@ -795,8 +810,8 @@
 }
 
 .tatico-explicacao-prioridade span {
-  color: var(--tatico-purple-soft);
-  font-size: 9px;
+  color: var(--tatico-destaque);
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -809,7 +824,7 @@
 .tatico-explicacao-prioridade p {
   margin: 4px 0 0;
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-diagnostico-detalhes {
@@ -826,8 +841,8 @@
   gap: 10px;
   align-items: center;
   padding: 9px 10px;
-  background: #101a2b;
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--tatico-interno);
+  border: 1px solid var(--tatico-border-soft);
   border-radius: 9px;
 }
 
@@ -835,11 +850,11 @@
   display: grid;
   width: 25px;
   height: 25px;
-  color: var(--tatico-purple-soft);
-  background: rgba(124, 58, 237, 0.12);
+  color: var(--tatico-destaque);
+  background: var(--tatico-fundo-acento);
   border-radius: 7px;
   place-items: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -849,13 +864,13 @@
 }
 
 .tatico-ranking-linha > div:nth-child(2) strong {
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .tatico-ranking-linha > div:nth-child(2) small,
 .tatico-ranking-linha > div:nth-child(2) p {
   color: var(--tatico-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .tatico-ranking-linha > div:nth-child(2) p {
@@ -888,11 +903,11 @@
   align-items: center;
   gap: 7px;
   padding: 7px 9px;
-  color: #bbf7d0;
+  color: var(--tatico-green);
   background: rgba(34, 197, 94, 0.08);
   border: 1px solid rgba(74, 222, 128, 0.2);
   border-radius: 9px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   cursor: pointer;
 }
@@ -905,7 +920,7 @@
 
 .tatico-ajuste-atual {
   padding: 12px 13px;
-  background: #101a2b;
+  background: var(--tatico-interno);
   border: 1px solid var(--tatico-border-soft);
   border-radius: 10px;
 }
@@ -919,7 +934,7 @@
 .tatico-ajuste-atual > div:first-child span,
 .tatico-ajuste-atual > div:first-child small {
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-ajuste-atual > div:first-child strong {
@@ -939,15 +954,15 @@
 .tatico-regras-ia,
 .tatico-historico-ajustes {
   padding: 11px;
-  background: #101a2b;
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--tatico-interno);
+  border: 1px solid var(--tatico-border-soft);
   border-radius: 10px;
 }
 
 .tatico-regras-ia > span,
 .tatico-historico-ajustes > span {
   color: var(--tatico-soft);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -956,14 +971,14 @@
   padding-left: 17px;
   margin: 8px 0 0;
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
 }
 
 .tatico-historico-ajustes > p {
   margin: 8px 0 0;
   color: var(--tatico-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-historico-ajustes article {
@@ -972,7 +987,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 9px 0;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+  border-bottom: 1px solid var(--tatico-border-soft);
 }
 
 .tatico-historico-ajustes article:last-child {
@@ -986,13 +1001,13 @@
 }
 
 .tatico-historico-ajustes article strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tatico-historico-ajustes article small,
 .tatico-historico-ajustes article p {
   color: var(--tatico-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .tatico-historico-ajustes article p {
@@ -1003,9 +1018,9 @@
   flex: 0 0 auto;
   padding: 6px 8px;
   color: var(--tatico-soft);
-  background: #26344a;
+  background: var(--tatico-elevado);
   border-radius: 7px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1028,9 +1043,9 @@
   flex: 0 0 auto;
   width: 30px;
   height: 30px;
-  color: var(--tatico-purple-soft);
-  background: rgba(124, 58, 237, 0.1);
-  border: 1px solid rgba(167, 139, 250, 0.18);
+  color: var(--tatico-destaque);
+  background: var(--tatico-fundo-acento);
+  border: 1px solid var(--tatico-borda-acento);
   border-radius: 8px;
   place-items: center;
   font-size: 18px;
@@ -1048,8 +1063,8 @@
 .tatico-planos-antigos {
   padding: 13px;
   margin-top: 13px;
-  background: #101a2b;
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--tatico-interno);
+  border: 1px solid var(--tatico-border-soft);
   border-radius: 10px;
 }
 
@@ -1060,7 +1075,7 @@
 
 .tatico-subcabecalho > div span {
   color: var(--tatico-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -1080,7 +1095,7 @@
 
 .tatico-relatorio-grid > div {
   padding: 10px;
-  background: #0d1728;
+  background: var(--tatico-elevado);
 }
 
 .tatico-relatorio-grid strong {
@@ -1091,15 +1106,15 @@
 .tatico-relatorio-leitura {
   padding: 9px 10px;
   margin-top: 8px;
-  background: rgba(37, 99, 235, 0.07);
-  border: 1px solid rgba(96, 165, 250, 0.15);
+  background: var(--tatico-fundo-acento);
+  border: 1px solid var(--tatico-borda-acento);
   border-radius: 8px;
 }
 
 .tatico-relatorio-leitura p {
   margin: 3px 0;
   color: var(--tatico-muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -1118,13 +1133,13 @@
   grid-template-columns: minmax(0, 1fr) 30px;
   align-items: stretch;
   overflow: hidden;
-  background: #0d1728;
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--tatico-interno);
+  border: 1px solid var(--tatico-border-soft);
   border-radius: 8px;
 }
 
 .tatico-planos-lista article.ativo {
-  border-color: rgba(139, 92, 246, 0.38);
+  border-color: var(--tatico-borda-acento);
 }
 
 .tatico-plano-abrir {
@@ -1142,7 +1157,7 @@
 
 .tatico-plano-abrir strong {
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1156,9 +1171,9 @@
 .tatico-plano-excluir {
   display: grid;
   width: 30px;
-  color: #fca5a5;
+  color: var(--tatico-red);
   background: transparent;
-  border-left: 1px solid rgba(148, 163, 184, 0.1);
+  border-left: 1px solid var(--tatico-border-soft);
   place-items: center;
   font-size: 16px;
 }
@@ -1361,7 +1376,7 @@
   }
 
   .tatico-dia-meta strong {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .tatico-estrategia-acoes,

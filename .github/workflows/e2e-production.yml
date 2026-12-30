@@ -3,6 +3,8 @@ name: E2E Production
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "30 9 * * *"
   workflow_dispatch:
@@ -14,7 +16,34 @@ permissions:
   contents: read
 
 jobs:
+  preflight-preview:
+    name: Autenticação E2E da conta dedicada (diagnóstico)
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'preview/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Verificar uma vez a conta de testes (sem gravações do app)
+        env:
+          E2E_BASE_URL: https://pmpe-study-pro-two.vercel.app
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: npx playwright test e2e/auth-preflight.spec.ts --project=desktop-chrome --workers=1 --retries=0 --reporter=line
+
   e2e:
+    if: github.event_name != 'pull_request'
     name: Smoke e fluxo autenticado
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -52,7 +81,11 @@ jobs:
             echo "::error::Configure E2E_TEST_EMAIL e E2E_TEST_PASSWORD com uma conta exclusiva de testes. Sem eles, a validação autenticada é incompleta."
             exit 1
           fi
+      - name: Verificar autenticação antes da suíte
+        id: preflight
+        run: npx playwright test e2e/auth-preflight.spec.ts --project=desktop-chrome --workers=1 --retries=0 --reporter=line
       - name: Fluxo autenticado crítico
+        id: fluxoautenticado
         run: npm run e2e:auth
       - name: Preservar diagnóstico Playwright em falha
         if: failure()
@@ -71,13 +104,18 @@ jobs:
           echo "## E2E Production" >> "$GITHUB_STEP_SUMMARY"
           echo "- Base URL: $E2E_BASE_URL" >> "$GITHUB_STEP_SUMMARY"
           echo "- Smoke: executado" >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ steps.conta.outputs.disponivel }}" = "true" ]; then
-            echo "- Fluxo autenticado: executado" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.fluxoautenticado.outcome }}" = "success" ]; then
+            echo "- Fluxo autenticado: aprovado" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.fluxoautenticado.outcome }}" = "failure" ]; then
+            echo "- Fluxo autenticado: falhou" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.preflight.outcome }}" = "failure" ]; then
+            echo "- Fluxo autenticado: bloqueado pelo preflight de login" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "- Fluxo autenticado: aguardando secrets E2E_TEST_EMAIL/E2E_TEST_PASSWORD" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Fluxo autenticado: não executado; confira as etapas anteriores" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   permissoes-parceiro:
+    if: github.event_name != 'pull_request'
     name: Auditoria da Área do Parceiro
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -104,6 +142,8 @@ jobs:
             echo "::error::Testes do Parceiro não podem ser ignorados: configure a conta E2E dedicada."
             exit 1
           fi
+      - name: Verificar autenticação antes da suíte
+        run: npx playwright test e2e/auth-preflight.spec.ts --project=desktop-chrome --workers=1 --retries=0 --reporter=line
       - name: Validar permissões, rotas e responsividade
         run: npx playwright test e2e/partner-permissions.spec.ts e2e/partner-area-audit.spec.ts
       - name: Preservar diagnóstico em falha

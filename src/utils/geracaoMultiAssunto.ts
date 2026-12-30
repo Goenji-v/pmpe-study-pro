@@ -12,7 +12,8 @@ export function calcularTotalQuestoesMultiAssunto(
 export function validarGeracaoMultiAssunto(
   quantidadeAssuntos: number,
   quantidadePorAssunto: number,
-  limite = LIMITE_QUESTOES_SESSAO
+  limite = LIMITE_QUESTOES_SESSAO,
+  apenasBanco = false
 ) {
   const total = calcularTotalQuestoesMultiAssunto(
     quantidadeAssuntos,
@@ -27,11 +28,11 @@ export function validarGeracaoMultiAssunto(
     } as const;
   }
 
-  if (quantidadePorAssunto < 5) {
+  if (quantidadePorAssunto < (apenasBanco ? 1 : 5)) {
     return {
       valida: false,
       total,
-      mensagem: "A quantidade mínima é de 5 questões por subassunto.",
+      mensagem: apenasBanco?"Escolha ao menos uma questão por assunto.":"Para completar com IA, selecione ao menos 5 questões por assunto.",
     } as const;
   }
 

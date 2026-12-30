@@ -7,6 +7,8 @@ import PWAInstallPrompt from "./components/PWAInstallPrompt/PWAInstallPrompt";
 const AuthenticatedApp = lazy(() => import("./AuthenticatedApp"));
 const TermosUso = lazy(() => import("./pages/Legal/TermosUso"));
 const PoliticaPrivacidade = lazy(() => import("./pages/Legal/PoliticaPrivacidade"));
+declare const __AMOSTRA_CONTEUDOS__: boolean;
+const AmostraConteudos = __AMOSTRA_CONTEUDOS__ ? lazy(() => import("./pages/Demo/AmostraConteudos")) : null;
 const Demo = lazy(() => import("./pages/Demo/Demo"));
 
 function CarregandoRota() {
@@ -21,6 +23,7 @@ export default function App() {
         <Routes>
           <Route path="/termos" element={<TermosUso />} />
           <Route path="/privacidade" element={<PoliticaPrivacidade />} />
+          {AmostraConteudos && <Route path="/amostra-conteudos" element={<AmostraConteudos />} />}
           <Route path="/demo" element={<Demo />} />
           <Route path="/*" element={<AuthenticatedApp />} />
         </Routes>

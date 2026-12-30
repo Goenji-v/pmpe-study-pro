@@ -168,6 +168,8 @@ export type RegistroQuestao = {
   moduloId?: string;
   assunto: string;
   assuntoId?: string;
+  aulaId?: string;
+  aulaNome?: string;
   banca: string;
   certas: number;
   erradas: number;
@@ -205,6 +207,8 @@ export type SessaoEstudo = {
   moduloId?: string;
   assunto: string;
   assuntoId?: string;
+  aulaId?: string;
+  aulaNome?: string;
 
   objetivo?: string;
   observacao?: string;
@@ -371,10 +375,35 @@ export type SimuladoGerado = {
   erradas?: number;
 };
 
+export type ProgressoAnterior = {
+  tipo:"Conclusão"; materia:string; modulo:string;
+  dado: Pick<Assunto,"id"|"nome"|"concluido"|"concluidoEm"|"conclusaoOrigem"> & {
+    aulas: Pick<AulaAssunto,"id"|"concluida"|"concluidaEm">[];
+  };
+};
+export type ConteudoExcluido =
+  | ProgressoAnterior
+  | {tipo:"Matéria"; dado:Materia}
+  | {tipo:"Módulo"; materia:string; dado:Modulo}
+  | {tipo:"Assunto"; materia:string; modulo:string; dado:Assunto}
+  | {tipo:"Anexo"; materia:string; assunto:string; dado:MaterialAssunto}
+  | {tipo:"Sessão"; dado:SessaoEstudo}
+  | {tipo:"Questões"; dado:RegistroQuestao}
+  | {tipo:"Material"; dado:{id:string; nome:string}};
+export type ItemLixeira = ConteudoExcluido & { chave:string; nome:string; excluido:number };
+
 export type ConfiguracoesApp = {
+  tutorialPendente?: boolean;
+  ocultarExplicacaoTermometro?: boolean;
+  lixeira?: ItemLixeira[];
+  ocultarAvisoRetornosNoPainel?: boolean;
   /** Escolhas do aluno para nomes ambíguos; a chave independe do curso/concurso. */
-  associacoesConteudo?: Record<string, { destinoId: string | "proprio"; destinoNome: string; decididoEm: string }>;
+  associacoesConteudo?: Record<string, { destinoId: string; destinoNome: string; decididoEm: string;
+    origemId?: string; materiaId?: string; origemNome?: string;
+    modo?: "dividir" | "vincular";
+    distribuicao?: {id:string;nome:string;recursos:string[]}[]; }>;
   /** Escolha explícita da fonte que alimenta o plano; ausência conserva o modo legado. */
+  fontesModulos?: { curso: boolean; edital: boolean };
   fonteEstudo?: { tipo: "edital" } | { tipo: "curso"; cursoId: string };
   /** Novas contas não recebem o plano PMPE sem escolha explícita. */
   planoPadraoAtivo?: boolean;

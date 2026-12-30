@@ -56,7 +56,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
           display: "grid",
           placeItems: "center",
           padding: "24px",
-          background: "#0b1020",
+          background: "var(--spn-bg, #0b1020)",
           color: "#f8fafc",
           fontFamily: "Inter, system-ui, sans-serif",
         }}
@@ -66,8 +66,8 @@ export class AppErrorBoundary extends React.Component<Props, State> {
             width: "min(520px, 100%)",
             padding: "28px",
             borderRadius: "20px",
-            background: "rgba(15, 23, 42, 0.96)",
-            border: "1px solid rgba(148, 163, 184, 0.24)",
+            background: "var(--spn-panel, rgba(15, 23, 42, 0.96))",
+            border: "1px solid var(--spn-line, rgba(148, 163, 184, 0.24))",
             boxShadow: "0 24px 60px rgba(0, 0, 0, 0.35)",
           }}
         >
@@ -77,7 +77,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
               fontSize: "13px",
               letterSpacing: "0.12em",
               textTransform: "uppercase",
-              color: "#94a3b8",
+              color: "var(--spn-muted, #94a3b8)",
             }}
           >
             Study Pro
@@ -97,7 +97,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
             style={{
               margin: "0 0 24px",
               lineHeight: 1.6,
-              color: "#cbd5e1",
+              color: "var(--spn-text, #cbd5e1)",
             }}
           >
             {this.state.recuperando
@@ -136,7 +136,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
                 cursor: "pointer",
                 background: "transparent",
                 color: "#f8fafc",
-                border: "1px solid rgba(148, 163, 184, 0.4)",
+                border: "1px solid var(--spn-line, rgba(148, 163, 184, 0.4))",
               }}
             >
               Voltar ao login

@@ -101,6 +101,7 @@ app.post(
 app.use(
   cors({
     credentials: false,
+    exposedHeaders: ["Retry-After"],
     origin(origem, callback) {
       if (!origem) {
         callback(null, true);

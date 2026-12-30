@@ -66,6 +66,8 @@ jobs:
 
           echo "O deploy de produção não chegou ao commit esperado dentro do prazo."
           exit 1
+      - name: Verificar autenticação antes da suíte
+        run: npx playwright test e2e/auth-preflight.spec.ts --project=desktop-chrome --workers=1 --retries=0 --reporter=line
       - name: Auditar mobile
         run: >-
           npx playwright test
@@ -81,5 +83,5 @@ jobs:
         with:
           name: mobile-audit-report
           path: playwright-report
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7

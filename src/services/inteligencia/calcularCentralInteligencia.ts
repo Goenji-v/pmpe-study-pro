@@ -1,4 +1,7 @@
+import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
+import { statusDaRevisao } from "../../utils/revisoes";
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
+import { assuntoCanonicoEstatisticas } from "../../utils/assuntoCanonicoEstatisticas";
 import type {
   RegistroQuestao,
   Revisao,
@@ -60,22 +63,7 @@ export function calcularCentralInteligencia({
     simulados,
   });
 
-  const revisoesAtrasadas = revisoes
-    .filter(
-      (revisao) =>
-        !revisao.concluida &&
-        dataSegura(revisao.dataPrevista).getTime() < inicioHoje.getTime()
-    )
-    .sort(
-      (a, b) =>
-        dataSegura(a.dataPrevista).getTime() - dataSegura(b.dataPrevista).getTime()
-    );
-
-  const revisoesHoje = revisoes.filter((revisao) => {
-    if (revisao.concluida) return false;
-    const data = dataSegura(revisao.dataPrevista);
-    return data >= inicioHoje && data <= fimHoje;
-  });
+  const { revisoesAtrasadas, revisoesHoje } = agendaInteligencia(revisoes);
 
   const materias = calcularDesempenhoMaterias(questoes, sessoes, revisoes);
   const assuntos = calcularDesempenhoAssuntos(questoes);
@@ -179,7 +167,16 @@ export function calcularCentralInteligencia({
   };
 }
 
-function calcularDesempenhoMaterias(
+export function agendaInteligencia(revisoes: Revisao[]) {
+  const pendentes = pendentesUnicasPorAssunto(revisoes);
+  return {
+    revisoesAtrasadas: pendentes.filter(r => statusDaRevisao(r.dataPrevista) === "atrasada")
+      .sort((a,b) => dataSegura(a.dataPrevista).getTime() - dataSegura(b.dataPrevista).getTime()),
+    revisoesHoje: pendentes.filter(r => statusDaRevisao(r.dataPrevista) === "hoje"),
+  };
+}
+
+export function calcularDesempenhoMaterias(
   questoes: RegistroQuestao[],
   sessoes: SessaoEstudo[],
   revisoes: Revisao[]
@@ -232,12 +229,14 @@ function calcularDesempenhoMaterias(
     .sort((a, b) => b.total - a.total || b.minutos - a.minutos);
 }
 
-function calcularDesempenhoAssuntos(questoes: RegistroQuestao[]): DesempenhoAssunto[] {
+export function calcularDesempenhoAssuntos(questoes: RegistroQuestao[]): DesempenhoAssunto[] {
   const mapa = new Map<string, DesempenhoAssunto>();
   questoes.forEach((registro) => {
     const materia = registro.materia.trim() || "Sem matéria";
-    const assunto = registro.assunto.trim() || "Sem assunto";
-    const chave = `${chaveDaMateria(materia)}::${normalizar(assunto)}`;
+    const original = registro.assunto.trim() || "Sem assunto";
+    const canonico = assuntoCanonicoEstatisticas(materia, original);
+    const assunto = canonico?.nome ?? original;
+    const chave = canonico?.chave ?? `${chaveDaMateria(materia)}::${normalizar(original)}`;
     const atual = mapa.get(chave) ?? {
       chave,
       materia,
@@ -256,7 +255,7 @@ function calcularDesempenhoAssuntos(questoes: RegistroQuestao[]): DesempenhoAssu
   return Array.from(mapa.values());
 }
 
-function calcularDesempenhoBancas(questoes: RegistroQuestao[]): DesempenhoBanca[] {
+export function calcularDesempenhoBancas(questoes: RegistroQuestao[]): DesempenhoBanca[] {
   const mapa = new Map<string, DesempenhoBanca>();
   questoes.forEach((registro) => {
     const original = registro.banca.trim() || "Não informada";
@@ -348,6 +347,7 @@ function gerarMissoes({
 }): MissaoDia[] {
   const missoes: MissaoDia[] = [];
   const limiteTempo = Math.max(20, metaMinutos || 60);
+  const quantidadeTreino = Math.max(5, Math.min(5 * Math.floor((metaQuestoes || 10) / 5), 20));
   let usado = 0;
   const adicionar = (missao: MissaoDia) => {
     if (missoes.length >= 4 || usado + missao.minutos > limiteTempo) return;
@@ -359,6 +359,7 @@ function gerarMissoes({
   if (revisao) {
     adicionar({
       id: `inteligencia-revisao-${revisao.id}`,
+      revisaoId: revisao.id,
       tipo: "revisao",
       titulo: revisoesAtrasadas.length ? "Regularizar revisão atrasada" : "Executar revisão de hoje",
       descricao: `${revisao.materia} — ${revisao.assunto}`,
@@ -381,7 +382,7 @@ function gerarMissoes({
       materia: critico.materia,
       assunto: critico.assunto,
       minutos: Math.min(30, limiteTempo),
-      quantidadeQuestoes: Math.max(5, Math.min(metaQuestoes || 10, 20)),
+      quantidadeQuestoes: quantidadeTreino,
       prioridade: "alta",
       rota: "/gerar-simulado-ia",
     });
@@ -393,9 +394,9 @@ function gerarMissoes({
       descricao: `Aproveitamento atual de ${piorMateria.percentual}%.`,
       materia: piorMateria.materia,
       minutos: Math.min(30, limiteTempo),
-      quantidadeQuestoes: Math.max(5, Math.min(metaQuestoes || 10, 20)),
+      quantidadeQuestoes: quantidadeTreino,
       prioridade: "media",
-      rota: "/questoes",
+      rota: "/gerar-simulado-ia",
     });
   }
 

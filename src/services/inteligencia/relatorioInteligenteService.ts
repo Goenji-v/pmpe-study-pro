@@ -1,4 +1,4 @@
-import { chaveDaMateria } from "../../utils/desempenhoMaterias";
+import { agendaInteligencia, calcularDesempenhoMaterias } from "./calcularCentralInteligencia";
 import type {
   RegistroQuestao,
   Revisao,
@@ -115,9 +115,7 @@ export function gerarRelatorioInteligente({
       .filter((item) => item.diasSemEstudar !== null)
       .sort((a, b) => (b.diasSemEstudar ?? 0) - (a.diasSemEstudar ?? 0))[0] ?? null;
 
-  const revisoesAtrasadas = revisoes.filter(
-    (revisao) => !revisao.concluida && dataSegura(revisao.dataPrevista) < hoje
-  ).length;
+  const revisoesAtrasadas = agendaInteligencia(revisoes).revisoesAtrasadas.length;
 
   const comparacoes = {
     minutos: comparar(semanaAtual.minutos, semanaAnterior.minutos),
@@ -213,63 +211,12 @@ function calcularMaterias(
   sessoes: SessaoEstudo[],
   revisoes: Revisao[]
 ): DesempenhoMateriaInteligente[] {
-  const mapa = new Map<string, DesempenhoMateriaInteligente>();
-
-  function obter(materiaOriginal: string) {
-    const materia = materiaOriginal.trim() || "Sem matéria";
-    const chave = chaveDaMateria(materia);
-    const atual = mapa.get(chave) ?? {
-      materia,
-      questoes: 0,
-      certas: 0,
-      erradas: 0,
-      aproveitamento: 0,
-      minutos: 0,
-      ultimaAtividade: null,
-      diasSemEstudar: null,
-    };
-    mapa.set(chave, atual);
-    return atual;
-  }
-
-  questoes.forEach((registro) => {
-    const atual = obter(registro.materia);
-    atual.certas += numeroSeguro(registro.certas);
-    atual.erradas += numeroSeguro(registro.erradas) + numeroSeguro(registro.emBranco ?? 0);
-    atual.questoes = atual.certas + atual.erradas;
-    atual.aproveitamento =
-      atual.questoes === 0 ? 0 : Math.round((atual.certas / atual.questoes) * 100);
-    atual.minutos += numeroSeguro(registro.minutos);
-    atualizarUltimaAtividade(atual, registro.data);
-  });
-
-  sessoes.forEach((sessao) => {
-    const atual = obter(sessao.materia);
-    atual.minutos += numeroSeguro(sessao.minutos);
-    atualizarUltimaAtividade(atual, sessao.data);
-  });
-
-  revisoes.forEach((revisao) => {
-    if (revisao.concluida && revisao.dataConclusao) {
-      atualizarUltimaAtividade(obter(revisao.materia), revisao.dataConclusao);
-    }
-  });
-
-  return Array.from(mapa.values())
-    .map((item) => ({
-      ...item,
-      diasSemEstudar: item.ultimaAtividade ? diasDesde(item.ultimaAtividade) : null,
-    }))
-    .sort((a, b) => b.questoes - a.questoes || b.minutos - a.minutos);
-}
-
-function atualizarUltimaAtividade(
-  item: DesempenhoMateriaInteligente,
-  data: string
-) {
-  if (!item.ultimaAtividade || dataSegura(data) > dataSegura(item.ultimaAtividade)) {
-    item.ultimaAtividade = data;
-  }
+  return calcularDesempenhoMaterias(questoes, sessoes, revisoes).map(item => ({
+    materia: item.materia, questoes: item.total, certas: item.certas, erradas: item.erradas,
+    aproveitamento: item.percentual, minutos: item.minutos,
+    ultimaAtividade: item.ultimaAtividade ?? null,
+    diasSemEstudar: item.ultimaAtividade ? item.diasSemEstudar : null,
+  }));
 }
 
 function comparar(atual: number, anterior: number): ComparacaoIndicador {
@@ -382,11 +329,6 @@ function gerarResumoExecutivo({
   return partes.join(" ");
 }
 
-function dataSegura(valor?: string) {
-  if (!valor) return new Date(0);
-  const data = new Date(valor);
-  return Number.isNaN(data.getTime()) ? new Date(0) : data;
-}
 function inicioDoDia(data: Date) {
   const copia = new Date(data);
   copia.setHours(0, 0, 0, 0);
@@ -401,14 +343,6 @@ function adicionarDias(data: Date, dias: number) {
   const copia = new Date(data);
   copia.setDate(copia.getDate() + dias);
   return copia;
-}
-function diasDesde(valor: string) {
-  const inicio = inicioDoDia(dataSegura(valor));
-  const hoje = inicioDoDia(new Date());
-  return Math.max(0, Math.floor((hoje.getTime() - inicio.getTime()) / 86400000));
-}
-function numeroSeguro(valor: number) {
-  return Number.isFinite(valor) ? Math.max(0, valor) : 0;
 }
 function normalizar(texto: string) {
   return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");

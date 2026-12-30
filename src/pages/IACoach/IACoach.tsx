@@ -178,7 +178,7 @@ export default function IACoach() {
       <div className="coach-cabecalho">
         <div>
           <span className="coach-etiqueta">INTELIGÊNCIA DE ESTUDO</span>
-          <h1>🤖 Coach IA</h1>
+          <h1>IA Coach</h1>
           <p>
             Cruza questões, tempo, simulados e revisões para mostrar evolução,
             risco e a próxima ação mais útil.

@@ -57,7 +57,8 @@ export async function fetchApiAutenticada(
     if (falha === "limite") {
       return respostaAmigavelIa(
         "O limite de uso da IA foi atingido no momento. Aguarde a renovação do limite e tente novamente.",
-        429
+        429,
+        resposta.headers.get("Retry-After")
       );
     }
 
@@ -145,7 +146,7 @@ function extrairCodigoProvedor(mensagem: string) {
   return null;
 }
 
-function respostaAmigavelIa(mensagem: string, status: number) {
+function respostaAmigavelIa(mensagem: string, status: number, repetirApos?: string | null) {
   return new Response(
     JSON.stringify({
       sucesso: false,
@@ -155,6 +156,7 @@ function respostaAmigavelIa(mensagem: string, status: number) {
       status,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
+        ...(repetirApos ? { "Retry-After": repetirApos } : {}),
       },
     }
   );

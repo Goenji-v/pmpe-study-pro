@@ -7,6 +7,7 @@ import type {
 } from "../types";
 import { calcularMetricasConsolidadas } from "./metricasConsolidadas";
 import { chaveDaMateria } from "./desempenhoMaterias";
+import { assuntoCanonicoEstatisticas } from "./assuntoCanonicoEstatisticas";
 
 export type LinhaDesempenho = {
   chave: string;
@@ -127,16 +128,23 @@ export function consolidarPorAssunto(params: {
     modulo: string | undefined,
     assunto: string
   ) => {
-    const chave = `${chaveDaMateria(materia)}::${normalizar(modulo)}::${normalizar(assunto)}`;
+    const canonico = assuntoCanonicoEstatisticas(materia, assunto);
+    const chave = canonico?.chave ??
+      `${chaveDaMateria(materia)}::${normalizar(modulo)}::${normalizar(assunto)}`;
+    const moduloExibido = modulo || "Geral";
     if (!mapa.has(chave)) {
       mapa.set(chave, {
         ...baseMateria(materia),
         chave,
-        modulo: modulo || "Geral",
-        assunto,
+        modulo: moduloExibido,
+        assunto: canonico?.nome ?? assunto,
       });
     }
-    return mapa.get(chave)!;
+    const linha = mapa.get(chave)!;
+    if (canonico && normalizar(linha.modulo) !== normalizar(moduloExibido)) {
+      linha.modulo = "Múltiplos módulos";
+    }
+    return linha;
   };
 
   params.sessoes.forEach((sessao) => {

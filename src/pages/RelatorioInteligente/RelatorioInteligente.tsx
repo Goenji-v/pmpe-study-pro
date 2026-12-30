@@ -43,8 +43,8 @@ export default function RelatorioInteligente() {
     <section className="ri-container">
       <header className="ri-cabecalho">
         <div>
-          <span className="ri-etiqueta">V3.0 · ANÁLISE COMPARATIVA</span>
-          <h1>📈 Relatório Inteligente</h1>
+          <span className="ri-etiqueta">ANÁLISE COMPARATIVA</span>
+          <h1>Relatórios</h1>
           <p>
             Comparação automática entre as duas últimas semanas, com diagnóstico
             e ações prioritárias.

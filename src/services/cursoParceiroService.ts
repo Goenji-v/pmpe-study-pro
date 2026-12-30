@@ -37,7 +37,6 @@ export type CursoParceiro = {
   resumoProgresso: ResumoProgressoCurso;
 };
 export type PainelCursosParceiro = { parceiroId: string; turmas: TurmaCursoParceiro[]; cursos: CursoParceiro[] };
-export type CursoMentoriaAluno = Pick<CursoParceiro, "id" | "nome" | "descricao" | "disciplinas">;
 
 export type AulaImportacaoCurso = {
   titulo: string;
@@ -71,15 +70,6 @@ export async function carregarPainelCursosParceiro(): Promise<PainelCursosParcei
     turmas: lista(valor.turmas).map((item) => ({ id: texto(item.id), nome: texto(item.nome), ativa: item.ativa !== false })),
     cursos: lista(valor.cursos).map(normalizarCursoParceiro),
   };
-}
-
-export async function carregarMeusCursosMentoria(): Promise<CursoMentoriaAluno[]> {
-  const { data, error } = await supabase.rpc("meus_cursos_mentoria");
-  if (error) throw new Error(`Não foi possível carregar seu curso: ${error.message}`);
-  return lista(data).map((item) => {
-    const curso = normalizarCursoParceiro(item);
-    return { id: curso.id, nome: curso.nome, descricao: curso.descricao, disciplinas: curso.disciplinas };
-  });
 }
 
 export async function criarCursoParceiro(parceiroId: string, nome: string, descricao: string) {
@@ -262,20 +252,6 @@ export async function importarEstruturaCurso({
   }
 
   return destinoId;
-}
-
-export async function marcarAulaMentoria(aulaId: string, concluida: boolean) {
-  const userId = await usuarioAtual();
-  const agora = new Date().toISOString();
-  const { error } = await supabase.from("curso_parceiro_progresso").upsert({
-    aula_id: aulaId,
-    user_id: userId,
-    concluida,
-    concluida_em: concluida ? agora : null,
-    ultimo_acesso_em: agora,
-    atualizado_em: agora,
-  }, { onConflict: "aula_id,user_id" });
-  if (error) throw new Error(`Não foi possível atualizar o progresso: ${error.message}`);
 }
 
 function validarRascunhoImportacao(rascunho: RascunhoImportacaoCurso) {

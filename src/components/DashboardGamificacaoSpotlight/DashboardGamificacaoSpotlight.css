@@ -32,11 +32,11 @@
   min-height: 62px;
   box-sizing: border-box;
   padding: 9px 11px 9px 15px;
-  color: #dce9f9;
+  color: var(--spn-white,#dce9f9);
   background:
-    radial-gradient(circle at 0% 50%, rgba(37, 99, 235, 0.19), transparent 34%),
-    linear-gradient(135deg, rgba(23, 50, 86, 0.96), rgba(13, 25, 43, 0.98));
-  border: 1px solid #315076;
+    radial-gradient(circle at 0% 50%, var(--spn-selected,rgba(37, 99, 235, 0.19)), transparent 34%),
+    linear-gradient(135deg, var(--spn-soft,rgba(23, 50, 86, 0.96)), var(--spn-inset,rgba(13, 25, 43, 0.98)));
+  border: 1px solid var(--spn-line,#315076);
   border-radius: 14px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.025);
   vertical-align: middle;
@@ -47,7 +47,7 @@
   align-items: baseline;
   gap: 7px;
   flex: 0 0 auto;
-  color: #72b5ff;
+  color: var(--spn-gold,#72b5ff);
   font-size: 15px;
   font-weight: 950;
   line-height: 1;
@@ -55,7 +55,7 @@
 }
 
 .dashboard-xp-inline-nivel small {
-  color: #c0cee0;
+  color: var(--spn-text,#c0cee0);
   font-size: 11px;
   font-weight: 800;
 }
@@ -85,7 +85,7 @@
 
 .dashboard-xp-inline-meta small {
   overflow: hidden;
-  color: #9aadc5;
+  color: var(--spn-muted,#9aadc5);
   font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
@@ -97,7 +97,7 @@
   width: 100%;
   height: 8px;
   overflow: hidden;
-  background: #172d49;
+  background: var(--spn-panel,#172d49);
   border-radius: 999px;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
 }
@@ -105,9 +105,9 @@
 .dashboard-xp-inline-barra i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #1f75e8, #47a7ff);
+  background: linear-gradient(90deg, var(--spn-gold,#1f75e8), var(--spn-gold,#47a7ff));
   border-radius: inherit;
-  box-shadow: 0 0 12px rgba(71, 167, 255, 0.34);
+  box-shadow: 0 0 12px var(--spn-glow,rgba(71, 167, 255, 0.34));
   transition: width 260ms ease;
 }
 
@@ -118,9 +118,9 @@
   flex: 0 0 auto;
   min-height: 38px;
   padding: 0 14px;
-  color: #e6eef9;
-  background: #142943;
-  border: 1px solid #426188;
+  color: var(--spn-white,#e6eef9);
+  background: var(--spn-panel,#142943);
+  border: 1px solid var(--spn-gold,#426188);
   border-radius: 9px;
   font-size: 11px;
   font-weight: 850;
@@ -130,8 +130,8 @@
 }
 
 .dashboard-xp-inline-conquistas:hover {
-  background: #19385c;
-  border-color: #4f8bd2;
+  background: var(--spn-soft,#19385c);
+  border-color: var(--spn-gold,#4f8bd2);
   transform: translateY(-1px);
 }
 

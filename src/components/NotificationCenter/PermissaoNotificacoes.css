@@ -1,0 +1,56 @@
+.permissao-avisos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--study-accent-border);
+  border-radius: 14px;
+  background: var(--study-surface);
+  color: var(--study-text);
+}
+.permissao-avisos > div:first-child { flex: 1 1 280px; min-width: 0; }
+.permissao-avisos strong { display: flex; gap: 8px; align-items: center; font-size: 16px; }
+.permissao-avisos svg { color: var(--study-accent); flex: none; }
+.permissao-avisos p { font-size: 14px; line-height: 1.5; margin: 5px 0 0; color: var(--study-text-soft); }
+.permissao-avisos [role="status"] { font-weight: 700; }
+.permissao-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.permissao-acoes:empty { display: none; }
+.permissao-acoes button {
+  flex: auto;
+  padding: 9px 13px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--study-border);
+  background: var(--study-surface-soft);
+  color: var(--study-text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.permissao-acoes button:first-child:not(:only-child),
+.notificacoes-painel .permissao-acoes button:first-child {
+  color: #151000;
+  background: #ffc20e;
+  border-color: #ffc20e;
+}
+.permissao-acoes button:disabled { opacity: .7; cursor: wait; }
+.permissao-acoes button:focus-visible { outline: 2px solid var(--study-text); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .permissao-acoes { width: 100%; }
+}
+.permissao-ajuda { margin-top: 10px; font-size: 14px; }
+.permissao-ajuda summary { cursor: pointer; font-weight: 700; color: var(--study-accent); }
+.permissao-ajuda button {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--study-accent-border);
+  border-radius: 10px;
+  background: var(--study-surface-soft);
+  color: var(--study-text);
+  font-weight: 700;
+  cursor: pointer;
+}

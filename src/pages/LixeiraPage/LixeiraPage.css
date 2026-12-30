@@ -1,0 +1,28 @@
+.lixeira-page {
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: clamp(8px, 2vw, 24px);
+  color: var(--study-text, inherit);
+}
+.lixeira-page > header > span {
+  color: var(--study-accent, #ffc20e);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.lixeira-page h1 { margin: 6px 0 20px; font-size: clamp(1.8rem, 3vw, 2.4rem); }
+.lixeira-page .sp-lixeira {
+  margin: 0;
+  padding: clamp(16px, 2vw, 28px);
+  border: 1px solid var(--study-border, #403d36);
+  background: var(--study-surface, #191919);
+  border-radius: 16px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--study-text, #fff);
+}
+.lixeira-page .sp-lixeira > strong { color: var(--study-accent, #ffce54); }
+.lixeira-page .sp-lixeira button { min-height: 44px; }
+@media (max-width: 540px) {
+  .lixeira-page .sp-lixeira button { width: 100%; justify-content: center; }
+}

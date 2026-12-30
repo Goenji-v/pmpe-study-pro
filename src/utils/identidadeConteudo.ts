@@ -77,11 +77,14 @@ function identidadeUnica(disciplinaId: string, id: string, nome: string): Identi
 }
 
 /** Não usa distância textual: uma palavra a mais pode ser outro conteúdo. */
-export function identificarPastaConteudo(materia: string, titulo: string, associacoes?: Associacoes, origem?: Pick<Assunto,"aula"|"aulas">): Identidade {
+export function identificarPastaConteudo(materia: string, titulo: string, associacoes?: Associacoes, origem?: Pick<Assunto,"aula"|"aulas"> & {id?:string}): Identidade {
   const disciplinaId = identidadeDaDisciplina(materia);
   const normal = limparTitulo(titulo);
   const proprio: Identidade = {id:`${disciplinaId}/nome/${normal}`,nome:titulo,status:"proprio",candidatos:[]};
   const manual = associacoes?.[chaveAssociacaoConteudo(materia,titulo)];
+  if (origem?.id?.startsWith("individual:") && (!manual || manual.destinoId==="proprio")) {
+    return {...proprio,id:disciplinaId+"/individual/"+origem.id,confirmada:true};
+  }
   if (manual?.destinoId === "proprio") return {...proprio,confirmada:true};
   // Uma escolha não pode atravessar disciplinas, mesmo em dados importados.
   if (manual?.destinoId.startsWith(disciplinaId + "/")) {
@@ -93,7 +96,9 @@ export function identificarPastaConteudo(materia: string, titulo: string, associ
   if (disciplinaId === "legislacao") {
     const encontradas = leis.filter(lei => lei.termos.test(normal) || lei.numero.test(normal));
     const segundaLeiSemIdentidade = encontradas.length === 1 && /\b(?:e|ou) (?:lei|estatuto)\b/.test(normal);
-    if (segundaLeiSemIdentidade) return {...proprio,status:"revisar",
+    const numeros = normal.match(/\b(?:\d{1,2} \d{3}|\d{5})\b/g) ?? [];
+    const numeroDivergente = encontradas.length === 1 && numeros.some(n => !encontradas[0].numero.test(n));
+    if (segundaLeiSemIdentidade || numeroDivergente) return {...proprio,status:"revisar",
       candidatos:encontradas.map(lei => ({id:`${disciplinaId}/${lei.id}`,nome:lei.nome}))};
     if (encontradas.length === 1) return identidadeUnica(disciplinaId,encontradas[0].id,encontradas[0].nome);
     if (encontradas.length > 1) return {...proprio,status:"revisar",

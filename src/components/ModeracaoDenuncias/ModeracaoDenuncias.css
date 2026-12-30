@@ -3,7 +3,7 @@
   padding: 22px;
   border: 1px solid rgba(248, 113, 113, 0.18);
   border-radius: 18px;
-  background: rgba(15, 23, 42, 0.58);
+  background: var(--spn-inset,rgba(15, 23, 42, 0.58));
 }
 
 .moderacao-denuncias-topo {
@@ -30,7 +30,7 @@
 
 .moderacao-denuncias-topo p {
   margin: 0;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   max-width: 760px;
 }
 
@@ -55,9 +55,9 @@
 
 .moderacao-denuncias-card {
   padding: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.16));
   border-radius: 14px;
-  background: rgba(2, 6, 23, 0.35);
+  background: var(--spn-scrim,rgba(2, 6, 23, 0.35));
 }
 
 .moderacao-denuncias-card-topo {
@@ -72,11 +72,11 @@
 }
 
 .moderacao-denuncias-card-topo strong {
-  color: #e2e8f0;
+  color: var(--spn-white,#e2e8f0);
 }
 
 .moderacao-denuncias-card-topo small {
-  color: #64748b;
+  color: var(--spn-muted,#64748b);
 }
 
 .moderacao-denuncias-motivo {
@@ -110,12 +110,12 @@
 }
 
 .moderacao-denuncias-card details {
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
 }
 
 .moderacao-denuncias-card summary {
   cursor: pointer;
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
   margin-bottom: 10px;
 }
 
@@ -128,7 +128,7 @@
   margin: 0;
   padding: 8px;
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--spn-inset,rgba(15, 23, 42, 0.6));
 }
 
 .moderacao-denuncias-alternativas p.correta {
@@ -144,19 +144,19 @@
 }
 
 .moderacao-denuncias button {
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.24));
   border-radius: 9px;
   padding: 8px 11px;
-  color: #e2e8f0;
-  background: rgba(30, 41, 59, 0.8);
+  color: var(--spn-white,#e2e8f0);
+  background: var(--spn-panel,rgba(30, 41, 59, 0.8));
   cursor: pointer;
 }
 
 .moderacao-denuncias-acoes .corrigir,
 .moderacao-denuncias-editor footer .publicar {
-  border-color: rgba(96, 165, 250, 0.46);
-  background: rgba(37, 99, 235, 0.22);
-  color: #bfdbfe;
+  border-color: var(--spn-edge,rgba(96, 165, 250, 0.46));
+  background: var(--spn-selected,rgba(37, 99, 235, 0.22));
+  color: var(--spn-gold,#bfdbfe);
 }
 
 .moderacao-denuncias-acoes .excluir {
@@ -171,7 +171,7 @@
 
 .moderacao-denuncias-vazio,
 .moderacao-denuncias-erro {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   padding: 14px 0;
 }
 
@@ -186,7 +186,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(2, 6, 23, 0.82);
+  background: var(--spn-scrim,rgba(2, 6, 23, 0.82));
 }
 
 .moderacao-denuncias-editor {
@@ -194,9 +194,9 @@
   max-height: 90vh;
   overflow: auto;
   padding: 20px;
-  border: 1px solid rgba(96, 165, 250, 0.25);
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, 0.25));
   border-radius: 16px;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
 }
 
@@ -216,7 +216,7 @@
   display: grid;
   gap: 5px;
   margin-top: 10px;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 0.86rem;
 }
 
@@ -225,10 +225,10 @@
 .moderacao-denuncias-editor textarea {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.22));
   border-radius: 9px;
   padding: 9px 10px;
-  background: #020617;
+  background: var(--spn-bg,#020617);
   color: #f8fafc;
   font: inherit;
 }

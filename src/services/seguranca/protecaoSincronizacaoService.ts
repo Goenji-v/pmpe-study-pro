@@ -393,6 +393,24 @@ export function registrarEstadoPendenteSincronizacao(
   return pendente;
 }
 
+/** Uma segunda edição pode chegar enquanto o CAS anterior está em trânsito.
+ * Só avança a base da fila que descende desse envio confirmado nesta aba.
+ * Não há remoção intermediária da única cópia pendente. */
+export function atualizarBaseDaEdicaoSeguinte(
+  usuarioId: string,
+  baseEnviada: number,
+  novaRevisao: number,
+  correspondeAEdicao: (estado: EstadoAppNuvem) => boolean
+) {
+  const atual = obterEstadoPendenteSincronizacao(usuarioId);
+  if (!atual || atual.baseRevision !== baseEnviada ||
+      novaRevisao !== baseEnviada + 1 || !correspondeAEdicao(atual.estado)) return false;
+  salvarTextoComRecuperacaoDeCota(usuarioId, chavePendente(usuarioId), JSON.stringify({
+    ...atual, baseRevision: novaRevisao, atualizadoEm: new Date().toISOString(),
+  }));
+  return true;
+}
+
 export function registrarTentativaPendente(usuarioId: string) {
   if (typeof window === "undefined") return;
 

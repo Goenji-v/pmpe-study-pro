@@ -1,3 +1,4 @@
+import { atualizarTimerPush, eventoPush, inscrito } from "../services/avisosSegundoPlano";
 import { armazenamentoLocalDaConta as localStorage } from "../services/armazenamentoConta";
 import "./CronometroBloqueio.css";
 /* Contexto exporta Provider e hook intencionalmente no mesmo módulo. */
@@ -21,6 +22,7 @@ import { useAuth } from "./AuthContext";
 import { useToast } from "./ToastContext";
 import {
   listarModulosDaMateria,
+  encontrarAssunto,
 } from "../services/conteudos/navegarConteudos";
 import { atualizarAssuntoNaArvore } from "../services/conteudos/migrarEstruturaConteudos";
 import { obterReferenciasDaMissao, planoPMPE } from "../data/planoPMPE";
@@ -53,6 +55,7 @@ export type SessaoAtiva = {
   assunto: string;
   assuntoId?: string;
   aulaId?: string;
+  aulaNome?: string;
   tipo: TipoSessao;
   formatoRevisao?: "teoria" | "questoes";
   objetivo: string;
@@ -62,6 +65,7 @@ export type SessaoAtiva = {
   pausadoEm: string | null;
   segundosPausados: number;
   revisaoId?: string;
+  cadernoRevisaoId?: string;
   missaoId?: string;
   semana?: number;
   dia?: number;
@@ -77,11 +81,13 @@ export type DadosIniciarSessao = {
   assunto: string;
   assuntoId?: string;
   aulaId?: string;
+  aulaNome?: string;
   tipo: TipoSessao;
   formatoRevisao?: "teoria" | "questoes";
   objetivo?: string;
   observacao?: string;
   revisaoId?: string;
+  cadernoRevisaoId?: string;
   missaoId?: string;
   semana?: number;
   dia?: number;
@@ -336,6 +342,23 @@ export function CronometroProvider({
   const cronometroAtivo =
     sessaoAtiva.status !== "parado";
 
+  useEffect(() => {
+    const id = usuario?.id;
+    if (!id) return;
+    const atualizar = () => {
+      if (!inscrito(id)) return;
+      void atualizarTimerPush(id, sessaoAtiva.status === "parado" ? null : sessaoAtiva.sessaoId ?? null,
+          sessaoAtiva.status === "pausado", Date.parse(sessaoAtiva.iniciadoEm ?? "") || Date.now(), sessaoAtiva.segundosPausados).catch(() => {});
+    };
+    atualizar();
+    window.addEventListener(eventoPush, atualizar);
+    window.addEventListener("online", atualizar);
+    return () => {
+      window.removeEventListener(eventoPush, atualizar);
+      window.removeEventListener("online", atualizar);
+    };
+  }, [usuario?.id, sessaoAtiva.status, sessaoAtiva.sessaoId, sessaoAtiva.iniciadoEm, sessaoAtiva.segundosPausados]);
+
   function sessaoEmExecucao() {
     // Garante o bloqueio também se outra aba iniciou uma atividade
     // antes de chegar o evento "storage".
@@ -383,6 +406,7 @@ export function CronometroProvider({
       assunto: dados.assunto.trim(),
       assuntoId: dados.assuntoId,
       aulaId: dados.aulaId,
+      aulaNome: dados.aulaNome,
       tipo: dados.tipo,
       formatoRevisao: dados.formatoRevisao,
       objetivo: dados.objetivo?.trim() ?? "",
@@ -392,6 +416,7 @@ export function CronometroProvider({
       pausadoEm: null,
       segundosPausados: 0,
       revisaoId: dados.tipo === "revisao" ? dados.revisaoId : undefined,
+      cadernoRevisaoId: dados.tipo === "revisao" ? dados.cadernoRevisaoId : undefined,
       missaoId: dados.missaoId,
       semana: dados.semana,
       dia: dados.dia,
@@ -431,6 +456,11 @@ export function CronometroProvider({
     >
   ) {
     if (cronometroAtivo) {
+      // Durante a contagem só as notas podem mudar, nunca o vínculo da sessão.
+      const nota = dados.observacao;
+      if (typeof nota === "string" && Object.keys(dados).length === 1) {
+        setSessaoAtiva(anterior => ({ ...anterior, observacao: nota }));
+      }
       return;
     }
 
@@ -461,11 +491,13 @@ export function CronometroProvider({
       assunto: dados.assunto.trim(),
       assuntoId: dados.assuntoId,
       aulaId: dados.aulaId,
+      aulaNome: dados.aulaNome,
       tipo: dados.tipo,
       formatoRevisao: dados.formatoRevisao,
       objetivo: dados.objetivo?.trim() ?? "",
       observacao: dados.observacao?.trim() ?? "",
       revisaoId: dados.tipo === "revisao" ? dados.revisaoId : undefined,
+      cadernoRevisaoId: dados.tipo === "revisao" ? dados.cadernoRevisaoId : undefined,
       missaoId: dados.missaoId,
       semana: dados.semana,
       dia: dados.dia,
@@ -572,7 +604,8 @@ export function CronometroProvider({
     }
 
     const conteudoConcluido =
-      sessaoAtiva.tipo !== "aula" || dados.conteudoConcluido !== false;
+      sessaoAtiva.tipo !== "questoes" &&
+      (sessaoAtiva.tipo !== "aula" || dados.conteudoConcluido !== false);
     const pontoParada = dados.pontoParada?.trim() || undefined;
     const duvida = dados.duvida?.trim() || undefined;
 
@@ -629,6 +662,8 @@ export function CronometroProvider({
       moduloId: sessaoAtiva.moduloId,
       assunto: sessaoAtiva.assunto,
       assuntoId: sessaoAtiva.assuntoId,
+      aulaId: sessaoAtiva.aulaId,
+      aulaNome: sessaoAtiva.aulaNome,
       objetivo:
         sessaoAtiva.objetivo ||
         undefined,
@@ -769,6 +804,8 @@ export function CronometroProvider({
             moduloId: sessaoAtiva.moduloId,
             assunto: sessaoAtiva.assunto,
             assuntoId: sessaoAtiva.assuntoId,
+            aulaId: sessaoAtiva.aulaId,
+            aulaNome: sessaoAtiva.aulaNome,
             banca: dados.banca?.trim() || "Não informada",
             certas: quantidadeAcertos,
             erradas: quantidadeErros,
@@ -895,7 +932,10 @@ export function CronometroProvider({
       return Boolean(assunto.concluido || ehReferenciaAtual);
     };
 
-    if (sessaoAtiva.missaoId && referenciaMissao && conteudoConcluido) {
+    if (sessaoAtiva.missaoId && sessaoAtiva.tipo === "revisao") {
+      // A revisão vinculada acima não conclui uma aula de teoria.
+      setMissoesConcluidas(anteriores => Array.from(new Set([...anteriores, sessaoAtiva.missaoId as string])));
+    } else if (sessaoAtiva.missaoId && referenciaMissao && conteudoConcluido) {
       const materiaDaMissao = materias.find((item) => item.id === referenciaMissao.materiaId);
       const moduloDaMissao = materiaDaMissao
         ? listarModulosDaMateria(materiaDaMissao).find((item) => item.id === referenciaMissao.moduloId)
@@ -958,18 +998,14 @@ export function CronometroProvider({
       const materiaVinculada =
         materias.find((item) => item.id === sessaoAtiva.materiaId) ??
         materias.find((item) => mesmoTexto(item.nome, sessaoAtiva.materia));
-      const moduloVinculado = materiaVinculada
-        ? listarModulosDaMateria(materiaVinculada).find(
-            (item) =>
-              item.id === sessaoAtiva.moduloId ||
-              mesmoTexto(item.nome, sessaoAtiva.modulo ?? "")
-          )
-        : undefined;
-      const assuntoVinculado = moduloVinculado?.assuntos.find(
-        (item) =>
-          item.id === sessaoAtiva.assuntoId ||
-          mesmoTexto(item.nome, sessaoAtiva.assunto)
-      );
+      const bloco = materiaVinculada && sessaoAtiva.assuntoId
+        ? encontrarAssunto(materiaVinculada,sessaoAtiva.assuntoId,sessaoAtiva.moduloId) : null;
+      const moduloVinculado = bloco?.modulo ?? (materiaVinculada
+        ? listarModulosDaMateria(materiaVinculada).find(item =>
+          item.id === sessaoAtiva.moduloId || mesmoTexto(item.nome, sessaoAtiva.modulo ?? ""))
+        : undefined);
+      const assuntoVinculado = bloco?.assunto ?? moduloVinculado?.assuntos.find(item =>
+        item.id === sessaoAtiva.assuntoId || mesmoTexto(item.nome, sessaoAtiva.assunto));
       const aulaVinculada =
         sessaoAtiva.aulaId && assuntoVinculado
           ? assuntoVinculado.aulas?.find(
@@ -997,7 +1033,7 @@ export function CronometroProvider({
             moduloVinculado.id
           );
           revisaoCriada = vaiConcluirAssunto;
-        } else if (sessaoAtiva.assuntoId) {
+        } else if (sessaoAtiva.assuntoId && !sessaoAtiva.aulaId && (assuntoVinculado.aulas?.length ?? 0) <= 1) {
           definirConclusaoAssunto(
             materiaVinculada.id,
             assuntoVinculado.id,
@@ -1022,8 +1058,10 @@ export function CronometroProvider({
       !referenciaMissao
     ) {
       const materia = materias.find((item) => mesmoTexto(item.nome, sessaoAtiva.materia));
+      const bloco = materia && sessaoAtiva.assuntoId
+        ? encontrarAssunto(materia, sessaoAtiva.assuntoId, sessaoAtiva.moduloId) : null;
       const assunto = materia
-        ? listarModulosDaMateria(materia)
+        ? bloco ?? listarModulosDaMateria(materia)
             .flatMap((modulo) => modulo.assuntos.map((item) => ({ modulo, assunto: item })))
             .find(({ modulo, assunto }) =>
               (!sessaoAtiva.moduloId || modulo.id === sessaoAtiva.moduloId) &&
@@ -1032,13 +1070,14 @@ export function CronometroProvider({
         : undefined;
 
       if (materia && assunto) {
-        const aulaId = sessaoAtiva.tipo === "aula" && ehGradeSoldadoPMPE(configuracoes) &&
-          assuntoDaTrilhaRdc(materia, assunto.assunto) ? sessaoAtiva.aulaId : undefined;
+        const porAula = (ehGradeSoldadoPMPE(configuracoes) && assuntoDaTrilhaRdc(materia, assunto.assunto)) ||
+          (assunto.assunto.aulas?.length ?? 0) > 1;
+        const aulaId = sessaoAtiva.tipo === "aula" && porAula ? sessaoAtiva.aulaId : undefined;
         if (aulaId && assunto.assunto.aulas?.some(aula => aula.id === aulaId)) {
           revisaoCriada = !assunto.assunto.concluido &&
             assunto.assunto.aulas.every(aula => aula.id === aulaId || aula.concluida);
           definirConclusaoAula(materia.id, assunto.assunto.id, aulaId, true, assunto.modulo.id);
-        } else {
+        } else if (sessaoAtiva.tipo !== "aula" || !porAula || !assunto.assunto.aulas?.length) {
           definirConclusaoAssunto(materia.id, assunto.assunto.id, true, assunto.modulo.id);
           revisaoCriada = true;
         }
@@ -1283,7 +1322,6 @@ function tipoPermiteConcluirAssunto(
     "videoaula",
     "estudo",
     "leitura",
-    "questoes",
   ].includes(tipo);
 }
 

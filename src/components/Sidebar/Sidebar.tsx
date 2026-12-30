@@ -1,13 +1,16 @@
+import { useTutorialAtivo } from "../Tutorial/useAbrirTutorial";
 import {
   useEffect,
   useState,
   type ComponentType,
   type ReactNode,
 } from "react";
+import { prepararConfiguracoes } from "../rotasConta";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronRight,
   Menu,
+  Trash2,
   X,
 } from "lucide-react";
 import {
@@ -67,7 +70,6 @@ const ROTAS_GRUPOS: Record<GrupoId, string[]> = {
   estudos: [
     "/central-estudos",
     "/cursos",
-    "/curso-mentoria",
     "/materiais",
     "/estudos",
     "/conteudos",
@@ -106,9 +108,11 @@ export default function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
-  const [grupoAberto, setGrupoAberto] = useState<GrupoId | null>(() =>
+  const [grupoEscolhido, setGrupoAberto] = useState<GrupoId | null>(() =>
     obterGrupoDaRota(location.pathname)
   );
+
+  const grupoAberto = useTutorialAtivo() ? obterGrupoDaRota(location.pathname) : grupoEscolhido;
 
   useEffect(() => {
     if (location.pathname === "/estatisticas") {
@@ -228,9 +232,6 @@ export default function Sidebar() {
             onToggle={alternarGrupo}
           >
             <ItemMenu to="/central-estudos" texto="Central de Estudos" icone={BookIcon} onNavigate={() => setMenuMobileAberto(false)} />
-            {PARCERIAS_VISIVEIS && contexto?.papel === "aluno" && (
-              <ItemMenu to="/curso-mentoria" texto="Curso do Parceiro" icone={CoursesIcon} onNavigate={() => setMenuMobileAberto(false)} />
-            )}
             <ItemMenu to="/cursos" texto="Meus Cursos" icone={CoursesIcon} onNavigate={() => setMenuMobileAberto(false)} />
             <ItemMenu to="/estudos" texto="Conteúdos" icone={LibraryIcon} onNavigate={() => setMenuMobileAberto(false)} />
             <ItemMenu to="/materiais" texto="Materiais" icone={MaterialsIcon} onNavigate={() => setMenuMobileAberto(false)} />
@@ -257,6 +258,7 @@ export default function Sidebar() {
             onNavigate={() => setMenuMobileAberto(false)}
           />
 
+          <ItemMenu to="/lixeira" texto="Lixeira" icone={Trash2} onNavigate={() => setMenuMobileAberto(false)} />
         </nav>
 
         <div className="sidebar-rodape-acoes">
@@ -322,6 +324,8 @@ function ItemMenu({
     <NavLink
       to={to}
       end={final}
+      onPointerEnter={to === "/configuracoes" ? prepararConfiguracoes : undefined}
+      onFocus={to === "/configuracoes" ? prepararConfiguracoes : undefined}
       onClick={onNavigate}
       className={({ isActive }) =>
         `sidebar-link ${isActive ? "sidebar-link-ativo" : ""} ${Icone ? "sidebar-link-com-icone" : "sidebar-link-subitem"}`

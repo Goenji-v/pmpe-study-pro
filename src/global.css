@@ -1,3 +1,29 @@
+/* Paleta padrão, também disponível nos diálogos que abrem fora do layout.
+   No tema claro ou equipado, cada componente mantém sua própria paleta. */
+html:is(:not([data-study-theme]), [data-study-theme="padrao"]):not([data-study-base-theme="claro"]) {
+  --spn-bg: #0b0b0b;
+  --spn-inset: #111;
+  --spn-panel: #151515;
+  --spn-soft: #1c1c1c;
+  --spn-raised: #292929;
+  --spn-line: #383838;
+  --spn-subline: #ffffff1c;
+  --spn-white: #f7f7f7;
+  --spn-text: #dedede;
+  --spn-muted: #b7b7b7;
+  --spn-ink: #151000;
+  --spn-gold: #ffc20e;
+  --spn-edge: #ffc20e70;
+  --spn-tint: #ffc20e12;
+  --spn-selected: #ffc20e20;
+  --spn-glow: #ffc20e28;
+  --spn-red: #c0233b;
+  --spn-red-hover: #a81d32;
+  --spn-veil: #ffffff0d;
+  --spn-shadow: #0004;
+  --spn-scrim: #0009;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -15,7 +41,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   color: #f8fafc;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   font-family:
     Inter,
     system-ui,
@@ -45,14 +71,14 @@ a {
   display: flex;
   width: 100%;
   min-height: 100vh;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
 }
 
 .content {
   width: calc(100% - 240px);
   min-width: 0;
   margin-left: 240px;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
 }
 
 .page {
@@ -60,7 +86,7 @@ a {
   min-height: calc(100vh - 64px);
   padding: 26px 30px;
   color: #f8fafc;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
 }
 
 h1,
@@ -102,8 +128,5 @@ p {
   line-height: 1 !important;
 }
 /* Identidade v7: mesma marca vermelha em todos os tamanhos. */
-.header .header-identidade .header-brand-mark-shell { background:#000; border-color:#54242a; box-shadow:none; }
-.header .header-identidade .header-brand-copy strong { display:block; line-height:1.1; white-space:nowrap; }
-.header .header-identidade .header-brand-copy strong span { display:block; font-size:14px; color:#f87171; margin-top:2px; }
 .sidebar .sidebar-logo { background:#000!important; flex-shrink:0; }
 .sidebar .sidebar-logo-oficial { object-fit:contain; background:#000; }

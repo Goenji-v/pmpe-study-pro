@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import "./Revisoes.css";
-import AvisoContinuidadeRevisoes from "../../components/AvisoContinuidadeRevisoes";
 
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
@@ -30,7 +29,6 @@ import { rotuloOrigemRevisaoSimulado, useNomesSimuladosDeRevisoes } from "../../
 
 type DesempenhoRevisao = "facil" | "media" | "dificil";
 
-const CHAVE_ORIGEM_REVISAO_QUESTOES = "pmpe:questoes-ia:origem-revisao";
 
 export default function Revisoes() {
   const { materias, revisoes, setRevisoes, configuracoes, sessoes } = useApp();
@@ -39,18 +37,6 @@ export default function Revisoes() {
   const location = useLocation();
   const revisaoAbertaRef = useRef<string | null>(null);
   const nomesSimulados = useNomesSimuladosDeRevisoes(revisoes);
-  const [revisaoParaVincular, setRevisaoParaVincular] = useState<string | null>(null);
-  const [destinoRevisao, setDestinoRevisao] = useState("");
-  const destinosRevisao = useMemo(() => materias.flatMap((materia) =>
-    (materia.modulos ?? []).flatMap((modulo) => modulo.assuntos.map((assunto) => ({
-      materia, modulo, assunto,
-    })))
-  ), [materias]);
-  const revisoesSemVinculo = useMemo(() => pendentesUnicasPorAssunto(revisoes).filter((revisao) =>
-    !revisao.escopoGrupo &&
-    !revisao.origemSimulado && !localizarReferenciaCanonica(materias, revisao)
-  ), [materias, revisoes]);
-
   const revisoesComModulo = useMemo(
     () =>
       revisoes.map((revisao) => {
@@ -208,15 +194,12 @@ export default function Revisoes() {
         modulo: dados.modulo,
         assunto: tituloAssuntoPrincipal(revisao),
         quantidade,
-      })
-    );
-    sessionStorage.setItem(
-      CHAVE_ORIGEM_REVISAO_QUESTOES,
-      JSON.stringify({
-        ...dados,
-        revisaoId: revisao.id,
-        etapa: revisao.etapa,
-        criadoEm: new Date().toISOString(),
+        origemRevisao: {
+          ...dados,
+          revisaoId: revisao.id,
+          etapa: revisao.etapa,
+          criadoEm: new Date().toISOString(),
+        },
       })
     );
 
@@ -263,28 +246,6 @@ export default function Revisoes() {
     );
 
     showToast("Revisão excluída.", "info");
-  }
-
-  function corrigirVinculo(revisaoId: string) {
-    const destino = destinosRevisao[Number(destinoRevisao)];
-    if (!destino || !revisoes.some((revisao) => revisao.id === revisaoId && !revisao.concluida)) {
-      showToast("Selecione um assunto válido para corrigir o vínculo.", "warning");
-      return;
-    }
-    // Somente a referência da pendência é alterada. Histórico, etapa, data
-    // e resultados continuam exatamente como antes.
-    setRevisoes((anteriores) => anteriores.map((revisao) => revisao.id !== revisaoId
-      ? revisao
-      : {
-          ...revisao,
-          materiaId: destino.materia.id, materia: destino.materia.nome,
-          moduloId: destino.modulo.id, modulo: destino.modulo.nome,
-          assuntoId: destino.assunto.id, assunto: destino.assunto.nome,
-        }
-    ));
-    setRevisaoParaVincular(null);
-    setDestinoRevisao("");
-    showToast("Revisão vinculada ao assunto selecionado. Seu histórico foi preservado.", "success");
   }
 
   function reorganizarAgenda() {
@@ -338,44 +299,8 @@ export default function Revisoes() {
     <section className="revisoes-container">
       <h1 className="revisoes-title">🔁 Revisões</h1>
       <p className="revisoes-subtitle">
-        Uma única revisão por assunto principal, mesmo quando as aulas têm nomes diferentes. Os registros anteriores são preservados e o próximo retorno segue um ciclo único.
+        Escolha uma revisão para começar.
       </p>
-      <p className="revisoes-blocos-explicacao">Após a etapa 5, o assunto continua em manutenção: resultado bom retorna em 15 dias; médio ou baixo, em 10 dias.</p>
-      <AvisoContinuidadeRevisoes />
-      {configuracoes.metaRevisoesDiaria > 0 && atrasadas.length + paraHoje.length > configuracoes.metaRevisoesDiaria && (
-        <p className="aviso-continuidade" role="status">Há {atrasadas.length + paraHoje.length} revisões disponíveis para uma meta de {configuracoes.metaRevisoesDiaria} por dia. Os retornos permanecem visíveis. Escolha os prioritários; a agenda não adia a manutenção automaticamente.</p>
-      )}
-
-      {revisoesSemVinculo.length > 0 && (
-        <section className="revisoes-reparo-vinculos" aria-label="Revisões com vínculo pendente">
-          <h2>⚠ Revisões sem aula localizada ({revisoesSemVinculo.length})</h2>
-          <p>Essas revisões não foram apagadas. Elas podem ser de cursos antigos, como Fonologia e Sílaba. Associe ao assunto correto, sem perder datas ou tentativas. Não atribuímos outro conteúdo automaticamente.</p>
-          {revisoesSemVinculo.map((revisao) => (
-            <div key={revisao.id} className="revisoes-reparo-item">
-              <strong>{revisao.materia} → {revisao.assunto}</strong>
-              {revisaoParaVincular === revisao.id ? (
-                <div className="revisoes-reparo-campos">
-                  <label>Assunto correspondente
-                    <select value={destinoRevisao} onChange={(e) => setDestinoRevisao(e.target.value)}>
-                      <option value="">Selecione</option>
-                      {destinosRevisao.map((destino, indice) => (
-                        <option value={indice} key={destino.materia.id + ":" + destino.modulo.id + ":" + destino.assunto.id}>
-                          {destino.materia.nome} → {destino.modulo.nome} → {destino.assunto.nome}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button type="button" disabled={!destinoRevisao} onClick={() => corrigirVinculo(revisao.id)}>Salvar vínculo</button>
-                  <button type="button" onClick={() => { setRevisaoParaVincular(null); setDestinoRevisao(""); }}>Cancelar</button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => { setRevisaoParaVincular(revisao.id); setDestinoRevisao(""); }}>Associar ao assunto correto</button>
-              )}
-            </div>
-          ))}
-          <button type="button" onClick={() => navigate("/cursos")}>Ver cursos importados</button>
-        </section>
-      )}
       <div className="revisoes-toolbar">
         <span>
           Limite atual: <strong>{configuracoes.metaRevisoesDiaria || "sem limite"}</strong> revisão(ões)/dia
@@ -383,9 +308,6 @@ export default function Revisoes() {
         <button type="button" onClick={reorganizarAgenda} title="Redistribui atrasos e excesso diário sem antecipar revisões futuras nem alterar conclusões.">Reorganizar agenda</button>
       </div>
 
-      <p className="revisoes-blocos-explicacao">
-        A agenda agora conta <strong>um único compromisso por assunto principal</strong>. As aulas continuam no plano; não existe checklist ou agenda paralela.
-      </p>
       <div className="revisoes-resumo">
         <ResumoCard titulo="Atrasadas" valor={atrasadas.length} classe="resumo-atrasado" />
         <ResumoCard titulo="Hoje" valor={paraHoje.length} classe="resumo-hoje" />

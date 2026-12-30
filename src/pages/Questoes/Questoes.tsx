@@ -1,18 +1,14 @@
+import { validarRegistroQuestoes } from "../../utils/validarRegistroQuestoes";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import { useEffect, useState } from "react";
 import "./Questoes.css";
 
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
-import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
-import {
-  aplicarRevisaoAdaptativa,
-  diagnosticarRevisaoAdaptativa,
-  rotuloPrioridadeRevisaoAdaptativa,
-} from "../../utils/revisaoAdaptativa";
+import { tituloDaAula } from "../../utils/aulaDaSessao";
+import { modulosDeQuestoes } from "../../utils/modulosCadastro";
+import { encontrarAssunto } from "../../services/conteudos/navegarConteudos";
 import { BANCAS_CONCURSO } from "../../utils/bancasConcurso";
-import { existeEstudoConcluido } from "../../utils/elegibilidadeRevisao";
-
 import type {
   Assunto,
   Materia,
@@ -21,19 +17,16 @@ import type {
 
 export default function Questoes() {
   const {
-    materias,
+    materias, configuracoes,
     questoes,
-    revisoes,
-    sessoes,
-    configuracoes,
     setQuestoes,
-    setRevisoes,
   } = useApp();
   const { showToast } = useToast();
 
   const [materia, setMateria] = useState("");
-  const [modulo, setModulo] = useState("");
+  const [moduloEscolhido, setModulo] = useState("");
   const [assunto, setAssunto] = useState("");
+  const [aulaId, setAulaId] = useState("");
   const [banca, setBanca] = useState("Instituto AOCP");
   const [certas, setCertas] = useState(0);
   const [erradas, setErradas] = useState(0);
@@ -58,9 +51,11 @@ export default function Questoes() {
   );
 
   const modulosDisponiveis = materiaSelecionada
-    ? listarModulosDaMateria(materiaSelecionada)
+    ? modulosDeQuestoes(materiaSelecionada, configuracoes)
     : [];
 
+  const modulo = modulosDisponiveis.length === 1 ? modulosDisponiveis[0].nome :
+    modulosDisponiveis.some(m => m.nome === moduloEscolhido) ? moduloEscolhido : "";
   const moduloSelecionado = modulosDisponiveis.find(
     (item) => item.nome === modulo
   );
@@ -68,6 +63,12 @@ export default function Questoes() {
   const assuntoSelecionado = moduloSelecionado?.assuntos.find(
     (item) => item.nome === assunto
   );
+
+  const bloco = materiaSelecionada && assuntoSelecionado
+    ? encontrarAssunto(materiaSelecionada,assuntoSelecionado.id,moduloSelecionado?.id)?.assunto
+    : undefined;
+  const aulas = [...(bloco?.aulas ?? [])].sort((a,b)=>a.ordem-b.ordem);
+  const aula = aulas.find(item=>item.id === aulaId);
 
   function salvarRegistro() {
     if (!materia) {
@@ -80,24 +81,14 @@ export default function Questoes() {
       return;
     }
 
-    if (!assunto) {
+    if (!assuntoSelecionado) {
       showToast("Selecione um assunto.", "warning");
       return;
     }
 
-    if (certas < 0 || erradas < 0 || minutos < 0) {
-      showToast(
-        "Certas, erradas e minutos não podem ser negativos.",
-        "error"
-      );
-      return;
-    }
-
-    if (certas + erradas === 0) {
-      showToast(
-        "Informe pelo menos uma questão certa ou errada.",
-        "warning"
-      );
+    const erro = validarRegistroQuestoes(certas, erradas, minutos);
+    if (erro) {
+      showToast(erro, "warning");
       return;
     }
 
@@ -109,6 +100,8 @@ export default function Questoes() {
       moduloId: moduloSelecionado?.id,
       assunto,
       assuntoId: assuntoSelecionado?.id,
+      aulaId: aula?.id,
+      aulaNome: aula && tituloDaAula(aula,aulas.indexOf(aula)),
       banca,
       certas,
       erradas,
@@ -122,88 +115,18 @@ export default function Questoes() {
       ...registrosAnteriores,
     ]);
 
-    const diagnostico = diagnosticarRevisaoAdaptativa(
-      certas,
-      erradas
-    );
-
-    let mensagemSalvamento = "Registro salvo com sucesso.";
-    let tipoToast: "success" | "warning" = "success";
-
-    if (
-      materiaSelecionada?.id &&
-      assuntoSelecionado?.id
-    ) {
-      const resultadoRevisao =
-        aplicarRevisaoAdaptativa({
-          revisoes,
-          conteudoEstudado: existeEstudoConcluido({
-            materias, revisoes, sessoes,
-            materia: materiaSelecionada,
-            assunto: assuntoSelecionado,
-          }),
-          limiteDiario: configuracoes.metaRevisoesDiaria,
-          resultadoId: novoRegistro.id,
-          materiaId: materiaSelecionada.id,
-          moduloId: moduloSelecionado?.id,
-          assuntoId: assuntoSelecionado.id,
-          materia,
-          modulo,
-          assunto,
-          certas,
-          erradas,
-        });
-
-      if (resultadoRevisao.revisoes !== revisoes) {
-        setRevisoes((anteriores) => aplicarRevisaoAdaptativa({
-          revisoes: anteriores,
-          conteudoEstudado: existeEstudoConcluido({
-            materias, revisoes: anteriores, sessoes,
-            materia: materiaSelecionada,
-            assunto: assuntoSelecionado,
-          }),
-          limiteDiario: configuracoes.metaRevisoesDiaria,
-          resultadoId: novoRegistro.id,
-          materiaId: materiaSelecionada.id,
-          moduloId: moduloSelecionado?.id,
-          assuntoId: assuntoSelecionado.id,
-          materia, modulo, assunto, certas, erradas,
-        }).revisoes);
-      }
-
-      if (resultadoRevisao.acao === "diagnostico") {
-        mensagemSalvamento =
-          "Treino diagnóstico salvo em " + assunto +
-          ". Nenhuma revisão extra foi criada: a aula ainda não foi concluída, já existe um ciclo do assunto ou a agenda precisa de espaço. Sua nota continua no histórico de questões.";
-      } else if (diagnostico) {
-        const data = resultadoRevisao.dataAgendada
-          ? new Date(resultadoRevisao.dataAgendada).toLocaleDateString("pt-BR")
-          : null;
-        mensagemSalvamento =
-          resultadoRevisao.acao === "atualizada"
-            ? `Resultado registrado (${diagnostico.percentual}%). A revisão de ${assunto} continua na data original${data ? ": " + data : ""}, sem criar outro ciclo.${resultadoRevisao.teoriaRecomendada ? " Dois resultados baixos seguidos: revise a teoria e os erros antes do próximo treino." : ""}`
-            : resultadoRevisao.acao === "criada"
-              ? `${rotuloPrioridadeRevisaoAdaptativa(diagnostico.prioridade)} de ${assunto} agendada para ${data ?? "a próxima vaga"} (${diagnostico.percentual}% de acerto).${resultadoRevisao.adiadaPorCapacidade ? " O reforço foi distribuído para respeitar o limite diário e as revisões atrasadas." : ""}`
-              : `Resultado registrado em ${assunto}; nenhuma nova revisão foi necessária.`;
-      } else if (resultadoRevisao.acao === "registrada") {
-        mensagemSalvamento =
-          `Resultado registrado em ${assunto}. A revisão pendente continua aberta; para concluí-la, use Revisões → Revisar e finalize a sessão como Teoria ou Questões.`;
-      }
-    } else if (diagnostico) {
-      mensagemSalvamento =
-        "Registro salvo, mas não foi possível localizar o assunto para criar a revisão automática.";
-      tipoToast = "warning";
-    }
-
     limparFormulario();
-
-    showToast(mensagemSalvamento, tipoToast);
+    showToast(
+      `${certas} de ${certas + erradas} acertos em ${assunto}. Agenda de revisões mantida.`,
+      "success"
+    );
   }
 
   function limparFormulario() {
     setMateria("");
     setModulo("");
     setAssunto("");
+    setAulaId("");
     setBanca("Instituto AOCP");
     setCertas(0);
     setErradas(0);
@@ -241,7 +164,7 @@ export default function Questoes() {
       <h1 className="questoes-title">📝 Questões</h1>
 
       <p className="questoes-subtitle">
-        Registre seus blocos de questões por matéria, assunto e banca.
+        Registre seu treino por matéria, assunto e banca. A nota entra nas estatísticas e mantém a agenda de revisões.
       </p>
 
       <div className="questoes-grid">
@@ -260,6 +183,7 @@ export default function Questoes() {
                 setMateria(evento.target.value);
                 setModulo("");
                 setAssunto("");
+                setAulaId("");
               }}
             >
               <option value="">
@@ -286,8 +210,9 @@ export default function Questoes() {
               onChange={(evento) => {
                 setModulo(evento.target.value);
                 setAssunto("");
+                setAulaId("");
               }}
-              disabled={!materia}
+              disabled={!materia || !modulosDisponiveis.length}
             >
               <option value="">
                 {materia
@@ -301,6 +226,7 @@ export default function Questoes() {
                 </option>
               ))}
             </select>
+            {materia && !modulosDisponiveis.length && <p role="status">Sem módulos nessa fonte. Confira Configurações → Planejamento.</p>}
           </div>
 
           <div className="form-group">
@@ -309,9 +235,10 @@ export default function Questoes() {
             <select
               id="assunto"
               value={assunto}
-              onChange={(evento) =>
-                setAssunto(evento.target.value)
-              }
+              onChange={(evento) => {
+                setAssunto(evento.target.value);
+                setAulaId("");
+              }}
               disabled={!modulo}
             >
               <option value="">
@@ -332,6 +259,15 @@ export default function Questoes() {
               )}
             </select>
           </div>
+
+          {aulas.length > 0 && <div className="form-group">
+            <label htmlFor="questoes-aula">Aula das questões (opcional)</label>
+            <select id="questoes-aula" value={aulaId} onChange={e=>setAulaId(e.target.value)}>
+              <option value="">Treino geral do assunto</option>
+              {aulas.map((item,i)=><option value={item.id} key={item.id}>{tituloDaAula(item,i)}</option>)}
+            </select>
+            {aula && <small>{tituloDaAula(aula,aulas.indexOf(aula))}</small>}
+          </div>}
 
           <div className="form-group">
             <label htmlFor="banca">Banca</label>
@@ -449,7 +385,7 @@ export default function Questoes() {
           </h2>
 
           {questoes.length === 0 ? (
-            <p style={{ color: "#94a3b8" }}>
+            <p style={{ color: "var(--spn-muted, #94a3b8)" }}>
               Nenhum registro salvo ainda.
             </p>
           ) : (
@@ -462,12 +398,6 @@ export default function Questoes() {
                       registro.certas,
                       registro.erradas
                     );
-                  const diagnostico =
-                    diagnosticarRevisaoAdaptativa(
-                      registro.certas,
-                      registro.erradas
-                    );
-
                   return (
                     <div
                       key={registro.id}
@@ -489,6 +419,7 @@ export default function Questoes() {
                       </div>
 
                       <p>{registro.modulo ? `${registro.modulo} → ${registro.assunto}` : registro.assunto}</p>
+                      {registro.aulaNome && <p>{registro.aulaNome}</p>}
 
                       <p className="historico-info">
                         {registro.banca} •{" "}
@@ -496,21 +427,6 @@ export default function Questoes() {
                         {registro.erradas} erradas •{" "}
                         {registro.minutos} min
                       </p>
-
-                      {diagnostico && (
-                        <p
-                          className="historico-info"
-                          style={{
-                            marginTop: 6,
-                            fontWeight: 700,
-                            color: corDoAproveitamento(percentual),
-                          }}
-                        >
-                          {rotuloPrioridadeRevisaoAdaptativa(
-                            diagnostico.prioridade
-                          )} automática
-                        </p>
-                      )}
 
                       <p
                         className="historico-info"
@@ -526,7 +442,7 @@ export default function Questoes() {
                             marginTop: 8,
                             padding: 10,
                             borderRadius: 8,
-                            background: "#111827",
+                            background: "var(--spn-inset, #111827)",
                           }}
                         >
                           {registro.observacao}

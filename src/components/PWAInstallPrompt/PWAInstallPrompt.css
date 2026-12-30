@@ -9,10 +9,10 @@
   align-items: center;
   gap: 12px;
   padding: 13px 14px;
-  color: #eef7ff;
+  color: var(--spn-white,#eef7ff);
   background:
-    linear-gradient(145deg, rgba(7, 27, 48, .98), rgba(4, 16, 29, .99));
-  border: 1px solid rgba(72, 167, 255, .42);
+    linear-gradient(145deg, var(--spn-inset,rgba(7, 27, 48, .98)), var(--spn-bg,rgba(4, 16, 29, .99)));
+  border: 1px solid var(--spn-edge,rgba(72, 167, 255, .42));
   border-radius: 16px;
   box-shadow:
     0 22px 55px rgba(0, 0, 0, .42),
@@ -26,7 +26,7 @@
   height: 48px;
   display: block;
   border-radius: 13px;
-  filter: drop-shadow(0 8px 16px rgba(22, 139, 255, .22));
+  filter: drop-shadow(0 8px 16px var(--spn-glow,rgba(22, 139, 255, .22)));
 }
 
 .pwa-install-conteudo {
@@ -43,28 +43,28 @@
 
 .pwa-install-conteudo span,
 .pwa-install-conteudo small {
-  color: #9eb1c7;
+  color: var(--spn-muted,#9eb1c7);
   font-size: 11px;
   line-height: 1.4;
 }
 
 .pwa-install-conteudo small {
   margin-top: 3px;
-  color: #c7d8e9;
+  color: var(--spn-text,#c7d8e9);
 }
 
 .pwa-install-acao {
   min-height: 38px;
   padding: 0 15px;
   color: #ffffff;
-  background: linear-gradient(180deg, #168bff, #0a63e8);
-  border: 1px solid #52b2ff;
+  background: linear-gradient(180deg, var(--spn-red,#168bff), var(--spn-red,#0a63e8));
+  border: 1px solid var(--spn-gold,#52b2ff);
   border-radius: 10px;
   font: inherit;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 8px 22px rgba(10, 99, 232, .25);
+  box-shadow: 0 8px 22px var(--spn-glow,rgba(10, 99, 232, .25));
 }
 
 .pwa-install-acao:hover {
@@ -80,7 +80,7 @@
   display: none;
   place-items: center;
   padding: 0;
-  color: #7f96ae;
+  color: var(--spn-muted,#7f96ae);
   background: transparent;
   border: 0;
   font-size: 21px;

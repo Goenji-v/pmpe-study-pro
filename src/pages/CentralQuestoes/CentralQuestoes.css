@@ -18,7 +18,7 @@
 
 .central-questoes-topo p {
   margin: 0;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .central-questoes-topo-acoes {
@@ -31,16 +31,16 @@
   min-height: 42px;
   padding: 9px 13px;
   color: #ffffff;
-  background: #7c3aed;
-  border: 1px solid #8b5cf6;
+  background: var(--spn-red,#7c3aed);
+  border: 1px solid var(--spn-gold,#8b5cf6);
   border-radius: 9px;
   font-weight: 800;
 }
 
 .central-questoes-topo-acoes button.secundario {
-  color: #bfdbfe;
-  background: #172033;
-  border-color: #334155;
+  color: var(--spn-gold,#bfdbfe);
+  background: var(--spn-inset,#172033);
+  border-color: var(--spn-line,#334155);
 }
 
 @media (max-width: 700px) {
@@ -70,8 +70,8 @@
   gap: 10px;
   margin-bottom: 26px;
   padding: 8px;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
 }
 
@@ -81,7 +81,7 @@
   border: 1px solid transparent;
   border-radius: 11px;
   background: transparent;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -93,17 +93,17 @@
 
 .central-questoes-aba:hover {
   color: #ffffff;
-  background: #1e293b;
+  background: var(--spn-panel,#1e293b);
 }
 
 .central-questoes-aba-ativa {
   color: #ffffff;
-  background: #2563eb;
-  border-color: #3b82f6;
+  background: var(--spn-red,#2563eb);
+  border-color: var(--spn-gold,#3b82f6);
 }
 
 .central-questoes-aba-ativa:hover {
-  background: #1d4ed8;
+  background: var(--spn-red-hover,#1d4ed8);
 }
 
 .central-questoes-conteudo,
@@ -130,8 +130,8 @@
 .cq-resumo-card {
   min-width: 0;
   padding: 20px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 18px;
 }
 
@@ -139,10 +139,10 @@
   background:
     linear-gradient(
       145deg,
-      rgba(37, 99, 235, 0.28),
-      #1e293b
+      var(--spn-selected,rgba(37, 99, 235, 0.28)),
+      var(--spn-panel,#1e293b)
     );
-  border-color: #2563eb;
+  border-color: var(--spn-gold,#2563eb);
 }
 
 .cq-resumo-card-topo {
@@ -154,7 +154,7 @@
 }
 
 .cq-resumo-card-topo > span {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 14px;
 }
 
@@ -163,7 +163,7 @@
   width: 38px;
   height: 38px;
   place-items: center;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   border-radius: 11px;
 }
 
@@ -175,14 +175,14 @@
 }
 
 .cq-resumo-card small {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   line-height: 1.4;
 }
 
 .cq-secao {
   padding: 22px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 18px;
 }
 
@@ -201,15 +201,15 @@
 
 .cq-secao-topo p {
   margin: 0;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 14px;
 }
 
 .cq-botao-secundario {
   flex-shrink: 0;
   padding: 9px 13px;
-  color: #bfdbfe;
-  background: #1d4ed8;
+  color: var(--spn-gold,#bfdbfe);
+  background: var(--spn-red,#1d4ed8);
   border: none;
   border-radius: 9px;
   font-weight: 700;
@@ -217,7 +217,7 @@
 }
 
 .cq-botao-secundario:hover {
-  background: #2563eb;
+  background: var(--spn-red-hover,#2563eb);
 }
 
 .cq-semana {
@@ -240,7 +240,7 @@
 
 .cq-dia-valor {
   margin-bottom: 7px;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 13px;
   font-weight: 700;
 }
@@ -252,7 +252,7 @@
   height: 135px;
   align-items: flex-end;
   overflow: hidden;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   border-radius: 10px 10px 5px 5px;
 }
 
@@ -262,8 +262,8 @@
   background:
     linear-gradient(
       180deg,
-      #60a5fa,
-      #2563eb
+      var(--spn-gold,#60a5fa),
+      var(--spn-gold,#2563eb)
     );
   border-radius: 10px 10px 4px 4px;
   transition: height 0.25s;
@@ -271,13 +271,13 @@
 
 .cq-dia strong {
   margin-top: 9px;
-  color: #e2e8f0;
+  color: var(--spn-white,#e2e8f0);
   font-size: 12px;
 }
 
 .cq-dia small {
   margin-top: 3px;
-  color: #64748b;
+  color: var(--spn-muted,#64748b);
   font-size: 11px;
 }
 
@@ -315,7 +315,7 @@
 .cq-desempenho-topo strong {
   display: block;
   overflow: hidden;
-  color: #e2e8f0;
+  color: var(--spn-white,#e2e8f0);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -323,7 +323,7 @@
 .cq-desempenho-topo small {
   display: block;
   margin-top: 4px;
-  color: #64748b;
+  color: var(--spn-muted,#64748b);
 }
 
 .cq-percentual {
@@ -367,7 +367,7 @@
 .cq-progresso {
   height: 8px;
   overflow: hidden;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   border-radius: 999px;
 }
 
@@ -416,7 +416,7 @@
 
 .cq-assunto-card p {
   margin: 0;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 13px;
 }
 
@@ -469,8 +469,8 @@
   align-items: center;
   gap: 11px;
   padding: 15px;
-  color: #cbd5e1;
-  background: #0f172a;
+  color: var(--spn-text,#cbd5e1);
+  background: var(--spn-inset,#0f172a);
   border-radius: 12px;
 }
 
@@ -486,15 +486,15 @@
   background:
     linear-gradient(
       145deg,
-      rgba(37, 99, 235, 0.18),
-      #1e293b
+      var(--spn-selected,rgba(37, 99, 235, 0.18)),
+      var(--spn-panel,#1e293b)
     );
-  border-color: rgba(
+  border-color: var(--spn-edge,rgba(
     59,
     130,
     246,
     0.5
-  );
+  ));
 }
 
 .cq-recomendacao-icone {
@@ -503,7 +503,7 @@
   height: 44px;
   flex-shrink: 0;
   place-items: center;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   border-radius: 12px;
   font-size: 21px;
 }
@@ -515,13 +515,13 @@
 
 .cq-recomendacao p {
   margin: 0;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   line-height: 1.6;
 }
 
 .cq-texto-vazio {
   margin: 0;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .cq-vazio {
@@ -532,8 +532,8 @@
   justify-content: center;
   padding: 35px;
   text-align: center;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 18px;
 }
 
@@ -549,14 +549,14 @@
 .cq-vazio p {
   max-width: 430px;
   margin: 0 0 21px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   line-height: 1.6;
 }
 
 .cq-vazio button {
   padding: 12px 17px;
   color: white;
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
   border: none;
   border-radius: 10px;
   font-weight: 700;
@@ -564,7 +564,7 @@
 }
 
 .cq-vazio button:hover {
-  background: #1d4ed8;
+  background: var(--spn-red-hover,#1d4ed8);
 }
 
 @media (max-width: 1100px) {

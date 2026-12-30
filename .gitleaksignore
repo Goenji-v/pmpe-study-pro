@@ -1,0 +1,3 @@
+# Chave publicável (sb_publishable) do Supabase staging, destinada ao cliente.
+# Exclusivamente este achado histórico verificado; não ignorar regras ou arquivos inteiros.
+57b789d2cc492990d358b902e63fb7c311c017d6:.github/workflows/e2e-staging-auth-real-pr562.yml:generic-api-key:24

@@ -1,3 +1,4 @@
+import { useTutorialAtivo } from "../../components/Tutorial/useAbrirTutorial";
 import { armazenamentoLocalDaConta as localStorage, armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useEffect,
@@ -94,6 +95,7 @@ function carregarAjustes(chave: string): AjusteControlado[] {
 
 export default function CronogramaIA() {
   const navigate = useNavigate();
+  const emTutorial = useTutorialAtivo();
 
   const {
     materias,
@@ -259,6 +261,7 @@ export default function CronogramaIA() {
 
   useEffect(() => {
     if (
+      emTutorial ||
       !automacaoAtiva ||
       new Date().getDay() !== 1 ||
       ajustes.some((item) => item.semana === chaveSemana())
@@ -286,6 +289,7 @@ export default function CronogramaIA() {
       `Ajuste semanal aplicado: prioridade em ${ajuste.materiaPrioritaria}.`
     );
   }, [
+    emTutorial,
     automacaoAtiva,
     relatorioMensal,
     ajustes,

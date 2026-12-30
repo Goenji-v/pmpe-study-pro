@@ -8,27 +8,17 @@ import {
   formatarTempo,
   useCronometro,
 } from "../../context/CronometroContext";
-import { obterTipoSessaoQuestoesIAAtiva } from "../../services/cadernosSimuladosIAService";
+import { CHAVE_ORIGEM_REVISAO_QUESTOES, origemRevisaoDoCaderno } from "../../utils/resultadoQuestoesIA";
+import { obterCadernoSimuladoIAAtivoId, obterTipoSessaoQuestoesIAAtiva } from "../../services/cadernosSimuladosIAService";
 import type { QuestaoIA } from "../../types";
 
 const CHAVE_QUESTOES_IA = "pmpe_questoes_ia";
-const CHAVE_ORIGEM_REVISAO = "pmpe:questoes-ia:origem-revisao";
 const MARCADOR_OBJETIVO = "[Questões IA]";
 const CHAVE_POSICAO_CRONOMETRO = "pmpe:questoes-crono:posicao";
 
-type OrigemRevisao = {
-  materia: string;
-  materiaId?: string;
-  modulo?: string;
-  moduloId?: string;
-  assunto: string;
-  assuntoId?: string;
-  revisaoId?: string;
-  etapa?: number;
-  criadoEm?: string;
-};
-
 type ResultadoQuestoesIA = {
+  cadernoId?: string;
+  tipo: "questoes" | "simulado";
   revisaoConcluida?: boolean;
   data: string;
   total: number;
@@ -91,6 +81,12 @@ export default function QuestaoIACronometroBridge() {
         return;
       }
 
+      // A sessão iniciada conserva seu vínculo mesmo se outra aba mudar a seleção.
+      if (sessaoAtiva.tipo === "revisao" && (
+        !sessaoAtiva.cadernoRevisaoId || resultado.tipo !== "questoes" ||
+        sessaoAtiva.cadernoRevisaoId !== resultado.cadernoId
+      )) return;
+
       const minutos = Math.max(1, Math.round(segundosDecorridos / 60));
       const total = resultado?.total ?? questoes.length;
       const primeiraQuestao = resultado?.questoes?.[0] ?? questoes[0];
@@ -122,6 +118,7 @@ export default function QuestaoIACronometroBridge() {
     questoes,
     segundosDecorridos,
     sessaoAtiva.tipo,
+    sessaoAtiva.cadernoRevisaoId,
   ]);
 
   function iniciarQuestoes() {
@@ -129,7 +126,10 @@ export default function QuestaoIACronometroBridge() {
 
     const tipo = obterTipoSessaoQuestoesIAAtiva(questoes);
     const primeira = questoes[0];
-    const origemRevisao = carregarOrigemRevisao(questoes);
+    const origemRevisao = origemRevisaoDoCaderno(
+      sessionStorage.getItem(CHAVE_ORIGEM_REVISAO_QUESTOES),
+      obterCadernoSimuladoIAAtivoId(), tipo, questoes
+    );
 
     const dados = origemRevisao
       ? {
@@ -140,6 +140,7 @@ export default function QuestaoIACronometroBridge() {
           assunto: origemRevisao.assunto,
           assuntoId: origemRevisao.assuntoId,
           revisaoId: origemRevisao.revisaoId,
+          cadernoRevisaoId: obterCadernoSimuladoIAAtivoId() ?? undefined,
           tipo: "revisao" as const,
           formatoRevisao: "questoes" as const,
           objetivo: `${MARCADOR_OBJETIVO} Revisão · ${origemRevisao.assunto}`,
@@ -176,14 +177,14 @@ export default function QuestaoIACronometroBridge() {
   }
 
   function fecharAvisoInicio() {
-    sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO);
+    sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
     navigate("/resolver-simulado-ia");
   }
 
   function encerrarSemSalvar() {
     if (!window.confirm("Deseja cancelar esta sessão? O tempo não será salvo.")) return;
     cancelar(false);
-    sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO);
+    sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
   }
 
   function retomarQuestoes() {
@@ -378,37 +379,6 @@ function carregarQuestoes(): QuestaoIA[] {
     return [];
   }
 }
-
-function carregarOrigemRevisao(questoes: QuestaoIA[]): OrigemRevisao | null {
-  const salvo = sessionStorage.getItem(CHAVE_ORIGEM_REVISAO);
-  if (!salvo) return null;
-
-  try {
-    const origem = JSON.parse(salvo) as OrigemRevisao;
-    const criadaEm = origem.criadoEm ? new Date(origem.criadoEm).getTime() : 0;
-    const idade = Date.now() - criadaEm;
-    const recente = criadaEm > 0 && idade >= 0 && idade <= 6 * 60 * 60 * 1000;
-    const mesmaMateria = questoes.every((questao) => normalizar(questao.materia) === normalizar(origem.materia));
-    const mesmoAssunto = questoes.every((questao) => normalizar(questao.assunto) === normalizar(origem.assunto));
-
-    if (recente && mesmaMateria && mesmoAssunto) return origem;
-  } catch {
-    // O marcador inválido é descartado abaixo.
-  }
-
-  sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO);
-  return null;
-}
-
-function normalizar(valor: string) {
-  return String(valor || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 
 type PosicaoCronometro = { left: number; top: number };
 

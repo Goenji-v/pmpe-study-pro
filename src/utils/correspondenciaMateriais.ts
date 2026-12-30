@@ -1,5 +1,5 @@
 import { chaveDaMateria } from "./desempenhoMaterias";
-import { identificarPastaConteudo } from "./identidadeConteudo";
+import { identificarBlocoConteudo } from "./blocosConteudo";
 
 type MaterialReferenciavel = {
   materia: string;
@@ -45,7 +45,9 @@ export function materialCorrespondeAoAssunto(
 
   if (referencia.identidadeConteudoId) {
     if (material.assuntoId && [referencia.assuntoId,...(referencia.assuntoIdsLegados ?? [])].includes(material.assuntoId)) return true;
-    const identidade = identificarPastaConteudo(referencia.materia,material.assunto);
+    // Um vínculo explícito de assunto separado prevalece sobre o nome coletivo do edital.
+    if (material.assuntoId?.startsWith("individual:") || (material.assuntoId && referencia.assuntoId?.startsWith("individual:"))) return false;
+    const identidade = identificarBlocoConteudo(referencia.materia,material.assunto);
     if (identidade.status === "identificado" && identidade.id === referencia.identidadeConteudoId) return true;
     return [referencia.assunto,...(referencia.assuntoNomesAlternativos ?? [])]
       .some(nome => nomeExatoNormalizado(nome) === nomeExatoNormalizado(material.assunto));

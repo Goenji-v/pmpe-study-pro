@@ -30,7 +30,6 @@ const CAMPOS_QUE_DESVINCULAM = [
   "moduloId",
   "assunto",
   "assuntoId",
-  "aulaId",
   "tipo",
 ] as const;
 
@@ -38,7 +37,7 @@ export function aplicarAlteracoesComVinculoSeguro<T extends EstadoVinculoPlano>(
   anterior: T,
   alteracoes: Partial<EstadoVinculoPlano>
 ): T {
-  const deveDesvincular = Boolean(
+  const mudouConteudo = Boolean(
     (anterior.missaoId || anterior.revisaoId) &&
       CAMPOS_QUE_DESVINCULAM.some((campo) => {
         if (!Object.prototype.hasOwnProperty.call(alteracoes, campo)) {
@@ -49,17 +48,19 @@ export function aplicarAlteracoesComVinculoSeguro<T extends EstadoVinculoPlano>(
       })
   );
 
+  // A missão pode apontar para uma aula específica. A revisão pertence ao assunto.
+  const mudouAula = Object.hasOwn(alteracoes, "aulaId") && anterior.aulaId !== alteracoes.aulaId;
   return {
     ...anterior,
     ...alteracoes,
-    ...(deveDesvincular
+    ...(mudouConteudo || (mudouAula && anterior.missaoId)
       ? {
           missaoId: undefined,
           semana: undefined,
           dia: undefined,
-          revisaoId: undefined,
         }
       : {}),
+    ...(mudouConteudo ? {revisaoId: undefined} : {}),
   };
 }
 

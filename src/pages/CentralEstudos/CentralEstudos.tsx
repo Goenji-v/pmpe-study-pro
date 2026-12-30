@@ -1,3 +1,5 @@
+import { useTutorialAtivo } from "../../components/Tutorial/useAbrirTutorial";
+import { Maximize2, Minimize2, ChevronDown, ExternalLink, Check } from "lucide-react";
 import { assuntoDaTrilhaRdc, ehGradeSoldadoPMPE } from "../../utils/completarConteudosSoldadoPMPE";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
@@ -23,7 +25,6 @@ import "./CentralEstudos.css";
 import "./CentralEstudosModal.css";
 
 import MateriaisDoAssunto from "../../components/MateriaisDoAssunto/MateriaisDoAssunto";
-import AssociacoesConteudo from "../../components/AssociacoesConteudo/AssociacoesConteudo";
 import { formatarDataRevisao } from "../../utils/revisoes";
 import { resumoRevisoesDaCentral } from "../../utils/revisoesCentral";
 import { localizarReferenciaCanonica } from "../../services/conteudos/sincronizacaoCanonica";
@@ -49,11 +50,11 @@ import {
   listarAssuntosUnificadosComModulo,
   listarModulosDaMateria,
 } from "../../services/conteudos/navegarConteudos";
-import { localizarProximaAula } from "../../services/conteudos/localizarConteudo";
+import { aulaVista, resolverAulaDaSessao, tituloDaAula } from "../../utils/aulaDaSessao";
 import { resolverLinksAtividade } from "../../utils/linksAtividade";
 import { criarDadosSessaoDaMissao } from "../../services/conteudos/sincronizacaoCanonica";
 import { salvarArquivoMaterial } from "../../services/materiaisService";
-import { acumularArquivosFinalizacao } from "../../utils/anexosFinalizacao";
+import { acumularArquivosFinalizacao, criarArquivoTextoMaterial, observacaoComMaterialDeRecuperacao } from "../../utils/anexosFinalizacao";
 import { obterReferenciasDaMissao, planoPMPE } from "../../data/planoPMPE";
 
 type EstadoNavegacaoCentral = {
@@ -70,6 +71,7 @@ const TIPOS_ATIVIDADE_CENTRAL = [
 
 export default function CentralEstudos() {
   const location = useLocation();
+  const emTutorial = useTutorialAtivo();
   const navigate = useNavigate();
 
   const {
@@ -126,6 +128,8 @@ export default function CentralEstudos() {
 
   const [mensagem, setMensagem] =
     useState("");
+  const assuntoLivreRef = useRef<HTMLInputElement>(null);
+  const escolhaRef = useRef<HTMLDetailsElement>(null);
   const [mostrarRevisoes, setMostrarRevisoes] = useState(false);
 
   const [
@@ -151,6 +155,18 @@ const [
   modalFinalizacaoAberto,
   setModalFinalizacaoAberto,
 ] = useState(false);
+
+  const [modoFoco, setModoFoco] = useState(false);
+  const emFoco = modoFoco && cronometroAtivo;
+  useEffect(() => {
+    if (!cronometroAtivo) setModoFoco(false);
+    if (!emFoco || modalFinalizacaoAberto) return;
+    function sair(evento: KeyboardEvent) {
+      if (evento.key === "Escape" && !document.querySelector('[role="dialog"]')) setModoFoco(false);
+    }
+    window.addEventListener("keydown", sair);
+    return () => window.removeEventListener("keydown", sair);
+  }, [emFoco, cronometroAtivo, modalFinalizacaoAberto]);
 
 const [
   minutosFinalizacao,
@@ -235,7 +251,7 @@ const [
   const prefillAplicadoRef = useRef(false);
 
   useEffect(() => {
-    if (prefillAplicadoRef.current || materias.length === 0) {
+    if (emTutorial || prefillAplicadoRef.current || materias.length === 0) {
       return;
     }
 
@@ -298,7 +314,7 @@ const [
       ? listarModulosDaMateria(materia)
       : [];
 
-    const modulo =
+    let modulo =
       modulos.find((item) => item.id === prefill.moduloId) ??
       modulos.find((item) => item.nome === prefill.modulo) ??
       modulos.find((item) =>
@@ -309,9 +325,24 @@ const [
       ) ??
       modulos[0];
 
-    const assunto =
+    let assunto =
       modulo?.assuntos.find((item) => item.id === prefill.assuntoId) ??
       modulo?.assuntos.find((item) => item.nome === prefill.assunto);
+
+    // Um atalho do curso pode trazer só o link da aula e o ID antigo.
+    const entrada = prefill;
+    let aulaId = entrada.aulaId;
+    const destino = !entrada.missaoId && !entrada.revisaoId && materia && entrada.urlAula
+      ? listarAssuntosUnificadosComModulo(materia).filter(item =>
+          item.assunto.aulas?.some(a => a.url === entrada.urlAula))
+      : [];
+    if (destino.length === 1 && (!assunto || destino[0].assunto.id === assunto.id ||
+        destino[0].assunto.idsLegados?.includes(assunto.id) || entrada.assuntoId?.startsWith("curso:"))) {
+      const bloco = destino[0];
+      modulo = bloco.modulo;
+      assunto = bloco.assunto;
+      aulaId = resolverAulaDaSessao(assunto.aulas ?? [], entrada.aulaId, entrada.urlAula)?.id;
+    }
 
     prefillAplicadoRef.current = true;
 
@@ -334,7 +365,7 @@ const [
       assuntoId: prefill.revisaoId && prefill.tipo === "revisao"
         ? prefill.assuntoId
         : assunto?.id ?? prefill.assuntoId,
-      aulaId: prefill.aulaId,
+      aulaId,
       tipo:
         prefill.tipo === "estudo"
           ? "aula"
@@ -361,6 +392,7 @@ const [
       });
     }
   }, [
+    emTutorial,
     location.pathname,
     location.state,
     materias,
@@ -396,6 +428,12 @@ const [
     const porAlias = assuntosComModulo.find(({assunto}) => assunto.id === estado.assuntoId ||
       (estado.assuntoId && assunto.idsLegados?.includes(estado.assuntoId)));
     if (porAlias) return porAlias;
+    if (materiaSelecionada && estado.assunto && (estado.revisaoId || estado.assuntoId)) {
+      const referencia = localizarReferenciaCanonica([materiaSelecionada], {
+        materia: materiaSelecionada.nome, assunto: estado.assunto, assuntoId: estado.assuntoId
+      });
+      if (referencia) return referencia;
+    }
     const modulo = materiaSelecionada?.modulos?.find(m => m.id === estado.moduloId);
     const exato = modulo?.assuntos.find(a => a.id === estado.assuntoId);
     const unificado = assuntosComModulo.find(({ assunto }) => assunto.id === estado.assuntoId);
@@ -404,7 +442,7 @@ const [
     return assuntosComModulo.find(({ assunto }) => assunto.id === estado.assuntoId) ??
       assuntosComModulo.find(({ assunto }) => estado.assuntoId && assunto.idsLegados?.includes(estado.assuntoId)) ??
       assuntosComModulo.find(({ assunto }) => assunto.nome === estado.assunto);
-  }, [assuntosComModulo, materiaSelecionada, estado.moduloId, estado.assunto, estado.assuntoId]);
+  }, [assuntosComModulo, materiaSelecionada, estado.moduloId, estado.assunto, estado.assuntoId, estado.revisaoId]);
 
   const assuntoSelecionado = selecaoAssunto?.assunto;
 
@@ -415,22 +453,23 @@ const [
     [assuntoSelecionado]
   );
 
-  const aulaSelecionada = useMemo(
-    () =>
-      aulasDisponiveis.find(
-        (aula) => aula.id === estado.aulaId
-      ) ??
-      (assuntoSelecionado
-        ? localizarProximaAula(assuntoSelecionado, configuracoes)
-        : undefined),
-    [aulasDisponiveis, assuntoSelecionado, configuracoes, estado.aulaId]
-  );
+  const usaAulas = ["aula","questoes","revisao"].includes(estado.tipo);
+  const variasAulas = usaAulas && aulasDisponiveis.length > 1;
+  const aulaSelecionada = usaAulas
+    ? resolverAulaDaSessao(aulasDisponiveis, estado.aulaId, estado.urlAula)
+    : undefined;
+  const faltaAula = variasAulas && !aulaSelecionada;
+  const nomeAula = estado.ativo && estado.aulaNome ? estado.aulaNome : aulaSelecionada
+    ? tituloDaAula(aulaSelecionada, aulasDisponiveis.indexOf(aulaSelecionada)) : undefined;
+
+  const vistas = aulasDisponiveis.filter(aulaVista).length;
+  const assuntoComAula = nomeAula && [assuntoSelecionado?.nome ?? estado.assunto, nomeAula].join(" — ");
 
   const assuntoRdc = Boolean(
     materiaSelecionada && assuntoSelecionado && ehGradeSoldadoPMPE(configuracoes) &&
       assuntoDaTrilhaRdc(materiaSelecionada, assuntoSelecionado)
   );
-  const concluirAulaRdc = estado.tipo === "aula" && assuntoRdc && Boolean(aulaSelecionada);
+  const concluirAula = estado.tipo === "aula" && (assuntoRdc || aulasDisponiveis.length > 1) && Boolean(aulaSelecionada);
 
   const materiaObrigatoria =
     estado.tipo === "aula" ||
@@ -441,9 +480,6 @@ const [
     estado.tipo === "simulado";
 
   const formatoRevisao = estado.formatoRevisao ?? "teoria";
-  const aulasParaRevisar = estado.tipo === "revisao" && formatoRevisao === "teoria" && assuntoRdc
-    ? aulasDisponiveis.filter(aula => aula.url && /^https?:\/\//i.test(aula.url))
-    : [];
 
   const revisaoPorQuestoes = estado.tipo === "revisao" && formatoRevisao === "questoes";
   const solicitarBanca = solicitarBancaNaFinalizacao(
@@ -459,7 +495,10 @@ const [
     urlAulaMaterial: atalhosMateriais.aula,
     urlQuestoesMaterial: atalhosMateriais.questoes,
   });
-  const urlAulaPrincipal = linksAtividade.aula;
+  // Uma aula sem link não pode abrir a primeira aula do bloco por engano.
+  const urlAulaPrincipal = variasAulas
+    ? (aulaSelecionada?.url && /^https?:\/\//i.test(aulaSelecionada.url) ? aulaSelecionada.url : undefined)
+    : linksAtividade.aula;
   const urlQuestoesPrincipal = linksAtividade.questoes;
   const finalizacaoComQuestoes = sessaoExigeResultadoQuestoes(
     estado.tipo,
@@ -481,6 +520,10 @@ const [
       | "observacao",
     valor: string
   ) {
+    if (campo === "assunto") {
+      atualizarDados({assunto:valor, assuntoId:undefined, aulaId:undefined, urlAula:undefined, urlQuestoes:undefined});
+      return;
+    }
     atualizarDados({
       [campo]:
         valor,
@@ -554,6 +597,11 @@ const [
     if (tipo !== "simulado") {
       atualizarDados({
         tipo,
+        // Uma revisão começa com a escolha em branco, mesmo após estudar uma aula.
+        ...(tipo === "revisao" && estado.tipo !== "revisao" && aulasDisponiveis.length > 1
+          ? {aulaId: undefined, urlAula: undefined,
+              ...(estado.objetivo === "Estudar " + estado.assunto + " · " + aulaSelecionada?.nome ? {objetivo:""} : {})}
+          : {}),
         formatoRevisao:
           tipo === "revisao"
             ? estado.formatoRevisao ?? "teoria"
@@ -613,9 +661,7 @@ const [
       ({ assunto }) => assunto.id === assuntoId
     );
     const assunto = selecao?.assunto;
-    const proximaAula = assunto
-      ? localizarProximaAula(assunto, configuracoes)
-      : undefined;
+    const proximaAula = assunto?.aulas?.length === 1 ? assunto.aulas[0] : undefined;
 
     atualizarDados({
       modulo: selecao?.modulo.nome,
@@ -623,7 +669,7 @@ const [
       assunto: assunto?.nome ?? "",
       assuntoId: assunto?.id,
       aulaId: proximaAula?.id,
-      urlAula: proximaAula?.url ?? assunto?.aula,
+      urlAula: proximaAula?.url ?? ((assunto?.aulas?.length ?? 0) > 1 ? undefined : assunto?.aula),
       urlQuestoes: assunto?.questoes,
     });
   }
@@ -635,15 +681,30 @@ const [
       (item) => item.id === aulaId
     );
 
-    atualizarDados({
-      aulaId: aula?.id,
-      urlAula: aula?.url ?? assuntoSelecionado?.aula,
-    });
+    if (!aula || estado.ativo) return;
+    setMensagem("");
+    const anterior = aulaSelecionada?.nome;
+    const objetivo = anterior && estado.objetivo.endsWith(anterior) && estado.objetivo.startsWith("Estudar ")
+      ? estado.objetivo.slice(0, -anterior.length) + aula.nome
+      : estado.objetivo;
+    atualizarDados({ aulaId:aula.id, urlAula:aula.url, objetivo });
   }
 
   function iniciarSessao() {
     setMensagem("");
 
+    if (faltaAula) {
+      const escolha = escolhaRef.current;
+      if (escolha) {
+        escolha.open = true;
+        escolha.querySelector("input")?.focus();
+        escolha.scrollIntoView({block:"center"});
+      }
+      return;
+    }
+    // Uma missão genérica sem aula explícita não pode encerrar o bloco inteiro.
+    const semAulaDaMissao = variasAulas && missaoPlanoAtual &&
+      !obterReferenciasDaMissao(missaoPlanoAtual).some(ref => ref.aulaId === aulaSelecionada?.id);
     const iniciada =
       iniciar({
         materia:
@@ -664,8 +725,8 @@ const [
         assuntoId:
           estado.assuntoId,
 
-        aulaId:
-          estado.aulaId ?? (concluirAulaRdc ? aulaSelecionada?.id : undefined),
+        aulaId: usaAulas ? aulaSelecionada?.id ?? estado.aulaId : undefined,
+        aulaNome: nomeAula,
 
         tipo:
           estado.tipo,
@@ -680,17 +741,11 @@ const [
           estado.observacao,
 
         revisaoId: estado.revisaoId,
-        missaoId:
-          estado.missaoId,
+        missaoId: semAulaDaMissao ? undefined : estado.missaoId,
+        semana: semAulaDaMissao ? undefined : estado.semana,
+        dia: semAulaDaMissao ? undefined : estado.dia,
 
-        semana:
-          estado.semana,
-
-        dia:
-          estado.dia,
-
-        urlAula:
-          estado.urlAula,
+        urlAula: variasAulas ? urlAulaPrincipal : estado.urlAula,
 
         urlQuestoes:
           estado.urlQuestoes,
@@ -780,11 +835,7 @@ const [
       const nomeBase = `Anotações - ${assunto || "sessão"}`;
       itens.push({
         nome: nomeBase,
-        arquivo: new File(
-          [texto],
-          `${slugArquivo(nomeBase)}.txt`,
-          { type: "text/plain;charset=utf-8" }
-        ),
+        arquivo: criarArquivoTextoMaterial(`${slugArquivo(nomeBase)}.txt`, texto),
       });
     }
 
@@ -967,7 +1018,7 @@ const [
           ),
 
         observacao:
-          observacaoFinalizacao,
+          observacaoComMaterialDeRecuperacao(observacaoFinalizacao, textoMaterialFinalizacao),
 
         quantidadeQuestoes:
           totalQuestoes,
@@ -1010,10 +1061,7 @@ const [
             ? duvidaFinalizacao.trim()
             : undefined,
 
-        concluirAssunto:
-          concluirAssunto &&
-          (estado.tipo === "aula" ||
-            estado.tipo === "questoes"),
+        concluirAssunto: concluirAssunto && estado.tipo === "aula",
       });
 
     if (!resultado) {
@@ -1041,6 +1089,8 @@ const [
           ? "Sessão salva. Aula concluída e dúvida registrada na revisão adaptativa."
           : estado.tipo === "simulado"
         ? "Simulado salvo no histórico."
+        : estado.tipo === "questoes"
+          ? "Treino salvo nas estatísticas. Agenda de revisões mantida."
         : resultado.revisaoConcluida
           ? resultado.proximaRevisao
             ? `Sessão salva e revisão concluída. ${descreverProximaRevisao(resultado.proximaRevisao)}`
@@ -1052,7 +1102,7 @@ const [
           : "Sessão salva sem duplicar o tempo.";
 
     const mensagemMateriais = materiais.falhas > 0
-      ? ` ${materiais.salvos} material(is) salvo(s), mas ${materiais.falhas} não puderam ser enviados. Você pode reenviá-los pelo Centro de Materiais.`
+      ? ` ${materiais.salvos} material(is) salvo(s), mas ${materiais.falhas} não puderam ser enviados. Você pode reenviá-los pelo Centro de Materiais. O texto digitado, se houver, está preservado na observação do histórico desta sessão.`
       : materiais.salvos > 0
         ? ` ${materiais.salvos} material(is) salvo(s) no Centro de Materiais.`
         : "";
@@ -1063,8 +1113,7 @@ const [
   }
 
   return (
-    <section className="central-estudos-container">
-      <AssociacoesConteudo materiaId={materiaSelecionada?.id} />
+    <section className="central-estudos-container" data-foco={emFoco}>
       <div className="central-estudos-cabecalho">
         <div>
           <h1>
@@ -1230,56 +1279,75 @@ const [
                       )
                     )}
                     {assuntosComModulo.some(({assunto}) => assunto.identidadeConteudo?.status === "revisar") && (
-                      <optgroup label="A associar — conteúdo preservado">
+                      <optgroup label="Assuntos separados">
                         {assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status === "revisar")
                           .map(({assunto}) => <option key={assunto.id} value={assunto.id}>{assunto.nome}</option>)}
                       </optgroup>
                     )}
                   </select>
 
-                  <input
-                    value={
-                      estado.assunto
-                    }
-                    onChange={(
-                      evento
-                    ) =>
-                      alterarCampo(
-                        "assunto",
-                        evento.target
-                          .value
-                      )
-                    }
-                    disabled={
-                      estado.ativo
-                    }
-                    placeholder="Ou digite um assunto personalizado"
-                  />
+                  {assuntoComAula ? (
+                    <div className="central-assunto-escolhido">
+                      <output aria-label="Assunto e aula">{assuntoComAula}</output>
+                      {aulaSelecionada && !variasAulas && aulaVista(aulaSelecionada) &&
+                        <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
+                      {!estado.ativo && <button type="button" onClick={() => {
+                        alterarCampo("assunto", "");
+                        requestAnimationFrame(() => assuntoLivreRef.current?.focus());
+                      }}>Digitar outro assunto</button>}
+                    </div>
+                  ) : (
+                    <input
+                      ref={assuntoLivreRef}
+                      value={estado.assunto}
+                      onChange={evento => alterarCampo("assunto", evento.target.value)}
+                      disabled={estado.ativo}
+                      placeholder="Ou digite um assunto personalizado"
+                    />
+                  )}
                 </>
               )}
             </div>
 
-            {estado.tipo === "aula" &&
-              assuntoSelecionado &&
-              aulasDisponiveis.length > 0 && (
+            {variasAulas && !estado.ativo && (
+              <details className="central-topicos" key={assuntoSelecionado?.id} ref={escolhaRef} open>
+                <summary>
+                  <span>{estado.tipo === "revisao" ? "Aula para revisar" : "Aulas do assunto"}
+                    <b>{vistas} de {aulasDisponiveis.length} vistas</b>
+                  </span>
+                  <ChevronDown size={19} aria-hidden="true" />
+                </summary>
+                <p>{estado.tipo === "revisao" ? "Selecione uma aula para esta sessão. A revisão continua vinculada ao assunto."
+                  : estado.tipo === "questoes" ? "As questões serão registradas na aula escolhida."
+                  : "Selecione a aula que você vai estudar agora."}</p>
+                <ol role="radiogroup" aria-label="Aula da sessão" aria-required="true">
+                  {aulasDisponiveis.map((aula, indice) => {
+                    const url = aula.url && /^https?:\/\//i.test(aula.url) ? aula.url : undefined;
+                    const titulo = tituloDaAula(aula, indice);
+                    const vista = aulaVista(aula);
+                    return <li key={aula.id}>
+                      <label>
+                        <input type="radio" name="aula-da-sessao" value={aula.id}
+                          checked={aulaSelecionada?.id === aula.id}
+                          onChange={() => selecionarAula(aula.id)}/>
+                        <span>{titulo}
+                          {vista && <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
+                          {!vista && aula.progresso?.status === "em_andamento" && <small>Em andamento</small>}
+                          {!url && <small>Sem link de aula</small>}
+                        </span>
+                      </label>
+                      {url && <a href={url} target="_blank" rel="noopener noreferrer"
+                        aria-label={"Selecionar e abrir " + titulo} onClick={() => selecionarAula(aula.id)}>
+                        <ExternalLink size={18} aria-hidden="true" />
+                      </a>}
+                    </li>;
+                  })}
+                </ol>
+              </details>
+            )}
+
+            {(aulaSelecionada?.progresso?.status === "em_andamento" || aulaSelecionada?.progresso?.duvida) && (
                 <div className="central-estudos-campo">
-                  <label>Aula</label>
-
-                  <select
-                    value={aulaSelecionada?.id ?? ""}
-                    onChange={(evento) =>
-                      selecionarAula(evento.target.value)
-                    }
-                    disabled={estado.ativo}
-                  >
-                    {aulasDisponiveis.map((aula) => (
-                      <option key={aula.id} value={aula.id}>
-                        {aula.concluida ? "✓ " : ""}
-                        {aula.nome}
-                      </option>
-                    ))}
-                  </select>
-
                   {aulaSelecionada?.progresso?.status === "em_andamento" && (
                     <small>
                       ⏸ Em andamento · retomar em{" "}
@@ -1461,6 +1529,11 @@ const [
         </div>
 
         <div className="central-estudos-cronometro">
+          {cronometroAtivo && <button type="button" className="central-alternar-foco" aria-pressed={emFoco}
+            onClick={()=>setModoFoco(!emFoco)}>
+            {emFoco?<Minimize2 size={17}/>:<Maximize2 size={17}/>}
+            {emFoco?"Sair do foco":"Modo foco"}
+          </button>}
           <div className="central-estudos-status">
             <span
               className={
@@ -1510,6 +1583,8 @@ const [
                 "Nenhum assunto informado"}
             </p>
 
+            {nomeAula && <strong className="central-aula-atual">{nomeAula}</strong>}
+            {faltaAula && !estado.ativo && <small>Escolha uma aula para iniciar a sessão.</small>}
             {estado.tipo === "revisao" && (
               <small>Formato: {formatoRevisao === "questoes" ? "Questões" : "Teoria"}</small>
             )}
@@ -1523,6 +1598,7 @@ const [
           </div>
 
           <MateriaisDoAssunto
+            aulasEmRevisao={variasAulas ? aulasDisponiveis : undefined}
             materia={materiaSelecionada?.nome ?? estado.materia}
             materiaId={materiaSelecionada?.id ?? estado.materiaId}
             modulo={assuntoSelecionado ? "Assuntos" : estado.modulo}
@@ -1538,21 +1614,12 @@ const [
             onAtalhosCarregados={setAtalhosMateriais}
           />
 
-          {aulasParaRevisar.length > 1 && (
-            <details className="central-estudos-campo">
-              <summary>Aulas deste assunto ({aulasParaRevisar.length})</summary>
-              <ul>
-                {aulasParaRevisar.map(aula => (
-                  <li key={aula.id}>
-                    <a href={aula.url} target="_blank" rel="noopener noreferrer">{aula.nome}</a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-
+          {emFoco && <label className="central-foco-notas">Anotações da sessão
+            <textarea value={estado.observacao??""} rows={6} placeholder="Anote o que você quer lembrar…"
+              onChange={e=>alterarCampo("observacao",e.target.value)}/>
+          </label>}
           <div className="central-estudos-acoes">
-            {urlAulaPrincipal && aulasParaRevisar.length <= 1 && (
+            {urlAulaPrincipal && (
               <button
                 type="button"
                 className="central-botao-aula"
@@ -1564,11 +1631,11 @@ const [
                   )
                 }
               >
-                🎥 Aula
+                {nomeAula ? "Abrir " + nomeAula : "🎥 Aula"}
               </button>
             )}
 
-            {urlQuestoesPrincipal && (
+            {!emFoco && !faltaAula && urlQuestoesPrincipal && (
               <button
                 type="button"
                 className="central-botao-questoes"
@@ -1580,7 +1647,7 @@ const [
                   )
                 }
               >
-                📝 Questões
+                {variasAulas ? "Questões do assunto" : "📝 Questões"}
               </button>
             )}
 
@@ -1592,7 +1659,7 @@ const [
                   iniciarSessao
                 }
               >
-                ▶ Iniciar sessão
+                {faltaAula ? "Escolher aula" : "▶ Iniciar sessão"}
               </button>
             )}
 
@@ -1679,6 +1746,7 @@ const [
                   {estado.materia} —{" "}
                   {estado.assunto}
                 </p>
+                {nomeAula && <p>{nomeAula}</p>}
               </div>
 
               <button
@@ -1964,8 +2032,7 @@ const [
                 </label>
               )}
 
-              {(estado.tipo === "aula" ||
-                estado.tipo === "questoes") &&
+              {estado.tipo === "aula" &&
                 !sessaoVinculadaAConteudo && (
                 <label className="finalizacao-concluir finalizacao-campo-largo">
                   <input
@@ -1978,9 +2045,9 @@ const [
                   />
 
                   <span>
-                    <strong>{concluirAulaRdc ? "Concluir esta aula" : "Concluir este assunto"}</strong>
+                    <strong>{concluirAula ? "Concluir esta aula" : "Concluir este assunto"}</strong>
                     <small>
-                      {concluirAulaRdc
+                      {concluirAula
                         ? "A revisão do assunto será agendada quando todas as aulas estiverem concluídas."
                         : "Marque quando terminar o conteúdo. A revisão 1–5–7–14–30 será agendada uma única vez."}
                     </small>
@@ -1988,7 +2055,13 @@ const [
                 </label>
               )}
 
-              {(estado.tipo === "aula" || estado.tipo === "questoes") &&
+              {estado.tipo === "questoes" && (
+                <p className="finalizacao-campo-largo">
+                  Este treino entra nas estatísticas do assunto. Para atualizar a agenda, abra a atividade em Revisões.
+                </p>
+              )}
+
+              {estado.tipo === "aula" &&
                 sessaoVinculadaAConteudo && (
                   <div className="finalizacao-concluir finalizacao-campo-largo">
                     <span>
@@ -2034,8 +2107,11 @@ const [
                       "pmpe:materiais:prefill",
                       JSON.stringify({
                         materia: estado.materia,
+                        materiaId: materiaSelecionada?.id ?? estado.materiaId,
                         modulo: estado.modulo,
+                        moduloId: selecaoAssunto?.modulo.id ?? estado.moduloId,
                         assunto: estado.assunto,
+                        assuntoId: assuntoSelecionado?.id ?? estado.assuntoId,
                       })
                     );
                     navigate("/materiais");
@@ -2108,7 +2184,7 @@ const [
               </label>
 
               <small>
-                Os anexos são enviados quando você salva a sessão. Depois ficam disponíveis no Centro de Materiais e vinculados a este conteúdo no histórico.
+                Os anexos são enviados quando você salva a sessão. Depois ficam disponíveis no Centro de Materiais e vinculados a este conteúdo no histórico. O texto digitado também fica protegido na observação da sessão para recuperação em caso de falha no envio.
               </small>
             </div>
 

@@ -8,7 +8,7 @@
 }
 
 .estatisticas-subtitle {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   margin-bottom: 20px;
   max-width: 900px;
   font-size: 14px;
@@ -18,8 +18,8 @@
 .estatisticas-painel,
 .grafico-card,
 .estatistica-card {
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
 }
 
 .estatisticas-filtros-card {
@@ -37,9 +37,9 @@
 
 .estatisticas-periodo,
 .estatisticas-limpar {
-  border: 1px solid #475569;
-  background: #0f172a;
-  color: #cbd5e1;
+  border: 1px solid var(--spn-line,#475569);
+  background: var(--spn-inset,#0f172a);
+  color: var(--spn-text,#cbd5e1);
   border-radius: 9px;
   padding: 9px 12px;
   font-size: 12px;
@@ -49,13 +49,13 @@
 
 .estatisticas-periodo:hover,
 .estatisticas-limpar:hover {
-  border-color: #64748b;
+  border-color: var(--spn-line,#64748b);
   color: #fff;
 }
 
 .estatisticas-periodo.ativo {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: var(--spn-red,#2563eb);
+  border-color: var(--spn-gold,#2563eb);
   color: #fff;
 }
 
@@ -80,7 +80,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 12px;
   font-weight: 700;
 }
@@ -89,9 +89,9 @@
 .estatisticas-selects select {
   width: 100%;
   min-height: 42px;
-  border: 1px solid #475569;
+  border: 1px solid var(--spn-line,#475569);
   border-radius: 9px;
-  background: #0f172a;
+  background: var(--spn-inset,#0f172a);
   color: #f8fafc;
   padding: 0 11px;
   font-size: 13px;
@@ -128,7 +128,7 @@
 
 .estatistica-card span {
   display: block;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
   margin-bottom: 7px;
 }
@@ -143,7 +143,7 @@
 .estatistica-card small {
   display: block;
   margin-top: 7px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 11px;
   line-height: 1.35;
 }
@@ -169,7 +169,7 @@
 }
 
 .desempenho-sem-dados {
-  color: #94a3b8 !important;
+  color: var(--spn-muted,#94a3b8) !important;
 }
 
 .estatisticas-desempenho-grid,
@@ -203,7 +203,7 @@
 }
 
 .estatisticas-painel-cabecalho small {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   max-width: 280px;
   text-align: right;
   font-size: 11px;
@@ -223,7 +223,7 @@
 .estatisticas-tabela th,
 .estatisticas-tabela td {
   padding: 11px 9px;
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid var(--spn-line,#334155);
   text-align: right;
   white-space: nowrap;
 }
@@ -236,14 +236,14 @@
 }
 
 .estatisticas-tabela th {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .estatisticas-tabela td {
-  color: #e2e8f0;
+  color: var(--spn-white,#e2e8f0);
   font-size: 13px;
 }
 
@@ -253,7 +253,7 @@
 
 .estatisticas-tabela td small {
   display: block;
-  color: #64748b;
+  color: var(--spn-muted,#64748b);
   margin-top: 3px;
   font-size: 10px;
 }
@@ -285,7 +285,7 @@
 }
 
 .estatisticas-drilldown:hover {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   text-decoration: underline;
 }
 
@@ -302,7 +302,7 @@
 
 .grafico-descricao,
 .estatisticas-secao-cabecalho p {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
   line-height: 1.4;
   margin-top: 5px;
@@ -333,8 +333,8 @@
 }
 
 .volume-mini-card {
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 12px;
   padding: 10px;
   min-width: 0;
@@ -349,12 +349,12 @@
 }
 
 .volume-mini-cabecalho strong {
-  color: #e2e8f0;
+  color: var(--spn-white,#e2e8f0);
   font-size: 12px;
 }
 
 .volume-mini-cabecalho small {
-  color: #64748b;
+  color: var(--spn-muted,#64748b);
   font-size: 9px;
 }
 
@@ -364,10 +364,10 @@
 }
 
 .estatisticas-container .recharts-default-tooltip {
-  background: #0f172a !important;
-  border-color: #475569 !important;
+  background: var(--spn-inset,#0f172a) !important;
+  border-color: var(--spn-line,#475569) !important;
   color: #f8fafc !important;
-  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.34);
+  box-shadow: 0 10px 28px var(--spn-shadow,rgba(2, 6, 23, 0.34));
 }
 
 .estatisticas-container .recharts-tooltip-label {
@@ -378,11 +378,11 @@
 .estatisticas-container .recharts-tooltip-item,
 .estatisticas-container .recharts-tooltip-item-name,
 .estatisticas-container .recharts-tooltip-item-value {
-  color: #e2e8f0 !important;
+  color: var(--spn-white,#e2e8f0) !important;
 }
 
 .estatisticas-container .recharts-tooltip-cursor {
-  fill: rgba(59, 130, 246, 0.08) !important;
+  fill: var(--spn-gold,rgba(59, 130, 246, 0.08)) !important;
 }
 
 .estatisticas-secao-cabecalho {
@@ -394,8 +394,8 @@
 }
 
 .estatisticas-vazio {
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
   padding: 30px;
   text-align: center;
@@ -408,7 +408,7 @@
 }
 
 .estatisticas-vazio p {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   margin-top: 7px;
   font-size: 12px;
 }

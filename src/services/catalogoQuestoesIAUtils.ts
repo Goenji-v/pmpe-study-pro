@@ -1,6 +1,8 @@
 import type { QuestaoIA } from "../types/index";
 
 export type PreferenciaReusoIA =
+  | "banco"
+  | "completar"
   | "nao_respondidas"
   | "misturar";
 
@@ -35,12 +37,17 @@ export function selecionarQuestoesParaReuso(
   preferencia: PreferenciaReusoIA,
   aleatorio: () => number = Math.random
 ) {
-  const candidatas = preferencia === "nao_respondidas"
-    ? questoes.filter((questao) => !idsRespondidos.has(questao.id))
-    : questoes;
-
-  const embaralhadas = embaralhar(candidatas, aleatorio);
-  const reutilizadas = embaralhadas.slice(0, Math.max(0, quantidade));
+  const unicas = [...new Map(questoes.map(q => [q.id, q])).values()];
+  const sorteadas = embaralhar(unicas, aleatorio);
+  const novas = sorteadas.filter(q => !idsRespondidos.has(q.id));
+  const vistas = sorteadas.filter(q => idsRespondidos.has(q.id));
+  const candidatas = preferencia === "nao_respondidas" ? novas
+    : preferencia === "banco" ? sorteadas
+    : preferencia === "completar" ? [...novas, ...vistas]
+    : novas.length >= vistas.length
+      ? novas.flatMap((q, i) => vistas[i] ? [q, vistas[i]] : [q])
+      : vistas.flatMap((q, i) => novas[i] ? [novas[i], q] : [q]);
+  const reutilizadas = candidatas.slice(0, Math.max(0, quantidade));
 
   return {
     reutilizadas,
@@ -86,18 +93,31 @@ export async function fingerprintQuestaoIA(questao: QuestaoIA) {
     .join("");
 }
 
-/** A saved notebook is a snapshot; only currently active catalog rows may run. */
+function ehUuid(valor: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    valor
+  );
+}
+
+// O cadastro pessoal também gera UUID, mas não tem linha no catálogo compartilhado.
+export function pertenceAoCatalogo(q: Pick<QuestaoIA, "origem" | "id">) {
+  return q.origem !== "pessoal" && ehUuid(q.id);
+}
+
 export function reconciliarQuestoesComCatalogo(
   locais: QuestaoIA[],
-  ativas: QuestaoIA[]
+  ativas: QuestaoIA[],
+  validar: (q: QuestaoIA) => boolean = q => q.origem !== "pessoal"
 ) {
   const porId = new Map(ativas.map((q) => [q.id, q]));
   return locais.flatMap((q) => {
+    if (!validar(q)) return [q];
     const atual = porId.get(q.id);
     return atual ? [{ ...q, ...atual,
-      materiaId: atual.materiaId ?? q.materiaId,
-      moduloId: atual.moduloId ?? q.moduloId,
-      assuntoId: atual.assuntoId ?? q.assuntoId,
+      // O gabarito vem do catálogo. O destino do registro é o escolhido no treino.
+      materia: q.materia, materiaId: q.materiaId ?? atual.materiaId,
+      modulo: q.modulo ?? atual.modulo, moduloId: q.moduloId ?? atual.moduloId,
+      assunto: q.assunto, assuntoId: q.assuntoId ?? atual.assuntoId,
     }] : [];
   });
 }

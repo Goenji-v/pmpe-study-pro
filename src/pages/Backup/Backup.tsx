@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import "./Backup.css";
+import { lerTextoLocalProtegido, salvarTextoComRecuperacaoDeCota } from "../../services/seguranca/protecaoSincronizacaoService";
 
 import { useApp } from "../../context/AppContext";
 import { useAuth } from "../../context/AuthContext";
@@ -64,7 +65,7 @@ export default function Backup() {
   const inputArquivoRef = useRef<HTMLInputElement | null>(null);
   const [importando, setImportando] = useState(false);
   const [ultimoBackup, setUltimoBackup] = useState<string | null>(() =>
-    localStorage.getItem(CHAVE_ULTIMO_BACKUP)
+    usuarioId ? lerTextoLocalProtegido(`${CHAVE_ULTIMO_BACKUP}:${usuarioId}`) : null
   );
   const [arquivoAnalisado, setArquivoAnalisado] =
     useState<ArquivoBackupStudyPro | null>(null);
@@ -161,7 +162,7 @@ export default function Backup() {
       const backup = criarArquivoBackupStudyPro(criarEstadoAtual());
       baixarArquivoBackupStudyPro(backup);
 
-      localStorage.setItem(CHAVE_ULTIMO_BACKUP, backup.exportadoEm);
+      if (usuarioId) salvarTextoComRecuperacaoDeCota(usuarioId, `${CHAVE_ULTIMO_BACKUP}:${usuarioId}`, backup.exportadoEm);
       setUltimoBackup(backup.exportadoEm);
       window.dispatchEvent(new Event("pmpe-backup-atualizado"));
 
@@ -609,6 +610,7 @@ function textoStatus(status: string) {
   if (status === "sincronizado") return "Sincronizado";
   if (status === "salvando") return "Salvando...";
   if (status === "carregando") return "Carregando nuvem...";
+  if (status === "verificando") return "Verificando nuvem...";
   if (status === "offline") return "Offline — dados locais protegidos";
   if (status === "conflito") return "Conflito protegido — escolha uma versão no topo";
   return "Erro de sincronização";

@@ -132,12 +132,14 @@ async function preservarBackupAutomatico(
 }
 
 export async function carregarEstadoDaNuvem(
-  userId: string
+  userId: string,
+  sinal?: AbortSignal
 ): Promise<EstadoAppNuvem | null> {
-  const { data, error } = await supabase
+  const consulta = supabase
     .from("configuracoes")
     .select("user_id, dados")
-    .eq("user_id", userId)
+    .eq("user_id", userId);
+  const { data, error } = await (sinal ? consulta.abortSignal(sinal) : consulta)
     .maybeSingle();
 
   if (error) {
@@ -198,17 +200,19 @@ export async function carregarEstadoDaNuvem(
 
     validarIntegridadeEstado(estadoMigrado);
 
-    // Persistimos a migração somente depois de backup + migração + validação.
-    // Se o save falhar, o registro antigo do Supabase permanece como estava.
+    // Uma leitura de schema legado pode concorrer com outro aparelho.
+    // Só o CAS persiste a migração, após backup e validação.
     if (versaoOrigem < SCHEMA_VERSION_ATUAL) {
-      await salvarEstadoNaNuvem(
+      return await salvarEstadoComControleDeRevisao(
         userId,
-        estadoMigrado
+        estadoMigrado,
+        obterRevisaoSincronizacao(estadoMigrado)
       );
     }
 
     return estadoMigrado;
   } catch (erro) {
+    if (erro instanceof ConflitoSincronizacaoError) throw erro;
     const detalhe =
       erro instanceof Error
         ? erro.message
@@ -219,38 +223,7 @@ export async function carregarEstadoDaNuvem(
       : "";
 
     throw new Error(
-      `Migração cancelada por segurança. Os dados anteriores não foram substituídos.${referenciaBackup} Motivo: ${detalhe}`
-    );
-  }
-}
-
-export async function salvarEstadoNaNuvem(
-  userId: string,
-  estado: EstadoAppNuvem
-): Promise<void> {
-  const estadoNormalizado = normalizarEstadoParaSalvar(
-    estado
-  );
-
-  validarIntegridadeEstado(estadoNormalizado);
-
-  const { error } = await supabase
-    .from("configuracoes")
-    .upsert(
-      {
-        user_id: userId,
-        dados: {
-          appState: estadoNormalizado,
-        },
-      },
-      {
-        onConflict: "user_id",
-      }
-    );
-
-  if (error) {
-    throw new Error(
-      `Erro ao salvar dados na nuvem: ${error.message}`
+      `Não foi possível confirmar a migração. A nuvem não foi revertida automaticamente; recarregue os dados antes de tentar novamente.${referenciaBackup} Motivo: ${detalhe}`
     );
   }
 }
@@ -258,15 +231,15 @@ export async function salvarEstadoNaNuvem(
 /**
  * Usado apenas para mudanças automáticas de estrutura, nunca para um autosave
  * comum de estudo. A sequência é: backup -> validação -> save. Em caso de erro
- * de gravação, tenta restaurar imediatamente o estado anterior e mantém o
- * backup local como última linha de defesa.
+ * de gravação, não regrava o estado anterior: o CAS pode ter confirmado
+ * a escrita antes de uma falha de rede. O backup confirmado permanece disponível.
  */
 export async function salvarEstadoEstruturalComSeguranca(
   userId: string,
   estadoAnterior: EstadoAppNuvem,
   estadoNovo: EstadoAppNuvem,
   motivo: MotivoBackupAutomatico = "antes_reconciliacao_estrutural"
-): Promise<void> {
+): Promise<EstadoAppNuvem> {
   const backup = await preservarBackupAutomatico(
     userId,
     estadoAnterior,
@@ -280,7 +253,7 @@ export async function salvarEstadoEstruturalComSeguranca(
   validarIntegridadeEstado(novoNormalizado);
 
   try {
-    await salvarEstadoComControleDeRevisao(
+    return await salvarEstadoComControleDeRevisao(
       userId,
       novoNormalizado,
       obterRevisaoSincronizacao(estadoAnterior)
@@ -293,41 +266,15 @@ export async function salvarEstadoEstruturalComSeguranca(
       throw erroSalvar;
     }
 
-    let rollbackConcluido = false;
-
-    try {
-      await preservarBackupAutomatico(
-        userId,
-        estadoAnterior,
-        "antes_rollback"
-      );
-
-      await salvarEstadoNaNuvem(
-        userId,
-        normalizarEstadoParaSalvar(
-          estadoAnterior
-        )
-      );
-
-      rollbackConcluido = true;
-    } catch (erroRollback) {
-      console.error(
-        "Falha ao restaurar o estado anterior após erro de migração:",
-        erroRollback
-      );
-    }
-
+    // Um timeout pode ocorrer depois do commit. Não sobrescreva a nuvem
+    // com um snapshot antigo, nem afirme que a escrita falhou definitivamente.
     const detalhe =
       erroSalvar instanceof Error
         ? erroSalvar.message
         : "falha desconhecida";
 
     throw new Error(
-      `Alteração estrutural cancelada. Backup ${backup.id} preservado. ${
-        rollbackConcluido
-          ? "O estado anterior foi restaurado na nuvem."
-          : `O rollback automático não pôde ser confirmado; o backup continua disponível ${backup.destino === "local" ? "neste aparelho" : "na nuvem"}.`
-      } Motivo: ${detalhe}`
+      `Não foi possível confirmar a alteração estrutural. Backup ${backup.id} preservado ${backup.destino === "local" ? "neste aparelho" : "na nuvem"}. A nuvem não foi revertida automaticamente. Recarregue os dados antes de tentar novamente. Motivo: ${detalhe}`
     );
   }
 }

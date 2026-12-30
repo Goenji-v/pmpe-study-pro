@@ -1,5 +1,7 @@
+import { buscarReferencias } from "../../utils/distribuirMateriais";
+import { useApp } from "../../context/AppContext";
 import {
-  useEffect,
+  useEffect, useMemo,
   useRef,
   useState,
 } from "react";
@@ -23,6 +25,7 @@ type AtalhosMateriais = {
 };
 
 type Props = {
+  aulasEmRevisao?: readonly {url?:string}[];
   materia: string;
   materiaId?: string;
   modulo?: string;
@@ -39,6 +42,7 @@ type Props = {
 };
 
 export default function MateriaisDoAssunto({
+  aulasEmRevisao = [],
   materia,
   materiaId,
   modulo,
@@ -53,6 +57,10 @@ export default function MateriaisDoAssunto({
   pdfDoConteudo,
   onAtalhosCarregados,
 }: Props) {
+  const {configuracoes,materias} = useApp();
+  const referencias=useMemo(()=>buscarReferencias(materias,configuracoes.associacoesConteudo,
+    materiaId,assuntoId,assuntoIdsLegados),[materias,configuracoes.associacoesConteudo,materiaId,assuntoId,assuntoIdsLegados]);
+  const [extras,setExtras]=useState<MaterialEstudo[]>([]);
   const [
     materiais,
     setMateriais,
@@ -73,11 +81,12 @@ export default function MateriaisDoAssunto({
   useEffect(() => {
     void carregar();
     return () => { geracaoRequisicao.current += 1; };
-  }, [materia, materiaId, modulo, moduloId, assunto, assuntoId, assuntoIdsLegados,assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados]);
+  }, [materia, materiaId, modulo, moduloId, assunto, assuntoId, assuntoIdsLegados,assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados, configuracoes.lixeira, referencias]);
   /* oxlint-enable react-hooks/exhaustive-deps */
 
   async function carregar() {
     const geracao = ++geracaoRequisicao.current;
+    setExtras([]);
     if (!materia.trim()) {
       setMateriais([]);
       setErro("");
@@ -90,7 +99,7 @@ export default function MateriaisDoAssunto({
       setMateriais([]);
       setErro("");
 
-      const todos = await listarMateriais();
+      const todos = (await listarMateriais()).filter(m=>!configuracoes.lixeira?.some(i=>i.tipo==="Material" && i.dado.id===m.id));
       if (geracao !== geracaoRequisicao.current) return;
       if (!assunto.trim()) {
         // Somente a matéria foi selecionada: mostrar todo conteúdo dela,
@@ -112,6 +121,7 @@ export default function MateriaisDoAssunto({
         });
 
       setMateriais(lista);
+      setExtras(todos.filter(m=>referencias.nuvem.has(m.id) && !lista.some(l=>l.id===m.id)));
 
       const separados =
         separarMateriaisPorUso(lista);
@@ -157,28 +167,30 @@ export default function MateriaisDoAssunto({
     return null;
   }
 
+  const apoioDaRevisao = aulasEmRevisao.length > 1;
   const assuntoSelecionado = Boolean(assunto.trim());
   const materiaisComuns = assuntoSelecionado
-    ? separarMateriaisPorUso(materiais).vinculados
+    ? [...separarMateriaisPorUso(materiais).vinculados,...extras]
     : materiais;
   const materiaisCurso = assuntoSelecionado
     ? listarMateriaisDaEstrutura({
-        materiais: materiaisDoConteudo,
+        materiais: [...(materiaisDoConteudo??[]),...referencias.links],
         pdf: pdfDoConteudo,
-      }).filter((item) => !materiais.some((material) => material.url === item.url))
+      }).filter(item => !materiais.some(material => material.url === item.url) &&
+        (!apoioDaRevisao || !item.url || !aulasEmRevisao.some(aula => aula.url === item.url)))
     : [];
 
   // Se não houver arquivo correspondente, indicar isso no próprio assunto,
   // em vez de exibir arquivos de Ortografia ou de outros temas.
   return (
-    <section className="materiais-assunto-box">
+    <section className="materiais-assunto-box" data-apoio={apoioDaRevisao || undefined}>
       <div className="materiais-assunto-topo">
         <div>
           <span>
-            {assuntoSelecionado ? "MATERIAIS VINCULADOS" : "MATERIAIS DA MATÉRIA"}
+            {apoioDaRevisao ? "MATERIAIS DE APOIO" : assuntoSelecionado ? "MATERIAIS VINCULADOS" : "MATERIAIS DA MATÉRIA"}
           </span>
 
-          <h3>
+          {!apoioDaRevisao && <h3>
             {materia}
             {assuntoSelecionado && (
               <>
@@ -187,7 +199,7 @@ export default function MateriaisDoAssunto({
                 {assunto}
               </>
             )}
-          </h3>
+          </h3>}
         </div>
 
         <button
@@ -210,9 +222,9 @@ export default function MateriaisDoAssunto({
           Carregando materiais...
         </div>
       ) : materiaisComuns.length === 0 ? (
-        materiaisCurso.length === 0 && (
+        !erro && materiaisCurso.length === 0 && (
           <div className="materiais-assunto-vazio">
-            {assuntoSelecionado
+            {apoioDaRevisao ? "Nenhum arquivo extra neste assunto." : assuntoSelecionado
               ? "Nenhum PDF, imagem, documento ou link extra foi vinculado diretamente a este assunto."
               : "Nenhum material cadastrado nesta matéria."}
           </div>

@@ -1,3 +1,45 @@
-.perfil-assunto{position:fixed;inset:0;margin:auto;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;width:min(960px,94vw);max-height:90dvh;border:1px solid #334155;border-radius:24px;background:var(--bg-card,#101e33);color:var(--text-primary,#e2e8f0);padding:28px}.perfil-assunto::backdrop{background:#020617bb}.perfil-assunto header{display:flex;justify-content:space-between;align-items:start;gap:20px}.perfil-assunto header small{color:#7dd3fc}.perfil-assunto h2{font-size:28px;margin:10px 0}.perfil-assunto section{margin-top:28px}.perfil-assunto-metricas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}.perfil-assunto-metricas article{padding:18px;background:#64748b18;border:1px solid #64748b44;border-radius:14px}.perfil-assunto-metricas strong{display:block;font-size:26px;margin-top:8px}.perfil-assunto-links{display:flex;gap:12px;flex-wrap:wrap}.perfil-assunto-links a,.perfil-assunto button{padding:10px 14px;border:1px solid #64748b66;border-radius:10px;color:inherit;background:#64748b18}.perfil-assunto-sessao{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #64748b33}@media(max-width:600px){.perfil-assunto{padding:18px}.perfil-assunto-metricas{grid-template-columns:repeat(2,1fr)}}
-
-.perfil-assunto>header{position:sticky;top:-28px;z-index:2;padding:12px 0;background:var(--bg-card,#101e33)}.perfil-assunto>header>div{min-width:0;overflow-wrap:anywhere}.perfil-assunto>header button{flex-shrink:0}.perfil-assunto h3{margin-bottom:12px}@media(max-width:600px){.perfil-assunto>header{top:-18px;gap:10px}.perfil-assunto h2{font-size:22px}}
+dialog.perfil-assunto {
+  position:fixed; inset:0; margin:auto; box-sizing:border-box; padding:0; overflow:auto; overscroll-behavior:contain;
+  width:min(875px,95vw); max-width:95vw; max-height:92dvh; background:var(--painel);
+  border:1px solid var(--linha); border-radius:20px; box-shadow:0 28px 90px #0008;
+  --espaco:clamp(16px,3vw,28px);
+}
+dialog.perfil-assunto::backdrop {background:#0009;backdrop-filter:blur(6px)}
+dialog.perfil-assunto>header,.perfil-assunto .pa-linha,.perfil-assunto-sessao,.pa-legenda {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+}
+dialog.perfil-assunto>header {
+  position:sticky; top:0; z-index:2; padding:12px var(--espaco);
+  border-bottom:1px solid var(--linha);background:var(--painel);
+}
+.perfil-assunto>header span {font:700 22px "Saira Condensed",sans-serif}
+.perfil-assunto .pa-corpo {display:grid;gap:20px;padding:var(--espaco);grid-template-columns:minmax(0,1fr)}
+.perfil-assunto .pa-corpo h2 {font:700 clamp(26px,4vw,34px)/1.16 "Saira Condensed",sans-serif;margin:6px 0 0;color:var(--texto)}
+.perfil-assunto .pa-corpo h3 {font:700 23px/1.2 "Saira Condensed",sans-serif;margin:0;color:var(--texto)}
+.perfil-assunto .pa-corpo p {color:var(--apoio);font-size:16px;margin:0}
+.perfil-assunto .pa-corpo>section {border-top:1px solid var(--linha);padding-top:18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.perfil-assunto .pa-linha>span,.perfil-assunto .pa-corpo>div:first-child p {color:var(--ouro);font-weight:600}
+.pa-barra {display:flex;height:10px;overflow:hidden;border-radius:5px}
+.pa-legenda {margin:0;justify-content:start;column-gap:30px}
+.pa-legenda>div {display:flex;align-items:center;gap:8px;color:var(--apoio)}
+.pa-legenda dd {font:700 24px "Saira Condensed",sans-serif;margin:0}
+.perfil-assunto-sessao {padding:0 0 12px;border-bottom:1px solid var(--linha)}
+.perfil-assunto-links {display:flex;gap:10px;flex-wrap:wrap}
+.perfil-assunto-links a,dialog.perfil-assunto .materiais-assunto-box button {
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;max-width:100%;
+  border:1px solid var(--linha);border-radius:9px;color:var(--texto);background:var(--bloco);
+  text-decoration:none;font:600 16px/1.3 Barlow,sans-serif;
+}
+.perfil-assunto-links a:hover,dialog.perfil-assunto .materiais-assunto-box button:hover {border-color:var(--ouro)}
+dialog.perfil-assunto :is(.materiais-assunto-box,.materiais-assunto-card,.materiais-assunto-vazio,.materiais-assunto-icone) {
+  background:var(--bloco);border-color:var(--linha);color:var(--apoio);font-size:15px;margin-top:0;
+}
+dialog.perfil-assunto .materiais-assunto-box {padding:14px}
+dialog.perfil-assunto .materiais-assunto-topo span {color:var(--ouro)}
+dialog.perfil-assunto .materiais-assunto-info span {color:var(--apoio);white-space:normal;overflow-wrap:anywhere;font-size:15px}
+dialog.perfil-assunto .materiais-assunto-curso h4 {color:var(--texto)}
+@container (max-width:470px) {
+  .perfil-assunto .pa-linha button.sp-acao {width:100%}
+  .pa-legenda {gap:14px}
+  .pa-legenda>div {flex-direction:column;align-items:start;gap:1px;font-size:15px}
+}

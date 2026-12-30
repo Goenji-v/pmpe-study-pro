@@ -1,3 +1,4 @@
+import { semanaEstudo } from "../utils/semanaEstudo";
 import { FUNDOS_PERFIL } from "./fundosPerfil";
 import type { EstadoEconomia } from "./economiaGamificacao";
 
@@ -14,10 +15,25 @@ export type ItemLoja = {
   icone: string;
   valorVisual: string;
   ativo?: boolean;
+  rodada?: 0|1;
   conquistaId?: string;
 };
 
+export function disponivelNaLoja(item:ItemLoja, agora=new Date()){
+  return item.ativo!==false && (item.rodada===undefined || item.rodada===semanaEstudo(agora).rodada);
+}
+
 export const CATALOGO_LOJA: ItemLoja[] = [
+  {
+    id:"moldura-aurora",tipo:"moldura",nome:"Aurora",rodada:0,
+    descricao:"Feixes de luz verde e violeta atravessam o cartão de nível.",
+    preco:180,raridade:"lendario",icone:"✦",valorVisual:"aurora"
+  },
+  {
+    id:"moldura-eclipse",tipo:"moldura",nome:"Eclipse",rodada:1,
+    descricao:"Um anel de luz dourada pulsa na borda do cartão de nível.",
+    preco:180,raridade:"lendario",icone:"◉",valorVisual:"eclipse"
+  },
   ...FUNDOS_PERFIL.map(fundo => ({...fundo, tipo: "fundo-perfil" as const})),
   {
     id: "icones-prata-tatica",
@@ -70,10 +86,30 @@ export const CATALOGO_LOJA: ItemLoja[] = [
     valorVisual: "dourado-elite",
   },
   {
+    id: "icones-jade", tipo: "icone", nome: "Jade",
+    descricao: "Ícones em verde menta com brilho esmeralda.",
+    preco: 360, raridade: "raro", icone: "🟢", valorVisual: "jade",
+  },
+  {
+    id: "icones-cobre", tipo: "icone", nome: "Cobre",
+    descricao: "Ícones em tons de cobre e laranja intenso.",
+    preco: 400, raridade: "raro", icone: "🟠", valorVisual: "cobre",
+  },
+  {
+    id: "moldura-prisma", tipo: "moldura", nome: "Prisma",
+    descricao: "Borda violeta com reflexo ciano no cartão de nível.",
+    preco: 280, raridade: "epico", icone: "💠", valorVisual: "prisma",
+  },
+  {
+    id: "moldura-brasa", tipo: "moldura", nome: "Brasa",
+    descricao: "Contorno rubi e luz âmbar no cartão de nível.",
+    preco: 320, raridade: "epico", icone: "🔥", valorVisual: "brasa",
+  },
+  {
     id: "moldura-aco",
     tipo: "moldura",
     nome: "Aço Azul",
-    descricao: "Moldura limpa com brilho azul para o cartão de nível.",
+    descricao: "Contorno arredondado em azul com reflexos de aço e brilho ciano.",
     preco: 150,
     raridade: "comum",
     icone: "🔷",
@@ -83,10 +119,10 @@ export const CATALOGO_LOJA: ItemLoja[] = [
     id: "moldura-tatica",
     tipo: "moldura",
     nome: "Tática",
-    descricao: "Borda reforçada com aparência operacional.",
+    descricao: "Moldura verde com cantos angulares reforçados e faixas táticas.",
     preco: 240,
     raridade: "raro",
-    icone: "🛡️",
+    icone: "🟩",
     valorVisual: "tatica",
   },
   {
@@ -218,7 +254,7 @@ export function comprarItemLoja(
 ): { estado: EstadoEconomia; item?: ItemLoja; erro?: string } {
   const item = encontrarItemLoja(itemId, catalogo);
   if (!item) return { estado, erro: "Item não encontrado." };
-  if (item.ativo === false) return { estado, item, erro: "Este item não está disponível para compra." };
+  if (!disponivelNaLoja(item, agora)) return { estado, item, erro: "Este item não está disponível para compra." };
 
   if (item.conquistaId) return { estado, item, erro: "Este fundo é desbloqueado por conquista." };
   const inventario = new Set(estado.inventario ?? []);

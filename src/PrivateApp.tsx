@@ -1,4 +1,5 @@
-import TelaCarregamento from "./components/TelaCarregamento";
+import { TutorialProvider } from "./components/Tutorial/controle";
+import { carregarBackup, carregarConfiguracoes } from "./components/rotasConta";
 import AberturaInterface, { RotaInicialPronta } from "./components/AberturaInterface";
 import LeitorMaterial from "./components/LeitorMaterial/LeitorMaterial";
 import RetomarNavegacao from "./components/RetomarNavegacao/RetomarNavegacao";
@@ -10,7 +11,6 @@ import {
   useLocation,
 } from "react-router-dom";
 
-import "./pages/PlanoEdital/PlanoEditalCursos.css";
 
 import "./styles/mobile.css";
 import "./styles/visual-final.css";
@@ -18,7 +18,6 @@ import "./styles/visual-3d.css";
 import "./styles/sidebar-organizado.css";
 import "./styles/app-premium.css";
 import "./styles/mobile-density.css";
-import "./styles/mobile-dashboard-fixes.css";
 import "./styles/visual-qa-final.css";
 import "./styles/responsive-critical-fixes.css";
 import "./components/BetaMonitor/BetaMonitorProducao.css";
@@ -35,8 +34,6 @@ import RuntimeErrorGuard from "./components/RuntimeErrorGuard/RuntimeErrorGuard"
 import QuestaoIACronometroBridge from "./components/QuestaoIACronometroBridge/QuestaoIACronometroBridge";
 import CentralRedacaoBridge from "./components/CentralRedacaoBridge/CentralRedacaoBridge";
 import PersonalizacaoBridge from "./components/PersonalizacaoBridge/PersonalizacaoBridge";
-import MentoriaProgressoBridge from "./components/MentoriaProgressoBridge/MentoriaProgressoBridge";
-import MentoriaCronometroBridge from "./components/MentoriaCronometroBridge/MentoriaCronometroBridge";
 import DeferredAppExtras from "./components/DeferredAppExtras/DeferredAppExtras";
 import CommercialAccessGate from "./components/CommercialAccessGate/CommercialAccessGate";
 import { armazenamentoSessaoDaConta as sessionStorage } from "./services/armazenamentoConta";
@@ -49,7 +46,6 @@ import { CronometroProvider } from "./context/CronometroContext";
 const PlanoEditalGateway = lazy(() => import("./pages/PlanoEdital/PlanoEditalGatewayCursos"));
 const MeuEdital = lazy(() => import("./pages/MeuEdital/MeuEdital"));
 const Cursos = lazy(() => import("./pages/Cursos/Cursos"));
-const CursoMentoria = lazy(() => import("./pages/CursoMentoria/CursoMentoria"));
 const Loja = lazy(() => import("./pages/Loja/Loja"));
 const ResolverSimuladoIA = lazy(() => import("./pages/ResolverSimuladoIA/ResolverSimuladoIA"));
 const MeusSimuladosIA = lazy(() => import("./pages/MeusSimuladosIA/MeusSimuladosIA"));
@@ -57,8 +53,10 @@ const RevisaoCadernoIA = lazy(() => import("./pages/RevisaoCadernoIA/RevisaoCade
 const CronogramaGateway = lazy(() => import("./pages/CronogramaIA/CronogramaGateway"));
 const GerarSimuladoIA = lazy(() => import("./pages/GerarSimuladoIA/GerarSimuladoIA"));
 const CentroMateriais = lazy(() => import("./pages/CentroMateriais/CentroMateriais"));
+const LixeiraPage = lazy(() => import("./pages/LixeiraPage/LixeiraPage"));
 
-const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
+const carregarDashboard = () => import("./pages/Dashboard/Dashboard");
+const Dashboard = lazy(carregarDashboard);
 const ResumoSemanal = lazy(() => import("./pages/Dashboard/ResumoSemanal"));
 const Estudos = lazy(() => import("./pages/Estudos/Estudos"));
 const Questoes = lazy(() => import("./pages/Questoes/Questoes"));
@@ -71,9 +69,9 @@ const SimuladosGateway = lazy(() => import("./pages/Simulados/SimuladosGateway")
 const SimuladosOficiais = lazy(() => import("./pages/SimuladosOficiais/SimuladosOficiais"));
 const SimuladoOficial = lazy(() => import("./pages/SimuladoOficial/SimuladoOficial"));
 const SimuladoPdf = lazy(() => import("./pages/SimuladoPdf/SimuladoPdf"));
-const Backup = lazy(() => import("./pages/Backup/Backup"));
+const Backup = lazy(carregarBackup);
 const CentralQuestoes = lazy(() => import("./pages/CentralQuestoes/CentralQuestoes"));
-const Configuracoes = lazy(() => import("./pages/Configuracoes/Configuracoes"));
+const Configuracoes = lazy(carregarConfiguracoes);
 const BancoQuestoes = lazy(() => import("./pages/BancoQuestoes/BancoQuestoes"));
 const InteligenciaHub = lazy(() => import("./pages/InteligenciaHub/InteligenciaHub"));
 const EstatisticasSimuladoIA = lazy(() => import("./pages/EstatisticasSimuladoIA/EstatisticasSimuladoIA"));
@@ -95,12 +93,16 @@ const DashboardGamificacaoSpotlight = lazy(
 );
 
 function CarregandoRota() {
-  return <TelaCarregamento mensagem="Carregando dados..." tela={false} />;
+  return <p role="status">Abrindo seção…</p>;
 }
 
 function ConteudoPrivado() {
   const location = useLocation();
   const paginaDashboard = location.pathname === "/";
+  useEffect(() => {
+    // Sobrepõe o download do código à validação do acesso, sem antecipar dados.
+    if (paginaDashboard) void carregarDashboard().catch(() => undefined);
+  }, [paginaDashboard]);
   const paginaGeradorIA = location.pathname === "/gerar-simulado-ia";
   const [geradorIAMontado, setGeradorIAMontado] = useState(paginaGeradorIA);
   const [geradorIAInstancia, setGeradorIAInstancia] = useState(0);
@@ -130,7 +132,6 @@ function ConteudoPrivado() {
           <PersonalizacaoBridge />
           <RetomarNavegacao />
           <LeitorMaterial />
-          {PARCERIAS_VISIVEIS && <MentoriaProgressoBridge />}
           {paginaDashboard && (
             <Suspense fallback={null}>
               <DashboardGamificacaoSpotlight />
@@ -140,7 +141,7 @@ function ConteudoPrivado() {
           <CronometroProvider>
             <QuestaoIACronometroBridge />
             <CentralRedacaoBridge />
-            {PARCERIAS_VISIVEIS && <MentoriaCronometroBridge />}
+          <TutorialProvider>
             <div className="layout study-pro-neon">
 
               <Sidebar />
@@ -149,7 +150,8 @@ function ConteudoPrivado() {
                 <Header />
                 <AvisoArmazenamento />
 
-                <main className={`page ${paginaDashboard ? "page-dashboard" : "page-interna"}`}>
+                <main onFocusCapture={selecionarZero} onClickCapture={selecionarZero} className={`page ${paginaDashboard ? "page-dashboard" : "page-interna"}`}>
+                  <div id="inicio-primeiros-passos" />
                   {(geradorIAMontado || paginaGeradorIA) && (
                     <div hidden={!paginaGeradorIA}>
                       <Suspense fallback={<CarregandoRota />}>
@@ -168,7 +170,7 @@ function ConteudoPrivado() {
 
                         <Route path="/meu-edital" element={<MeuEdital />} />
                         <Route path="/cursos" element={<Cursos />} />
-                        <Route path="/curso-mentoria" element={PARCERIAS_VISIVEIS ? <CursoMentoria /> : <Navigate to="/" replace />} />
+                        <Route path="/curso-mentoria" element={<Navigate to="/cursos" replace />} />
                         <Route path="/plano" element={<PlanoEditalGateway />} />
                         <Route path="/plano-estudos" element={<PlanoEditalGateway />} />
 
@@ -176,6 +178,7 @@ function ConteudoPrivado() {
                         <Route path="/cronograma-ia" element={<CronogramaGateway />} />
                         <Route path="/central-estudos" element={<CentralEstudosGateway />} />
                         <Route path="/materiais" element={<CentroMateriais />} />
+                        <Route path="/lixeira" element={<LixeiraPage />} />
                         <Route path="/inteligencia" element={<InteligenciaHub />} />
 
                         <Route path="/estudos" element={<Estudos />} />
@@ -241,6 +244,7 @@ function ConteudoPrivado() {
                 </main>
               </div>
             </div>
+          </TutorialProvider>
           </CronometroProvider>
           </AberturaInterface>
         </AppProvider>
@@ -249,6 +253,10 @@ function ConteudoPrivado() {
   );
 }
 
+
+function selecionarZero({ target }: { target: EventTarget }) {
+  if (target instanceof HTMLInputElement && target.type === "number" && target.value === "0") target.select();
+}
 
 export default function PrivateApp() {
   return (

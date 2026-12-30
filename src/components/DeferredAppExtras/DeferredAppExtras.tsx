@@ -12,10 +12,6 @@ const BetaFeedback = lazy(
 const NotificationCenter = lazy(
   () => import("../NotificationCenter/NotificationCenter")
 );
-const PrimeirosPassos = lazy(
-  () => import("../PrimeirosPassos/PrimeirosPassos")
-);
-
 type JanelaComIdle = Window & {
   requestIdleCallback?: (
     callback: () => void,
@@ -26,6 +22,21 @@ type JanelaComIdle = Window & {
 
 export default function DeferredAppExtras() {
   const [ativo, setAtivo] = useState(false);
+  const [aberto, setAberto] = useState(false);
+
+  // Preserve o primeiro toque no sino, mesmo enquanto o painel ainda está baixando.
+  useEffect(() => {
+    const abrir = () => setAberto(true);
+    const receber = (evento: MessageEvent) => {
+      if (evento.data === "study-pro:abrir-central") abrir();
+    };
+    window.addEventListener("pmpe:notificacoes:abrir", abrir);
+    navigator.serviceWorker?.addEventListener("message", receber);
+    return () => {
+      window.removeEventListener("pmpe:notificacoes:abrir", abrir);
+      navigator.serviceWorker?.removeEventListener("message", receber);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -45,15 +56,14 @@ export default function DeferredAppExtras() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (!ativo) return null;
+  if (!ativo && !aberto) return null;
 
   return (
     <Suspense fallback={null}>
       <QuestaoIABridge />
       <EconomiaGamificacaoBridge />
       <BetaFeedback />
-      <NotificationCenter />
-      <PrimeirosPassos />
+      <NotificationCenter aberto={aberto} setAberto={setAberto} />
     </Suspense>
   );
 }

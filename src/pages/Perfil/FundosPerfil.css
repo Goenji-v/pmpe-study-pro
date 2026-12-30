@@ -1,1 +1,18 @@
 .fundo-perfil-padrao{background:linear-gradient(125deg,#172942,#0c172b)}.fundo-perfil-aurora{background:radial-gradient(ellipse at 75% 0,#10b98199,transparent 55%),radial-gradient(ellipse at 20% 95%,#0ea5e9aa,transparent 60%),#071c2c}.fundo-perfil-cosmos{background:radial-gradient(circle at 80% 25%,#e879f988,transparent 30%),radial-gradient(ellipse at 10% 80%,#7c3aedbb,transparent 60%),#110b2d}.fundo-perfil-disciplina{background:radial-gradient(ellipse at 85% 0,#eab30899,transparent 55%),linear-gradient(125deg,#332819,#0e1726)}.perfil-hero[class*="fundo-perfil-"]{color:#f1f5f9;min-height:235px;padding:32px;border:1px solid #64748b55;box-shadow:0 24px 60px #02061733;position:relative;overflow:hidden}.perfil-hero .perfil-avatar{width:88px;height:88px;border-radius:24px;background:#ffffff18;border:2px solid #ffffff44;box-shadow:0 10px 30px #02061744}.perfil-hero .perfil-kicker{letter-spacing:.15em;color:#bae6fd}.loja-preview-fundo{min-height:100px;border-radius:14px;padding:18px;color:#fff;display:flex;align-items:center;gap:12px}.loja-preview-fundo i{width:40px;height:40px;border-radius:50%;background:#ffffff33}.perfil-publico-mensagem{padding:35px;text-align:center}.ranking-usuario button{color:inherit;font:inherit;font-weight:700;background:none;border:0;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:4px}@media(max-width:600px){.perfil-hero[class*="fundo-perfil-"]{padding:22px}}
+
+.fundo-perfil-recife {
+  background:radial-gradient(circle at 79% 46%,#ffc98a 0 6%,transparent 6.3%),
+    linear-gradient(0deg,#11152f 1%,#943446 38%,#e4795d 39%,#632945 66%,#1c1633);
+}
+.fundo-perfil-abisso {
+  background:repeating-radial-gradient(ellipse at 92% 140%,transparent 0 17px,#51e2d51a 19px 20px),
+    linear-gradient(120deg,#051931 30%,#0e6572);
+}
+.fundo-perfil-eclipse {
+  background:radial-gradient(circle at 80% 38%,#181321 0 12%,#ffdeb2 12.4%,#ef5731 13%,#7c275880 17%,transparent 30%),
+    linear-gradient(110deg,#121024,#351734);
+}
+.fundo-perfil-farol {
+  background:conic-gradient(from 64deg at 76% 42%,#ffe7a463,transparent 24deg 186deg,#ffdf976b 198deg,transparent 199deg),
+    radial-gradient(circle at 76% 42%,#ffecbf 0 1%,transparent 8%),linear-gradient(145deg,#08182e,#144862);
+}

@@ -1,3 +1,4 @@
+import { idAulaAtual } from "../../utils/blocosConteudo";
 import type {
   Assunto,
   Materia,
@@ -116,7 +117,7 @@ export function atualizarAssuntoNaArvore(
           (novo as Record<string,unknown>)[campo] = depois[campo];
         }
         novo.aulas = atual.aulas?.map(aula => {
-          const alterada = depois.aulas?.find(a => a.id === aula.id ||
+          const alterada = depois.aulas?.find(a => a.id === aula.id) ?? depois.aulas?.find(a => a.id === idAulaAtual(aula.id) ||
             (a.url && aula.url && a.url.split("#")[0] === aula.url.split("#")[0]));
           return alterada ? {...aula,concluida:alterada.concluida,concluidaEm:alterada.concluidaEm,progresso:alterada.progresso} : aula;
         });

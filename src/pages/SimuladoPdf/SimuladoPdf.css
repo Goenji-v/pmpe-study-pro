@@ -4,8 +4,8 @@
   z-index: 5000;
   min-width: 0;
   overflow: auto;
-  color: #eef6ff;
-  background: #07111f;
+  color: var(--spn-white,#eef6ff);
+  background: var(--spn-inset,#07111f);
 }
 
 .simulado-pdf-workspace.setup {
@@ -13,8 +13,8 @@
   place-items: center;
   padding: 24px;
   background:
-    radial-gradient(circle at 18% 0%, rgba(42, 128, 224, .16), transparent 32%),
-    #07111f;
+    radial-gradient(circle at 18% 0%, var(--spn-selected,rgba(42, 128, 224, .16)), transparent 32%),
+    var(--spn-inset,#07111f);
 }
 
 .simulado-pdf-setup {
@@ -22,14 +22,14 @@
   display: grid;
   gap: 16px;
   padding: 26px;
-  background: #0b1c30;
-  border: 1px solid #244463;
+  background: var(--spn-inset,#0b1c30);
+  border: 1px solid var(--spn-line,#244463);
   border-radius: 18px;
   box-shadow: 0 24px 70px rgba(0, 0, 0, .3);
 }
 
 .simulado-pdf-setup > div > span {
-  color: #62aafa;
+  color: var(--spn-gold,#62aafa);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: .12em;
@@ -42,7 +42,7 @@
 
 .simulado-pdf-setup p,
 .simulado-pdf-setup small {
-  color: #8fa7c0;
+  color: var(--spn-muted,#8fa7c0);
   line-height: 1.55;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .simulado-pdf-setup label > span {
-  color: #a8bfd7;
+  color: var(--spn-text,#a8bfd7);
   font-size: 12px;
   font-weight: 750;
 }
@@ -60,17 +60,17 @@
 .simulado-pdf-setup input {
   min-height: 44px;
   padding: 10px 12px;
-  color: #edf7ff;
-  background: #081828;
-  border: 1px solid #294966;
+  color: var(--spn-white,#edf7ff);
+  background: var(--spn-inset,#081828);
+  border: 1px solid var(--spn-line,#294966);
   border-radius: 10px;
 }
 
 .simulado-pdf-setup label.arquivo {
   padding: 14px;
-  border: 1px dashed #3d668d;
+  border: 1px dashed var(--spn-gold,#3d668d);
   border-radius: 12px;
-  background: rgba(11, 38, 63, .55);
+  background: var(--spn-panel,rgba(11, 38, 63, .55));
 }
 
 .simulado-pdf-setup label.arquivo input {
@@ -92,17 +92,17 @@
 
 .simulado-pdf-setup .comecar {
   color: #fff;
-  background: #2183ec;
-  border: 1px solid #5aafff;
+  background: var(--spn-red,#2183ec);
+  border: 1px solid var(--spn-gold,#5aafff);
   font-weight: 850;
 }
 
 .simulado-pdf-setup .voltar {
   width: fit-content;
   padding: 0 12px;
-  color: #abc7e4;
-  background: #10283f;
-  border: 1px solid #294a68;
+  color: var(--spn-gold,#abc7e4);
+  background: var(--spn-panel,#10283f);
+  border: 1px solid var(--spn-line,#294a68);
 }
 
 .simulado-pdf-topbar {
@@ -112,14 +112,14 @@
   gap: 16px;
   align-items: center;
   padding: 10px 16px;
-  background: #081523;
-  border-bottom: 1px solid #223c55;
+  background: var(--spn-inset,#081523);
+  border-bottom: 1px solid var(--spn-line,#223c55);
 }
 
 .simulado-pdf-topbar button {
-  color: #cfe3f7;
-  background: #10263b;
-  border: 1px solid #284967;
+  color: var(--spn-text,#cfe3f7);
+  background: var(--spn-panel,#10263b);
+  border: 1px solid var(--spn-line,#284967);
   border-radius: 9px;
   cursor: pointer;
 }
@@ -145,13 +145,13 @@
 
 .simulado-pdf-topbar .identidade span,
 .simulado-pdf-topbar .analise-status small {
-  color: #7890aa;
+  color: var(--spn-muted,#7890aa);
   font-size: 10px;
 }
 
 .simulado-pdf-topbar .identidade strong {
   overflow: hidden;
-  color: #f5f9fe;
+  color: var(--spn-white,#f5f9fe);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -162,8 +162,8 @@
   gap: 10px;
   min-width: 0;
   padding: 9px 12px;
-  background: rgba(16, 43, 70, .62);
-  border: 1px solid #284866;
+  background: var(--spn-panel,rgba(16, 43, 70, .62));
+  border: 1px solid var(--spn-line,#284866);
   border-radius: 11px;
 }
 
@@ -191,7 +191,7 @@
 }
 
 .simulado-pdf-topbar .analise-status strong {
-  color: #dcecff;
+  color: var(--spn-white,#dcecff);
   font-size: 12px;
 }
 
@@ -209,7 +209,7 @@
 
 .simulado-pdf-topbar .cronometro > strong {
   min-width: 92px;
-  color: #f6fbff;
+  color: var(--spn-white,#f6fbff);
   font-variant-numeric: tabular-nums;
   font-size: 18px;
 }
@@ -238,8 +238,8 @@
 .simulado-pdf-painel-pdf {
   min-width: 0;
   overflow: hidden;
-  background: #11161d;
-  border-right: 1px solid #223b53;
+  background: var(--spn-inset,#11161d);
+  border-right: 1px solid var(--spn-line,#223b53);
 }
 
 .simulado-pdf-gabarito {
@@ -247,12 +247,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #081625;
+  background: var(--spn-inset,#081625);
 }
 
 .gabarito-cabecalho {
   padding: 15px;
-  border-bottom: 1px solid #203a53;
+  border-bottom: 1px solid var(--spn-line,#203a53);
 }
 
 .gabarito-cabecalho > div {
@@ -262,20 +262,20 @@
 }
 
 .gabarito-cabecalho span {
-  color: #7390ac;
+  color: var(--spn-muted,#7390ac);
   font-size: 10px;
   font-weight: 850;
   letter-spacing: .1em;
 }
 
 .gabarito-cabecalho strong {
-  color: #f4f9ff;
+  color: var(--spn-white,#f4f9ff);
 }
 
 .gabarito-cabecalho small {
   display: block;
   margin-top: 5px;
-  color: #6f879f;
+  color: var(--spn-muted,#6f879f);
   font-size: 10px;
 }
 
@@ -295,12 +295,12 @@
 }
 
 .gabarito-lista > div.atual {
-  background: rgba(42, 126, 213, .13);
-  outline: 1px solid rgba(76, 156, 238, .25);
+  background: var(--spn-tint,rgba(42, 126, 213, .13));
+  outline: 1px solid var(--spn-edge,rgba(76, 156, 238, .25));
 }
 
 .gabarito-lista > div > strong {
-  color: #9bb2c9;
+  color: var(--spn-muted,#9bb2c9);
   text-align: center;
   font-size: 11px;
 }
@@ -314,9 +314,9 @@
 .gabarito-lista button,
 .simulado-pdf-resposta-rapida button {
   min-height: 34px;
-  color: #9db3c9;
-  background: #0d2235;
-  border: 1px solid #27445f;
+  color: var(--spn-muted,#9db3c9);
+  background: var(--spn-panel,#0d2235);
+  border: 1px solid var(--spn-line,#27445f);
   border-radius: 8px;
   cursor: pointer;
   font-weight: 850;
@@ -325,9 +325,9 @@
 .gabarito-lista button.marcada,
 .simulado-pdf-resposta-rapida button.marcada {
   color: #fff;
-  background: #227edc;
-  border-color: #5aaaf4;
-  box-shadow: 0 0 0 2px rgba(60, 147, 235, .12);
+  background: var(--spn-red,#227edc);
+  border-color: var(--spn-gold,#5aaaf4);
+  box-shadow: 0 0 0 2px var(--spn-glow,rgba(60, 147, 235, .12));
 }
 
 .gabarito-lista button:disabled,
@@ -349,8 +349,8 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 7px 10px;
-  background: #0a1723;
-  border-bottom: 1px solid #253b4e;
+  background: var(--spn-inset,#0a1723);
+  border-bottom: 1px solid var(--spn-line,#253b4e);
 }
 
 .pdf-toolbar .grupo {
@@ -358,7 +358,7 @@
   align-items: center;
   gap: 5px;
   padding-right: 8px;
-  border-right: 1px solid #263d52;
+  border-right: 1px solid var(--spn-line,#263d52);
 }
 
 .pdf-toolbar .grupo:last-child {
@@ -372,17 +372,17 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  color: #c4d5e5;
-  background: #102233;
-  border: 1px solid #2a455d;
+  color: var(--spn-text,#c4d5e5);
+  background: var(--spn-panel,#102233);
+  border: 1px solid var(--spn-line,#2a455d);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .pdf-toolbar button.ativo {
   color: #fff;
-  background: #1e70c7;
-  border-color: #5aa9ed;
+  background: var(--spn-red,#1e70c7);
+  border-color: var(--spn-gold,#5aa9ed);
 }
 
 .pdf-toolbar button:disabled {
@@ -392,13 +392,13 @@
 
 .pdf-toolbar strong {
   min-width: 72px;
-  color: #e5eff8;
+  color: var(--spn-white,#e5eff8);
   text-align: center;
   font-size: 11px;
 }
 
 .pdf-toolbar strong span {
-  color: #758da3;
+  color: var(--spn-muted,#758da3);
   font-weight: 600;
 }
 
@@ -415,7 +415,7 @@
 }
 
 .pdf-toolbar .cores button.ativo {
-  outline: 2px solid #dcefff;
+  outline: 2px solid var(--spn-line,#dcefff);
   outline-offset: 2px;
 }
 
@@ -426,7 +426,7 @@
 }
 
 .pdf-toolbar .estilo label span {
-  color: #738ba3;
+  color: var(--spn-muted,#738ba3);
   font-size: 9px;
 }
 
@@ -447,7 +447,7 @@
   flex: 1;
   overflow: auto;
   padding: 14px;
-  background: #20252c;
+  background: var(--spn-panel,#20252c);
 }
 
 .pdf-pagina {
@@ -484,7 +484,7 @@
 .pdf-carregando,
 .pdf-erro {
   padding: 24px;
-  color: #b7c8d8;
+  color: var(--spn-text,#b7c8d8);
   text-align: center;
 }
 
@@ -497,9 +497,9 @@
   align-items: center;
   gap: 9px;
   padding: 10px 14px;
-  color: #dcecff;
-  background: #17314b;
-  border: 1px solid #3f709f;
+  color: var(--spn-white,#dcecff);
+  background: var(--spn-soft,#17314b);
+  border: 1px solid var(--spn-gold,#3f709f);
   border-radius: 10px;
   transform: translateX(-50%);
   box-shadow: 0 12px 28px rgba(0, 0, 0, .25);
@@ -543,9 +543,9 @@
   gap: 6px;
   min-height: 40px;
   padding: 0 12px;
-  color: #cce2f7;
-  background: #10283f;
-  border: 1px solid #315473;
+  color: var(--spn-text,#cce2f7);
+  background: var(--spn-panel,#10283f);
+  border: 1px solid var(--spn-line,#315473);
   border-radius: 9px;
 }
 
@@ -555,7 +555,7 @@
 }
 
 .simulado-pdf-resultado-topo span {
-  color: #7790aa;
+  color: var(--spn-muted,#7790aa);
   font-size: 10px;
 }
 
@@ -566,7 +566,7 @@
 .simulado-pdf-status-salvamento {
   max-width: 360px;
   margin-top: 4px;
-  color: #9fb2c7;
+  color: var(--spn-muted,#9fb2c7);
   font-size: 10px;
   line-height: 1.35;
 }
@@ -610,12 +610,12 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     padding: 5px;
-    background: #07131f;
-    border-bottom: 1px solid #21394f;
+    background: var(--spn-inset,#07131f);
+    border-bottom: 1px solid var(--spn-line,#21394f);
   }
 
   .simulado-pdf-mobile-tabs button {
-    color: #86a0b9;
+    color: var(--spn-gold,#86a0b9);
     background: transparent;
     border: 0;
     border-radius: 8px;
@@ -624,7 +624,7 @@
 
   .simulado-pdf-mobile-tabs button.ativo {
     color: #fff;
-    background: #12314e;
+    background: var(--spn-soft,#12314e);
   }
 
   .simulado-pdf-corpo {
@@ -655,15 +655,15 @@
     gap: 6px;
     align-items: center;
     padding: 7px;
-    background: rgba(7, 21, 35, .96);
-    border: 1px solid #345879;
+    background: var(--spn-inset,rgba(7, 21, 35, .96));
+    border: 1px solid var(--spn-line,#345879);
     border-radius: 13px;
     box-shadow: 0 14px 30px rgba(0, 0, 0, .35);
     backdrop-filter: blur(12px);
   }
 
   .simulado-pdf-resposta-rapida > strong {
-    color: #eef7ff;
+    color: var(--spn-white,#eef7ff);
     text-align: center;
     font-size: 11px;
   }
@@ -747,9 +747,9 @@
   width: fit-content;
   margin: 0 0 6px 4px;
   padding: 4px 8px;
-  color: #9fb3c7;
-  background: rgba(7, 20, 32, .86);
-  border: 1px solid #334a60;
+  color: var(--spn-muted,#9fb3c7);
+  background: var(--spn-inset,rgba(7, 20, 32, .86));
+  border: 1px solid var(--spn-line,#334a60);
   border-radius: 7px;
   font-size: 10px;
   font-weight: 750;
@@ -780,20 +780,20 @@
   height: 4px;
   margin: 6px 0 4px;
   overflow: hidden;
-  background: rgba(124, 164, 201, .16);
+  background: var(--spn-selected,rgba(124, 164, 201, .16));
   border-radius: 999px;
 }
 
 .analise-progresso > i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #2d8cf0, #67b5ff);
+  background: linear-gradient(90deg, var(--spn-gold,#2d8cf0), var(--spn-gold,#67b5ff));
   border-radius: inherit;
   transition: width .35s ease;
 }
 
 .simulado-pdf-recuperando {
-  color: #b8cbe0;
+  color: var(--spn-text,#b8cbe0);
   font-size: 13px;
 }
 
@@ -802,14 +802,14 @@
   display: grid;
   gap: 16px;
   padding: 26px;
-  background: #0b1c30;
-  border: 1px solid #2d5070;
+  background: var(--spn-inset,#0b1c30);
+  border: 1px solid var(--spn-line,#2d5070);
   border-radius: 18px;
   box-shadow: 0 24px 70px rgba(0, 0, 0, .3);
 }
 
 .simulado-pdf-retomar > span {
-  color: #67adf5;
+  color: var(--spn-gold,#67adf5);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: .12em;
@@ -822,7 +822,7 @@
 
 .simulado-pdf-retomar > p {
   margin: 0;
-  color: #91a9c1;
+  color: var(--spn-muted,#91a9c1);
   line-height: 1.55;
 }
 
@@ -837,19 +837,19 @@
   gap: 4px;
   padding: 12px;
   min-width: 0;
-  background: rgba(7, 22, 36, .6);
-  border: 1px solid rgba(73, 118, 161, .25);
+  background: var(--spn-inset,rgba(7, 22, 36, .6));
+  border: 1px solid var(--spn-edge,rgba(73, 118, 161, .25));
   border-radius: 10px;
 }
 
 .simulado-pdf-retomar-resumo small {
-  color: #708aa4;
+  color: var(--spn-muted,#708aa4);
   font-size: 10px;
 }
 
 .simulado-pdf-retomar-resumo strong {
   overflow: hidden;
-  color: #edf7ff;
+  color: var(--spn-white,#edf7ff);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -874,8 +874,8 @@
 .simulado-pdf-retomar-acoes .continuar {
   flex: 1;
   color: #fff;
-  background: #2183ec;
-  border: 1px solid #5aafff;
+  background: var(--spn-red,#2183ec);
+  border: 1px solid var(--spn-gold,#5aafff);
 }
 
 .simulado-pdf-retomar-acoes .excluir {
@@ -894,16 +894,16 @@
 }
 
 .simulado-pdf-retomar-acoes .backup {
-  color: #d4edff;
-  border: 1px solid #517ca4;
-  background: #183756;
+  color: var(--spn-white,#d4edff);
+  border: 1px solid var(--spn-gold,#517ca4);
+  background: var(--spn-soft,#183756);
 }
 
 .simulado-pdf-resgate-aviso {
   display: grid;
   gap: 12px;
   padding: 16px;
-  color: #edf5ff;
+  color: var(--spn-white,#edf5ff);
   border: 1px solid #d49c54;
   background: #302616;
   border-radius: 12px;
@@ -924,7 +924,7 @@
 
 .simulado-pdf-resgate-aviso small,
 .simulado-pdf-retomar > small {
-  color: #b5cee3;
+  color: var(--spn-text,#b5cee3);
   line-height: 1.45;
 }
 
@@ -960,9 +960,9 @@
   gap: 6px;
   margin-top: 7px;
   padding: 0 9px;
-  color: #dceeff;
-  background: rgba(38, 112, 182, .16);
-  border: 1px solid rgba(91, 164, 231, .4);
+  color: var(--spn-white,#dceeff);
+  background: var(--spn-selected,rgba(38, 112, 182, .16));
+  border: 1px solid var(--spn-edge,rgba(91, 164, 231, .4));
   border-radius: 7px;
   font-size: 10px;
   font-weight: 800;
@@ -979,7 +979,7 @@
   gap: 6px;
   margin: 0 auto 14px;
   padding: 13px 15px;
-  color: #d7e6f5;
+  color: var(--spn-white,#d7e6f5);
   background: rgba(126, 89, 24, .16);
   border: 1px solid rgba(224, 168, 66, .28);
   border-radius: 12px;
@@ -991,7 +991,7 @@
 }
 
 .simulado-pdf-alertas span {
-  color: #aebfd0;
+  color: var(--spn-text,#aebfd0);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -1001,14 +1001,14 @@
   display: grid;
   gap: 10px;
   padding: 16px;
-  border: 1px solid #365b7d;
+  border: 1px solid var(--spn-line,#365b7d);
   border-radius: 12px;
-  background: #142b42;
-  color: #ecf5ff;
+  background: var(--spn-panel,#142b42);
+  color: var(--spn-white,#ecf5ff);
 }
 .simulado-pdf-importar-backup p {
   margin: 0;
-  color: #adc7e2;
+  color: var(--spn-gold,#adc7e2);
   line-height: 1.5;
 }
 .simulado-pdf-importar-backup label {
@@ -1019,7 +1019,7 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid #5e94c2;
+  border: 1px solid var(--spn-gold,#5e94c2);
   border-radius: 10px;
   cursor: pointer;
 }

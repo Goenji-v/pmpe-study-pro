@@ -1,7 +1,8 @@
 import { useAuth } from "../../context/AuthContext";
 import { useIdentidadePreview } from "../../services/identidadePreview";
 import "./Header.css";
-import { Bell, Search, Sun, Moon } from "lucide-react";
+import { useAbrirTutorial } from "../Tutorial/useAbrirTutorial";
+import { CircleHelp, Bell, Search, Sun, Moon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import {
@@ -13,6 +14,7 @@ import UserProfileMenu from "../UserProfileMenu/UserProfileMenu";
 
 export default function Header() {
   const navigate = useNavigate();
+  const abrirTutorial = useAbrirTutorial();
   const { usuario } = useAuth();
   const { dados, salvar } = useIdentidadePreview(usuario?.id);
   const location = useLocation();
@@ -28,25 +30,11 @@ export default function Header() {
 
   return (
     <header className="header">
-      <div className="header-identidade">
-        <div className="header-brand">
-          <span
-            className="header-brand-mark-shell"
-            aria-hidden="true"
-          >
-            <img
-              className="header-brand-mark"
-              src="/assets/study-pro-sp-v8.svg"
-              alt=""
-              draggable={false}
-            />
-          </span>
-          <div className="header-brand-copy">
-            <strong>STUDY <span>PRO</span></strong>
-          </div>
+      {configuracoes.concurso && (
+        <div className="header-identidade">
+          <span className="header-concurso">{configuracoes.concurso}</span>
         </div>
-        <span className="header-concurso">{configuracoes.concurso}</span>
-      </div>
+      )}
 
       {resumoProva && (
         <button
@@ -68,20 +56,24 @@ export default function Header() {
         onClick={() => navigate("/buscar", { state: { focoBusca: true } })}
         aria-label="Buscar conteúdos e questões"
       >
-        <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+        <Search size={22} strokeWidth={1.9} aria-hidden="true" />
         <span>Buscar conteúdos, questões...</span>
       </button>
 
       <div className="header-acoes">
         <CloudStatus />
-        <button type="button" className="header-notification-button" aria-label={claro?'Ativar tema escuro':'Ativar tema claro'} title={claro?'Tema escuro':'Tema claro'} onClick={()=>{try{salvar({tema:claro?'escuro':'claro'});}catch{window.alert('Não foi possível guardar o tema neste navegador.');}}}>{claro?<Moon size={19}/>:<Sun size={19}/>}</button>
+        <button type="button" className="header-notification-button ajuda-pagina"
+          aria-label="Tutorial do Study Pro" title="Iniciar tutorial do Study Pro" onClick={() => abrirTutorial("geral")}>
+          <CircleHelp size={28} aria-hidden="true" />
+        </button>
+        <button type="button" className="header-notification-button" aria-label={claro?'Ativar tema escuro':'Ativar tema claro'} title={claro?'Tema escuro':'Tema claro'} onClick={()=>{try{salvar({tema:claro?'escuro':'claro'});}catch{window.alert('Não foi possível guardar o tema neste navegador.');}}}>{claro?<Moon size={28}/>:<Sun size={28}/>}</button>
         <button
           type="button"
           className="header-notification-button"
           aria-label="Notificações"
           onClick={abrirNotificacoes}
         >
-          <Bell size={18} strokeWidth={1.9} aria-hidden="true" />
+          <Bell size={28} strokeWidth={1.9} aria-hidden="true" />
         </button>
         <UserProfileMenu />
       </div>

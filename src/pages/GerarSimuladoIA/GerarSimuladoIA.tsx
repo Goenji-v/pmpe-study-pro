@@ -5,6 +5,8 @@ import {
   useState,
 } from "react";
 
+import { CHAVE_ORIGEM_REVISAO_QUESTOES, type OrigemRevisaoIA } from "../../utils/resultadoQuestoesIA";
+import { dividirAssuntosCatalogo } from "../../services/filtrosCatalogoIA";
 import { useNavigate } from "react-router-dom";
 
 import "./GerarSimuladoIA.css";
@@ -25,18 +27,14 @@ import {
   type EtapaGeracaoIA,
 } from "../../services/geracaoIAAtividadeService";
 
-import {
-  listarModulosDaMateria,
-} from "../../services/conteudos/navegarConteudos";
+import { modulosDeQuestoes } from "../../utils/modulosCadastro";
 
 import {
   listarSemanasDoPlano,
   pegarAssuntosDaSemana,
 } from "../../utils/conteudosSemana";
 
-import {
-  gerarMateriasDoPlano,
-} from "../../utils/materiasDoPlano";
+
 
 import {
   definirTipoSessaoQuestoesIAAtiva,
@@ -44,7 +42,7 @@ import {
 } from "../../services/cadernosSimuladosIAService";
 
 import {
-  consultarResumoCatalogoIA,
+  consultarResumoCatalogoIA, listarIdsRespondidos,
   salvarQuestoesGeradasNoCatalogo,
   selecionarDoCatalogoIA,
   selecionarDoCatalogoParaSimuladoIA,
@@ -95,6 +93,7 @@ type PlanoBlocoAssunto = {
 };
 
 type GeracaoPendente = {
+  origemRevisao?: OrigemRevisaoIA;
   id: string;
   criadaEm: string;
   origem: OrigemGeracao;
@@ -112,7 +111,7 @@ type GeracaoPendente = {
 const CHAVE_QUESTOES_IA = "pmpe_questoes_ia";
 const CHAVE_BANCO_IA = "pmpe_banco_questoes_ia";
 const CHAVE_GERACAO_PENDENTE = "pmpe:geracao-questoes-ia:pendente";
-const QUANTIDADES_DISPONIVEIS = [5, 10, 15, 20, 30, 40, 50, 60];
+const QUANTIDADES_DISPONIVEIS = [1, 2, 3, 4, 5, 10, 15, 20, 30, 40, 50, 60];
 
 export default function GerarSimuladoIA() {
   const navigate = useNavigate();
@@ -122,6 +121,7 @@ export default function GerarSimuladoIA() {
   const [materiaSelecionada, setMateriaSelecionada] = useState("");
   const [assuntosSelecionados, setAssuntosSelecionados] = useState<string[]>([]);
   const [assuntoPersonalizado, setAssuntoPersonalizado] = useState("");
+  const [origemRevisao, setOrigemRevisao] = useState<OrigemRevisaoIA>();
   const [prefillPendente, setPrefillPendente] = useState<PrefillPendente | null>(null);
   const [semanaSelecionada, setSemanaSelecionada] = useState(1);
   const [banca, setBanca] = useState("AOCP");
@@ -130,6 +130,8 @@ export default function GerarSimuladoIA() {
   const [salvarNoBanco, setSalvarNoBanco] = useState(true);
   const [preferenciaReuso, setPreferenciaReuso] =
     useState<PreferenciaReusoIA>("nao_respondidas");
+  const [falhaBanco, setFalhaBanco] = useState(false);
+  const [tentativaBanco, setTentativaBanco] = useState(0);
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
@@ -171,6 +173,7 @@ export default function GerarSimuladoIA() {
 
     try {
       const prefill = JSON.parse(salvo) as {
+        origemRevisao?: OrigemRevisaoIA;
         materia?: string;
         modulo?: string;
         assunto?: string;
@@ -179,6 +182,7 @@ export default function GerarSimuladoIA() {
       };
 
       setOrigem("assunto");
+      setOrigemRevisao(prefill.origemRevisao);
       if (prefill.materia) setMateriaSelecionada(prefill.materia);
       if (prefill.banca?.trim()) setBanca(prefill.banca.trim());
       if (
@@ -212,59 +216,9 @@ export default function GerarSimuladoIA() {
     [materias, materiaSelecionada]
   );
 
-  const materiaDoEdital = useMemo(
-    () =>
-      gerarMateriasDoPlano().find(
-        (materia) =>
-          normalizarTexto(materia.nome) ===
-          normalizarTexto(materiaSelecionada)
-      ),
-    [materiaSelecionada]
-  );
-
   const modulosDisponiveis = useMemo(
-    () => {
-      if (!materiaAtual) return [];
-
-      const modulosAtuais = listarModulosDaMateria(materiaAtual);
-      const assuntosEdital = materiaDoEdital
-        ? listarModulosDaMateria(materiaDoEdital)
-            .flatMap((modulo) => modulo.assuntos)
-        : [];
-
-      if (assuntosEdital.length === 0) {
-        return modulosAtuais;
-      }
-
-      const nomesEdital = new Set(
-        assuntosEdital.map((assunto) =>
-          normalizarTexto(assunto.nome)
-        )
-      );
-
-      const modulosExtras = modulosAtuais
-        .map((modulo) => ({
-          ...modulo,
-          assuntos: modulo.assuntos.filter(
-            (assunto) =>
-              !nomesEdital.has(
-                normalizarTexto(assunto.nome)
-              )
-          ),
-        }))
-        .filter((modulo) => modulo.assuntos.length > 0);
-
-      return [
-        {
-          id: `edital:${materiaAtual.id}`,
-          nome: "Edital PMPE",
-          ordem: -1,
-          assuntos: assuntosEdital,
-        },
-        ...modulosExtras,
-      ];
-    },
-    [materiaAtual, materiaDoEdital]
+    () => materiaAtual ? modulosDeQuestoes(materiaAtual, configuracoes) : [],
+    [materiaAtual, configuracoes]
   );
 
   const opcoesAssuntos = useMemo<AssuntoSelecionavel[]>(
@@ -330,13 +284,23 @@ export default function GerarSimuladoIA() {
     return selecionados;
   }, [assuntoPersonalizado, assuntosSelecionados, opcoesAssuntos]);
 
+  const lotesCatalogo = useMemo(
+    () => dividirAssuntosCatalogo(materiaSelecionada, assuntosParaGerar.map(item => item.assunto)),
+    [materiaSelecionada, assuntosParaGerar]
+  );
+
   const validacaoMultiAssunto = useMemo(
     () =>
       validarGeracaoMultiAssunto(
         assuntosParaGerar.length,
-        quantidade
+        quantidade, LIMITE_QUESTOES_SESSAO, preferenciaReuso!=="completar"
       ),
-    [assuntosParaGerar.length, quantidade]
+    [assuntosParaGerar.length, quantidade, preferenciaReuso]
+  );
+
+  const conteudosSemana = useMemo(
+    () => pegarAssuntosDaSemana(semanaSelecionada),
+    [semanaSelecionada]
   );
 
   const quantidadeTotalPrevista =
@@ -348,9 +312,7 @@ export default function GerarSimuladoIA() {
     let ativo = true;
 
     if (
-      origem !== "assunto" ||
-      !materiaSelecionada.trim() ||
-      assuntosParaGerar.length === 0 ||
+      (origem === "assunto" ? !materiaSelecionada.trim() || assuntosParaGerar.length === 0 : !conteudosSemana.length) ||
       !banca.trim()
     ) {
       setResumoBanco({
@@ -365,16 +327,28 @@ export default function GerarSimuladoIA() {
       };
     }
 
+    setCarregandoResumoBanco(true);
+    setFalhaBanco(false);
     const carregarResumo = async () => {
-      setCarregandoResumoBanco(true);
 
       try {
         const concursoAlvo =
           configuracoes.concurso || "PMPE";
 
+        if (origem === "semana") {
+          const semana = await selecionarDoCatalogoParaSimuladoIA({
+            conteudos: conteudosSemana, banca: banca.trim(), dificuldade, quantidade,
+            preferencia: preferenciaReuso, concursoAlvo,
+          });
+          if (ativo) setResumoBanco({totalCompativeis: semana.totalCompativeis, naoRespondidas: semana.naoRespondidas,
+            disponiveisParaReuso: semana.reutilizadas.length, quantidadeGerar: semana.quantidadeGerar});
+          return;
+        }
+        const historico = preferenciaReuso==="banco" ? new Set<string>() : await listarIdsRespondidos();
         const resumos = await Promise.all(
-          assuntosParaGerar.map((item) =>
+          assuntosParaGerar.map((item, indice) =>
             consultarResumoCatalogoIA({
+              nomesAssunto: lotesCatalogo[indice],
               materia: materiaSelecionada,
               materiaId: materiaAtual?.id,
               modulo: item.modulo,
@@ -386,7 +360,7 @@ export default function GerarSimuladoIA() {
               quantidade,
               preferencia: preferenciaReuso,
               concursoAlvo,
-            })
+            },historico)
           )
         );
 
@@ -423,6 +397,7 @@ export default function GerarSimuladoIA() {
         );
 
         if (ativo) {
+          setFalhaBanco(true);
           setResumoBanco({
             totalCompativeis: 0,
             naoRespondidas: 0,
@@ -437,13 +412,16 @@ export default function GerarSimuladoIA() {
       }
     };
 
-    void carregarResumo();
-
+    const timer = window.setTimeout(() => void carregarResumo(), 300);
     return () => {
       ativo = false;
+      window.clearTimeout(timer);
     };
   }, [
+    conteudosSemana,
+    tentativaBanco,
     assuntosParaGerar,
+    lotesCatalogo,
     banca,
     configuracoes.concurso,
     dificuldade,
@@ -453,11 +431,6 @@ export default function GerarSimuladoIA() {
     preferenciaReuso,
     quantidade,
   ]);
-
-  const conteudosSemana = useMemo(
-    () => pegarAssuntosDaSemana(semanaSelecionada),
-    [semanaSelecionada]
-  );
 
   const resumoPorMateria = useMemo(() => {
     const mapa = new Map<string, string[]>();
@@ -475,6 +448,7 @@ export default function GerarSimuladoIA() {
 
   function alterarOrigem(novaOrigem: OrigemGeracao) {
     if (gerando) return;
+    setOrigemRevisao(undefined);
     setOrigem(novaOrigem);
     setErro("");
     setSucesso("");
@@ -485,6 +459,7 @@ export default function GerarSimuladoIA() {
   }
 
   function alterarMateria(novaMateria: string) {
+    setOrigemRevisao(undefined);
     setMateriaSelecionada(novaMateria);
     setAssuntosSelecionados([]);
     setAssuntoPersonalizado("");
@@ -529,6 +504,7 @@ export default function GerarSimuladoIA() {
     const concursoAlvo = configuracoes.concurso || "PMPE";
 
     const selecaoCatalogo = await selecionarDoCatalogoIA({
+      nomesAssunto: lotesCatalogo[indice],
       materia: materiaSelecionada,
       materiaId: materiaAtual?.id,
       modulo: item.modulo,
@@ -549,6 +525,10 @@ export default function GerarSimuladoIA() {
       };
     }
 
+    if (preferenciaReuso !== "completar") {
+      throw new Error("O banco tem " + selecaoCatalogo.reutilizadas.length + " questões para " + item.assunto +
+        ". Reduza a quantidade ou mude a seleção. Nenhuma questão foi gerada com IA.");
+    }
     const parametrosIA: ParametrosGeracaoIA = {
       origem: "assunto",
       materia: materiaSelecionada,
@@ -706,12 +686,17 @@ export default function GerarSimuladoIA() {
       return;
     }
 
-    const retomando = Boolean(operacaoExistente);
+    if (carregandoResumoBanco || falhaBanco || (faltam > 0 && !comIA)) {
+      setErro("Confira a disponibilidade do banco antes de montar o caderno.");
+      return;
+    }
+    const retomando = Boolean(operacaoExistente && operacaoExistente.preferenciaReuso === preferenciaReuso);
 
     const operacao: GeracaoPendente =
-      operacaoExistente ?? {
+      (retomando ? operacaoExistente : undefined) ?? {
         id: crypto.randomUUID(),
         criadaEm: new Date().toISOString(),
+        origemRevisao,
         origem,
         materiaSelecionada,
         assuntosSelecionados: [...assuntosSelecionados],
@@ -817,6 +802,9 @@ export default function GerarSimuladoIA() {
 
         let novasQuestoes: QuestaoIA[] = [];
 
+        if (selecaoBanco.quantidadeGerar > 0 && preferenciaReuso !== "completar") {
+          throw new Error("Faltam questões compatíveis no banco. Ajuste a quantidade ou a seleção.");
+        }
         if (selecaoBanco.quantidadeGerar > 0) {
           const resposta = await gerarQuestoesIA({
             origem: "semana",
@@ -887,11 +875,18 @@ export default function GerarSimuladoIA() {
 
       const tipoSessao = origem === "assunto" ? "questoes" : "simulado";
       definirTipoSessaoQuestoesIAAtiva(tipoSessao);
-      await registrarQuestoesAtuaisComoCaderno(
+      const caderno = await registrarQuestoesAtuaisComoCaderno(
         tipoSessao,
         operacao.id
       );
 
+      sessionStorage.removeItem(CHAVE_ORIGEM_REVISAO_QUESTOES);
+      if (operacao.origemRevisao && caderno && tipoSessao === "questoes") {
+        sessionStorage.setItem(CHAVE_ORIGEM_REVISAO_QUESTOES, JSON.stringify({
+          ...operacao.origemRevisao, cadernoId: caderno.id, geracaoId: operacao.id,
+        }));
+      }
+      setOrigemRevisao(undefined);
       setQuestoesGeradas(questoesFinais);
 
       setSucesso(
@@ -946,6 +941,7 @@ export default function GerarSimuladoIA() {
   function limparFormulario() {
     if (gerando) return;
 
+    setOrigemRevisao(undefined);
     setOrigem("assunto");
     setMateriaSelecionada("");
     setAssuntosSelecionados([]);
@@ -967,14 +963,31 @@ export default function GerarSimuladoIA() {
     opcoesAssuntos.length > 0 &&
     opcoesAssuntos.every((item) => assuntosSelecionados.includes(item.chave));
 
+  const comIA = preferenciaReuso === "completar";
+  const faltam = resumoBanco.quantidadeGerar;
+  const temSelecao = origem === "assunto" ? assuntosParaGerar.length > 0 : conteudosSemana.length > 0;
+  const previaBanco = <div className="sp-banco-resumo" role="status">
+    {!temSelecao || !banca.trim() ? "Escolha o conteúdo e a banca para consultar o banco."
+      : carregandoResumoBanco ? "Consultando questões compatíveis…"
+      : falhaBanco ? <>Não foi possível consultar o banco. <button type="button" onClick={() => setTentativaBanco(i => i+1)}>Tentar novamente</button></>
+      : <>
+        <strong>{quantidadeTotalPrevista} questões · {banca} · {dificuldade}</strong>
+        <span>{origem === "semana" ? "Semana " + semanaSelecionada : assuntosParaGerar.map(a=>a.assunto).join(" · ")}</span>
+        <span>Banco compartilhado · {resumoBanco.totalCompativeis} compatíveis
+          {preferenciaReuso!=="banco" && " · "+resumoBanco.naoRespondidas+" inéditas para você"}</span>
+        <div><b>{quantidadeTotalPrevista - faltam} do banco</b> · {comIA ? faltam + " novas com IA" : "Sem nova geração"}</div>
+        {faltam > 0 && !comIA && <small>Faltam {faltam} para este pedido. Reduza a quantidade ou altere a seleção.</small>}
+        {preferenciaReuso === "misturar" && <small>Intercala inéditas e já respondidas quando há opções dos dois tipos.</small>}
+      </>}
+  </div>;
   return (
     <section className="gerar-ia-container">
       <div className="gerar-ia-cabecalho">
         <div>
-          <h1>🤖 Questões e Simulados IA</h1>
+          <h1>Questões e simulados</h1>
           <p>
             Pratique um ou vários subassuntos da mesma matéria ou monte um
-            simulado com os conteúdos da semana.
+            simulado com os conteúdos da semana. O banco inclui provas, simulados e questões já geradas com IA.
           </p>
         </div>
 
@@ -985,40 +998,9 @@ export default function GerarSimuladoIA() {
               : "Banco compartilhado"}
           </span>
 
-          {origem !== "assunto" ? (
-            <>
-              <strong>Simulado semanal</strong>
-              <small>
-                O banco é usado primeiro; a IA completa apenas o que faltar.
-              </small>
-            </>
-          ) : carregandoResumoBanco ? (
-            <>
-              <strong>Consultando...</strong>
-              <small>
-                Verificando questões compatíveis no catálogo.
-              </small>
-            </>
-          ) : assuntosParaGerar.length === 0 ? (
-            <>
-              <strong>Selecione um assunto</strong>
-              <small>
-                O Study Pro mostra aqui o que pode reaproveitar.
-              </small>
-            </>
-          ) : (
-            <>
-              <strong>
-                {resumoBanco.totalCompativeis} compatíveis
-              </strong>
-              <small>
-                {resumoBanco.naoRespondidas} não respondidas ·{" "}
-                {resumoBanco.quantidadeGerar > 0
-                  ? `IA cria ${resumoBanco.quantidadeGerar}`
-                  : "IA não precisa criar novas"}
-              </small>
-            </>
-          )}
+          <strong>{carregandoResumoBanco ? "Consultando…" : falhaBanco ? "Indisponível" : !temSelecao ? "Selecione o conteúdo" :
+            (quantidadeTotalPrevista - faltam) + " de " + quantidadeTotalPrevista + " disponíveis"}</strong>
+          <small>{comIA ? "A IA completa apenas o que faltar." : "Somente banco · sem nova geração por IA"}</small>
         </div>
       </div>
 
@@ -1298,7 +1280,7 @@ export default function GerarSimuladoIA() {
               onChange={(evento) => setQuantidade(Number(evento.target.value))}
               disabled={gerando}
             >
-              {QUANTIDADES_DISPONIVEIS.map((valor) => {
+              {QUANTIDADES_DISPONIVEIS.filter(v=>!comIA||v>=5).map((valor) => {
                 const total = calcularTotalQuestoesMultiAssunto(
                   assuntosParaGerar.length,
                   valor
@@ -1329,17 +1311,23 @@ export default function GerarSimuladoIA() {
               id="gerar-ia-reuso"
               value={preferenciaReuso}
               onChange={(evento) =>
-                setPreferenciaReuso(evento.target.value as PreferenciaReusoIA)
+                {
+                  if(evento.target.value==="completar" && quantidade<5) setQuantidade(5);
+                  setPreferenciaReuso(evento.target.value as PreferenciaReusoIA);
+                }
               }
-              disabled={gerando || origem === "semana"}
+              disabled={gerando}
             >
-              <option value="nao_respondidas">Somente não respondidas</option>
-              <option value="misturar">Misturar com já respondidas</option>
+              <option value="banco">Somente banco · todas</option>
+              <option value="nao_respondidas">Somente inéditas do banco</option>
+              <option value="misturar">Misturar inéditas e já respondidas</option>
+              <option value="completar">Banco primeiro · completar com IA</option>
             </select>
           </div>
         </div>
 
-        <label className="gerar-ia-checkbox">
+        {previaBanco}
+        {comIA && <label className="gerar-ia-checkbox">
           <input
             type="checkbox"
             checked={salvarNoBanco}
@@ -1347,7 +1335,7 @@ export default function GerarSimuladoIA() {
             disabled={gerando}
           />
           <span>Enviar as novas para curadoria do banco compartilhado</span>
-        </label>
+        </label>}
 
         {gerando && (
           <div className="gerar-ia-carregando">
@@ -1378,13 +1366,13 @@ export default function GerarSimuladoIA() {
             className="gerar-ia-gerar"
             onClick={() => void gerarSimulado()}
             disabled={
-              gerando ||
+              gerando || falhaBanco || carregandoResumoBanco || (!comIA && faltam > 0) ||
               (origem === "assunto" && !validacaoMultiAssunto.valida)
             }
           >
             {gerando
-              ? "Gerando..."
-              : origem === "assunto"
+              ? "Montando..."
+              : !comIA ? "Montar caderno" : origem === "assunto"
                 ? `✨ Gerar ${quantidadeTotalPrevista || ""} questões`.trim()
                 : "✨ Gerar simulado"}
           </button>
@@ -1424,6 +1412,7 @@ function carregarGeracaoPendente(): GeracaoPendente | null {
 
     return {
       id: valor.id,
+      origemRevisao: valor.origemRevisao,
       criadaEm:
         typeof valor.criadaEm === "string"
           ? valor.criadaEm
@@ -1454,8 +1443,8 @@ function carregarGeracaoPendente(): GeracaoPendente | null {
       quantidade: Math.max(1, Number(valor.quantidade) || 5),
       salvarNoBanco: valor.salvarNoBanco !== false,
       preferenciaReuso:
-        valor.preferenciaReuso === "misturar"
-          ? "misturar"
+        valor.preferenciaReuso === "misturar" || valor.preferenciaReuso === "banco" || valor.preferenciaReuso === "completar"
+          ? valor.preferenciaReuso
           : "nao_respondidas",
     };
   } catch {

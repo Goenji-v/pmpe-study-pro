@@ -2,20 +2,20 @@
    Camada exclusivamente visual. Dashboard permanece com o acabamento aprovado. */
 
 .page-interna {
-  --premium-bg: #0b1423;
-  --premium-surface: #111d2f;
-  --premium-surface-2: #0d1828;
-  --premium-surface-3: #142238;
-  --premium-border: rgba(100, 116, 139, .28);
-  --premium-border-strong: rgba(96, 165, 250, .28);
-  --premium-muted: #8fa2ba;
-  --premium-text: #eef5ff;
-  --premium-blue: #2f8cff;
-  --premium-blue-2: #176bd7;
-  --premium-shadow: 0 14px 34px rgba(2, 6, 23, .16), inset 0 1px 0 rgba(255, 255, 255, .025);
+  --premium-bg: var(--spn-inset,#0b1423);
+  --premium-surface: var(--spn-inset,#111d2f);
+  --premium-surface-2: var(--spn-inset,#0d1828);
+  --premium-surface-3: var(--spn-panel,#142238);
+  --premium-border: var(--spn-line,rgba(100, 116, 139, .28));
+  --premium-border-strong: var(--spn-edge,rgba(96, 165, 250, .28));
+  --premium-muted: var(--spn-muted,#8fa2ba);
+  --premium-text: var(--spn-white,#eef5ff);
+  --premium-blue: var(--spn-gold,#2f8cff);
+  --premium-blue-2: var(--spn-gold,#176bd7);
+  --premium-shadow: 0 14px 34px var(--spn-shadow,rgba(2, 6, 23, .16)), inset 0 1px 0 rgba(255, 255, 255, .025);
   background:
-    radial-gradient(circle at 88% 0%, rgba(37, 99, 235, .055), transparent 25%),
-    linear-gradient(180deg, #0d1727 0%, var(--premium-bg) 100%);
+    radial-gradient(circle at 88% 0%, var(--spn-tint,rgba(37, 99, 235, .055)), transparent 25%),
+    linear-gradient(180deg, var(--spn-inset,#0d1727) 0%, var(--premium-bg) 100%);
 }
 
 .page-interna > section,
@@ -26,7 +26,7 @@
 }
 
 .page-interna h1 {
-  color: #f7faff;
+  color: var(--spn-white,#f7faff);
   font-size: clamp(27px, 2.5vw, 32px);
   line-height: 1.12;
   letter-spacing: -.025em;
@@ -45,9 +45,9 @@
 .page-interna select,
 .page-interna textarea {
   min-height: 42px;
-  color: #f8fbff;
-  background: linear-gradient(180deg, rgba(10, 20, 35, .96), rgba(12, 23, 39, .96));
-  border-color: rgba(71, 85, 105, .72);
+  color: var(--spn-white,#f8fbff);
+  background: linear-gradient(180deg, var(--spn-inset,rgba(10, 20, 35, .96)), var(--spn-inset,rgba(12, 23, 39, .96)));
+  border-color: var(--spn-line,rgba(71, 85, 105, .72));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
   outline: none;
   transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
@@ -55,15 +55,15 @@
 
 .page-interna input::placeholder,
 .page-interna textarea::placeholder {
-  color: #64748b;
+  color: var(--spn-muted,#64748b);
 }
 
 .page-interna input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .page-interna select:focus,
 .page-interna textarea:focus {
-  background: #0d192a;
-  border-color: rgba(75, 159, 255, .72);
-  box-shadow: 0 0 0 3px rgba(47, 140, 255, .11), inset 0 1px 0 rgba(255, 255, 255, .035);
+  background: var(--spn-inset,#0d192a);
+  border-color: var(--spn-gold,rgba(75, 159, 255, .72));
+  box-shadow: 0 0 0 3px var(--spn-glow,rgba(47, 140, 255, .11)), inset 0 1px 0 rgba(255, 255, 255, .035);
 }
 
 .page-interna button,
@@ -76,7 +76,7 @@
 .page-interna input:focus-visible,
 .page-interna select:focus-visible,
 .page-interna textarea:focus-visible {
-  outline: 2px solid rgba(96, 165, 250, .88);
+  outline: 2px solid var(--spn-gold,rgba(96, 165, 250, .88));
   outline-offset: 2px;
 }
 
@@ -159,8 +159,6 @@
   .simulados-card,
   .materiais-cadastro,
   .materiais-biblioteca,
-  .calendario-painel,
-  .calendario-detalhes,
   .coach-painel,
   .ri-painel,
   .configuracoes-card,
@@ -168,7 +166,7 @@
   .admin-painel,
   .ranking-tabela
 ) {
-  background: linear-gradient(145deg, rgba(18, 31, 50, .96), rgba(13, 24, 40, .97));
+  background: linear-gradient(145deg, var(--spn-inset,rgba(18, 31, 50, .96)), var(--spn-inset,rgba(13, 24, 40, .97)));
 }
 
 /* Cartões menores e itens de lista */
@@ -186,9 +184,6 @@
   .simulado-item,
   .simulado-recomendacao,
   .materiais-materia,
-  .calendario-dia,
-  .calendario-mini-resumo,
-  .calendario-evento,
   .inteligencia-item-missao,
   .inteligencia-dado-semana,
   .inteligencia-alerta,
@@ -202,8 +197,8 @@
   .admin-linha,
   .conquista-card
 ) {
-  background-color: rgba(10, 20, 35, .72);
-  border-color: rgba(71, 85, 105, .52);
+  background-color: var(--spn-inset,rgba(10, 20, 35, .72));
+  border-color: var(--spn-line,rgba(71, 85, 105, .52));
 }
 
 @media (hover: hover) {
@@ -214,13 +209,12 @@
     .simulado-item,
     .simulados-central-acao,
     .materiais-materia,
-    .calendario-dia,
     .inteligencia-item-missao,
     .coach-recomendacao,
     .conquista-card
   ):hover {
-    border-color: rgba(96, 165, 250, .34);
-    box-shadow: 0 16px 30px rgba(2, 6, 23, .14), inset 0 1px 0 rgba(255, 255, 255, .035);
+    border-color: var(--spn-edge,rgba(96, 165, 250, .34));
+    box-shadow: 0 16px 30px var(--spn-shadow,rgba(2, 6, 23, .14)), inset 0 1px 0 rgba(255, 255, 255, .035);
   }
 }
 
@@ -254,8 +248,8 @@
 ) {
   border: 1px solid rgba(255, 255, 255, .10) !important;
   box-shadow:
-    0 4px 0 rgba(2, 6, 23, .44),
-    0 10px 22px rgba(2, 6, 23, .15),
+    0 4px 0 var(--spn-shadow,rgba(2, 6, 23, .44)),
+    0 10px 22px var(--spn-shadow,rgba(2, 6, 23, .15)),
     inset 0 1px 0 rgba(255, 255, 255, .14);
   transform: translateY(-1px);
   transition: transform .15s ease, box-shadow .15s ease, filter .15s ease, border-color .15s ease;
@@ -292,8 +286,8 @@
     filter: brightness(1.06) saturate(1.03);
     transform: translateY(-3px);
     box-shadow:
-      0 6px 0 rgba(2, 6, 23, .40),
-      0 14px 26px rgba(2, 6, 23, .18),
+      0 6px 0 var(--spn-shadow,rgba(2, 6, 23, .40)),
+      0 14px 26px var(--spn-shadow,rgba(2, 6, 23, .18)),
       inset 0 1px 0 rgba(255, 255, 255, .18);
   }
 }
@@ -326,7 +320,7 @@
   .backup-importar
 ):active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(2, 6, 23, .42), 0 4px 9px rgba(2, 6, 23, .14), inset 0 2px 4px rgba(0, 0, 0, .14);
+  box-shadow: 0 1px 0 var(--spn-shadow,rgba(2, 6, 23, .42)), 0 4px 9px var(--spn-shadow,rgba(2, 6, 23, .14)), inset 0 2px 4px rgba(0, 0, 0, .14);
 }
 
 /* Planejamento */
@@ -340,8 +334,8 @@
 .page-interna .central-tipo,
 .page-interna .materiais-modos button,
 .page-interna .central-questoes-aba {
-  background: linear-gradient(180deg, rgba(18, 31, 50, .88), rgba(12, 23, 39, .88));
-  border-color: rgba(71, 85, 105, .48);
+  background: linear-gradient(180deg, var(--spn-inset,rgba(18, 31, 50, .88)), var(--spn-inset,rgba(12, 23, 39, .88)));
+  border-color: var(--spn-line,rgba(71, 85, 105, .48));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
   transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
@@ -352,9 +346,9 @@
 .page-interna .materiais-modos button.ativo,
 .page-interna .central-questoes-aba-ativa {
   color: #fff;
-  background: linear-gradient(180deg, rgba(47, 140, 255, .34), rgba(23, 107, 215, .24));
-  border-color: rgba(96, 165, 250, .58);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 7px 18px rgba(37, 99, 235, .11);
+  background: linear-gradient(180deg, var(--spn-selected,rgba(47, 140, 255, .34)), var(--spn-selected,rgba(23, 107, 215, .24)));
+  border-color: var(--spn-edge,rgba(96, 165, 250, .58));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 7px 18px var(--spn-glow,rgba(37, 99, 235, .11));
 }
 
 .page-interna .plano-missao-card {
@@ -377,19 +371,19 @@
 /* Central de Estudos */
 .page-interna .central-estudos-cronometro {
   background:
-    radial-gradient(circle at 50% 30%, rgba(47, 140, 255, .08), transparent 35%),
-    linear-gradient(145deg, rgba(18, 31, 50, .97), rgba(12, 23, 39, .98));
+    radial-gradient(circle at 50% 30%, var(--spn-tint,rgba(47, 140, 255, .08)), transparent 35%),
+    linear-gradient(145deg, var(--spn-inset,rgba(18, 31, 50, .97)), var(--spn-inset,rgba(12, 23, 39, .98)));
 }
 
 .page-interna .central-estudos-tempo {
-  color: #f7fbff;
+  color: var(--spn-white,#f7fbff);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   letter-spacing: .035em;
-  text-shadow: 0 0 28px rgba(96, 165, 250, .12);
+  text-shadow: 0 0 28px var(--spn-glow,rgba(96, 165, 250, .12));
 }
 
 .page-interna .central-estudos-resumo {
-  border-color: rgba(96, 165, 250, .17);
+  border-color: var(--spn-edge,rgba(96, 165, 250, .17));
 }
 
 /* Conteúdos e materiais */
@@ -399,7 +393,7 @@
 }
 
 .page-interna .conteudos-modulo-card {
-  background: linear-gradient(180deg, rgba(14, 26, 43, .96), rgba(10, 20, 35, .96));
+  background: linear-gradient(180deg, var(--spn-inset,rgba(14, 26, 43, .96)), var(--spn-inset,rgba(10, 20, 35, .96)));
 }
 
 .page-interna .conteudos-progresso,
@@ -407,43 +401,39 @@
 .page-interna .cq-progresso,
 .page-interna .conquista-barra,
 .page-interna .inteligencia-barra {
-  background: rgba(71, 85, 105, .34);
-}
-
-.page-interna .materiais-cadastro {
-  top: 82px;
+  background: var(--spn-subline,rgba(71, 85, 105, .34));
 }
 
 /* Revisões */
 .page-interna .revisao-resumo-card {
-  background: linear-gradient(145deg, rgba(18, 31, 50, .94), rgba(12, 23, 39, .96));
+  background: linear-gradient(145deg, var(--spn-inset,rgba(18, 31, 50, .94)), var(--spn-inset,rgba(12, 23, 39, .96)));
 }
 
 .page-interna .revisoes-toolbar {
-  background: rgba(18, 31, 50, .78);
+  background: var(--spn-inset,rgba(18, 31, 50, .78));
 }
 
 .page-interna .revisao-avaliacao,
 .page-interna .revisao-reagendar {
-  background: rgba(13, 24, 40, .86);
-  border-color: rgba(71, 85, 105, .44);
+  background: var(--spn-inset,rgba(13, 24, 40, .86));
+  border-color: var(--spn-line,rgba(71, 85, 105, .44));
 }
 
 /* Questões e simulados */
 .page-interna .central-questoes-abas {
   padding: 6px;
-  background: rgba(9, 18, 31, .72);
-  border-color: rgba(71, 85, 105, .42);
+  background: var(--spn-scrim,rgba(9, 18, 31, .72));
+  border-color: var(--spn-line,rgba(71, 85, 105, .42));
 }
 
 .page-interna .cq-resumo-card,
 .page-interna .simulado-resumo-card {
-  background: linear-gradient(145deg, rgba(18, 31, 50, .96), rgba(12, 23, 39, .96));
+  background: linear-gradient(145deg, var(--spn-inset,rgba(18, 31, 50, .96)), var(--spn-inset,rgba(12, 23, 39, .96)));
 }
 
 .page-interna .cq-resumo-card-destaque {
-  background: linear-gradient(145deg, rgba(37, 99, 235, .23), rgba(14, 27, 45, .96));
-  border-color: rgba(96, 165, 250, .36);
+  background: linear-gradient(145deg, var(--spn-selected,rgba(37, 99, 235, .23)), var(--spn-inset,rgba(14, 27, 45, .96)));
+  border-color: var(--spn-edge,rgba(96, 165, 250, .36));
 }
 
 .page-interna .simulados-central-acao {
@@ -454,22 +444,8 @@
 .page-interna .cq-resumo-icone,
 .page-interna .cq-recomendacao-icone,
 .page-interna .ri-resumo-icone {
-  border: 1px solid rgba(96, 165, 250, .12);
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, .12));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
-}
-
-/* Calendário */
-.page-interna .calendario-dia {
-  background: rgba(10, 20, 35, .76);
-}
-
-.page-interna .calendario-dia-selecionado {
-  background: linear-gradient(180deg, rgba(37, 99, 235, .20), rgba(22, 51, 94, .13));
-  border-color: rgba(96, 165, 250, .62);
-}
-
-.page-interna .calendario-dia-hoje {
-  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, .20), 0 0 0 2px rgba(37, 99, 235, .05);
 }
 
 /* Inteligência */
@@ -482,14 +458,14 @@
 .page-interna .ri-indice,
 .page-interna .coach-pontuacao {
   background:
-    radial-gradient(circle at 50% 0%, rgba(99, 102, 241, .16), transparent 45%),
-    linear-gradient(145deg, rgba(26, 39, 65, .95), rgba(12, 23, 39, .96));
+    radial-gradient(circle at 50% 0%, var(--spn-selected,rgba(99, 102, 241, .16)), transparent 45%),
+    linear-gradient(145deg, var(--spn-panel,rgba(26, 39, 65, .95)), var(--spn-inset,rgba(12, 23, 39, .96)));
 }
 
 .page-interna .inteligencia-botao-principal,
 .page-interna .inteligencia-botao-ia,
 .page-interna .coach-botao-primario {
-  background: linear-gradient(180deg, #8b63f6 0%, #6654e8 55%, #5142c7 100%);
+  background: linear-gradient(180deg, var(--spn-raised,#8b63f6) 0%, var(--spn-raised,#6654e8) 55%, var(--spn-raised,#5142c7) 100%);
 }
 
 /* Sistema */
@@ -501,11 +477,11 @@
 }
 
 .page-interna .backup-sync-card {
-  background: rgba(71, 85, 105, .36);
+  background: var(--spn-raised,rgba(71, 85, 105, .36));
 }
 
 .page-interna .backup-sync-card > div {
-  background: rgba(10, 20, 35, .88);
+  background: var(--spn-inset,rgba(10, 20, 35, .88));
 }
 
 .page-interna .backup-danger-card {
@@ -514,7 +490,7 @@
 
 .page-interna .admin-card,
 .page-interna .ranking-resumo-card {
-  background: linear-gradient(145deg, rgba(18, 31, 50, .96), rgba(12, 23, 39, .96));
+  background: linear-gradient(145deg, var(--spn-inset,rgba(18, 31, 50, .96)), var(--spn-inset,rgba(12, 23, 39, .96)));
 }
 
 .page-interna .admin-linha,
@@ -524,18 +500,17 @@
 
 .page-interna .ranking-titulo,
 .page-interna .admin-tabela-cabecalho {
-  color: #7f91aa;
+  color: var(--spn-muted,#7f91aa);
 }
 
 .page-interna .ranking-eu {
-  background: linear-gradient(90deg, rgba(37, 99, 235, .18), rgba(37, 99, 235, .05));
+  background: linear-gradient(90deg, var(--spn-selected,rgba(37, 99, 235, .18)), var(--spn-tint,rgba(37, 99, 235, .05)));
 }
 
 /* Estados vazios */
 .page-interna :is(
   .revisoes-vazio,
   .materiais-vazio,
-  .calendario-vazio,
   .backup-empty,
   .cq-vazio,
   .admin-estado,
@@ -543,14 +518,14 @@
   .conteudos-vazio,
   .conteudos-sem-assuntos
 ) {
-  border-color: rgba(71, 85, 105, .38);
-  background: rgba(10, 20, 35, .46);
+  border-color: var(--spn-line,rgba(71, 85, 105, .38));
+  background: var(--spn-inset,rgba(10, 20, 35, .46));
 }
 
 /* Scrollbars locais */
 .page-interna * {
   scrollbar-width: thin;
-  scrollbar-color: #334155 transparent;
+  scrollbar-color: var(--spn-muted,#334155) transparent;
 }
 
 .page-interna *::-webkit-scrollbar {
@@ -563,7 +538,7 @@
 }
 
 .page-interna *::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--spn-soft,#334155);
   border-radius: 999px;
 }
 
@@ -588,7 +563,7 @@
   .page-interna .admin-identidade {
     grid-column: 1 / -1;
     padding-bottom: 10px;
-    border-bottom: 1px solid rgba(71, 85, 105, .34);
+    border-bottom: 1px solid var(--spn-line,rgba(71, 85, 105, .34));
   }
 
   .page-interna .admin-linha > :nth-child(n+2):nth-child(-n+7) {
@@ -605,7 +580,7 @@
   .page-interna .admin-linha > :nth-child(7)::before { content: "XP"; }
 
   .page-interna .admin-linha > :nth-child(n+2):nth-child(-n+7)::before {
-    color: #6f819a;
+    color: var(--spn-muted,#6f819a);
     font-size: 9px;
     font-weight: 800;
     letter-spacing: .05em;
@@ -634,16 +609,16 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px 12px;
     padding: 13px 14px;
-    border: 1px solid rgba(71, 85, 105, .44);
+    border: 1px solid var(--spn-line,rgba(71, 85, 105, .44));
     border-radius: 12px;
-    background: rgba(10, 20, 35, .64);
+    background: var(--spn-inset,rgba(10, 20, 35, .64));
   }
 
   .page-interna .ranking-linha:not(.ranking-titulo) > :nth-child(4),
   .page-interna .ranking-linha:not(.ranking-titulo) > :nth-child(5),
   .page-interna .ranking-linha:not(.ranking-titulo) > :nth-child(6) {
     grid-row: 2;
-    color: #7f91aa;
+    color: var(--spn-muted,#7f91aa);
     font-size: 11px;
   }
 
@@ -659,10 +634,6 @@
 
   .page-interna .inteligencia-container {
     padding: 0;
-  }
-
-  .page-interna .materiais-cadastro {
-    position: static;
   }
 }
 
@@ -730,6 +701,6 @@
     .backup-importar
   ) {
     transform: none;
-    box-shadow: 0 3px 0 rgba(2, 6, 23, .32), 0 7px 14px rgba(2, 6, 23, .12), inset 0 1px 0 rgba(255, 255, 255, .10);
+    box-shadow: 0 3px 0 var(--spn-shadow,rgba(2, 6, 23, .32)), 0 7px 14px var(--spn-shadow,rgba(2, 6, 23, .12)), inset 0 1px 0 rgba(255, 255, 255, .10);
   }
 }

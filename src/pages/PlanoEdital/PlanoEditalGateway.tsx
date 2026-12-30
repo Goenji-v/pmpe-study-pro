@@ -1,7 +1,9 @@
+import { useTutorialAtivo } from "../../components/Tutorial/useAbrirTutorial";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import "./PlanoEdital.css";
+import "./PlanoEditalCursos.css";
 import "../PlanoEstudos/PlanoEstudos.css";
 
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
@@ -66,9 +68,10 @@ export default function PlanoEditalGateway() {
   const analise = config.editalAtivo?.analise;
   const [modo, setModo] = useState<"edital" | "anterior">("edital");
   const navigate = useNavigate();
+  const emTutorial = useTutorialAtivo();
 
   useEffect(() => {
-    if (!analise || somenteEdital) return;
+    if (emTutorial || !analise || somenteEdital) return;
 
     setMaterias((atuais) =>
       aplicarCursosAtivosNasMaterias(
@@ -79,6 +82,7 @@ export default function PlanoEditalGateway() {
       )
     );
   }, [
+    emTutorial,
     analise,
     configCursos.cursos,
     cursosAtivosIds,
@@ -468,6 +472,7 @@ export default function PlanoEditalGateway() {
               <button
                 key={itemSemana.numero}
                 type="button"
+                aria-pressed={semanaSelecionada === itemSemana.numero}
                 className={`plano-semana-botao ${
                   semanaSelecionada === itemSemana.numero
                     ? "plano-semana-ativa"
@@ -513,6 +518,7 @@ export default function PlanoEditalGateway() {
               <button
                 key={itemDia.id}
                 type="button"
+                aria-pressed={diaSelecionado === itemDia.diaSemana}
                 className={`plano-dia-botao ${
                   diaSelecionado === itemDia.diaSemana
                     ? "plano-dia-ativo"

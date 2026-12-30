@@ -32,6 +32,10 @@ export default defineConfig({
   ],
   define: {
     __APP_VERSION__: JSON.stringify(versaoApp),
+    __AMOSTRA_CONTEUDOS__: JSON.stringify(
+      process.env.VERCEL_ENV === "preview" ||
+      (!process.env.VERCEL_ENV && process.env.VITE_SUPABASE_URL === "https://estudo-local.invalid")
+    ),
     __SENTRY_RELEASE__: JSON.stringify(commitCompleto || "local"),
   },
   build: {

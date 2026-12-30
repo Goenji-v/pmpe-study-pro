@@ -4,7 +4,7 @@
 }
 
 .plano-domingo-arquivo > span {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -14,9 +14,9 @@
   gap: 4px;
   width: 100%;
   padding: 11px 12px;
-  border: 1px dashed #53647d;
+  border: 1px dashed var(--spn-line,#53647d);
   border-radius: 9px;
-  background: #111827;
+  background: var(--spn-inset,#111827);
   cursor: pointer;
   transition:
     border-color 160ms ease,
@@ -24,8 +24,8 @@
 }
 
 .plano-domingo-upload:hover {
-  border-color: #8b5cf6;
-  background: #151d2e;
+  border-color: var(--spn-gold,#8b5cf6);
+  background: var(--spn-inset,#151d2e);
 }
 
 .plano-domingo-upload strong {
@@ -35,10 +35,9 @@
 
 .plano-domingo-upload small {
   min-width: 0;
-  overflow: hidden;
-  color: #94a3b8;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--spn-muted,#94a3b8);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .plano-domingo-upload-desabilitado {
@@ -47,6 +46,6 @@
 }
 
 .plano-domingo-upload-desabilitado:hover {
-  border-color: #53647d;
-  background: #111827;
+  border-color: var(--spn-line,#53647d);
+  background: var(--spn-inset,#111827);
 }

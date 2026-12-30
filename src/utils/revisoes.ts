@@ -86,6 +86,7 @@ export function criarPrimeiraRevisao(params: {
     materiaId: params.materiaId,
     moduloId: params.moduloId,
     assuntoId: params.assuntoId,
+    ...(params.assuntoId?.startsWith("individual:") ? {revisaoIndividualDoAssunto:true} : {}),
     materia: params.materia,
     modulo: params.modulo,
     assunto: params.assunto,
@@ -390,14 +391,11 @@ function sessaoOrfaCorrespondeARevisao(
         normalizarComparacao(sessao.assunto) === normalizarComparacao(revisao.assunto) &&
         (!sessao.modulo || !revisao.modulo ||
           normalizarComparacao(sessao.modulo) === normalizarComparacao(revisao.modulo))));
-  const sessaoOrfa =
-    sessao.tipo === "questoes" && !sessao.revisaoId;
-
-  if (!revisaoVinculada && !sessaoOrfa) return false;
+  if (!revisaoVinculada) return false;
 
   // Revisão de teoria finalizada também é um resultado válido, sem
   // quantidade de questões. Questões seguem exigindo placar consistente.
-  const exigePlacar = sessaoOrfa || sessao.formatoRevisao === "questoes";
+  const exigePlacar = sessao.formatoRevisao === "questoes";
   if (
     exigePlacar &&
     (!Number.isInteger(sessao.quantidadeQuestoes) ||
@@ -428,40 +426,7 @@ function sessaoOrfaCorrespondeARevisao(
     return false;
   }
 
-  const materiaCompativel =
-    sessao.materiaId && revisao.materiaId
-      ? sessao.materiaId === revisao.materiaId
-      : normalizarComparacao(sessao.materia) ===
-        normalizarComparacao(revisao.materia);
-  const assuntoCompativel =
-    sessao.assuntoId && revisao.assuntoId
-      ? sessao.assuntoId === revisao.assuntoId
-      : normalizarComparacao(sessao.assunto) ===
-        normalizarComparacao(revisao.assunto);
-  const moduloCompativel =
-    !sessao.moduloId ||
-    !revisao.moduloId ||
-    sessao.moduloId === revisao.moduloId;
-
-  if (!revisaoVinculada && (!materiaCompativel || !assuntoCompativel || !moduloCompativel)) {
-    return false;
-  }
-
-  // Se o ID explícito da revisão foi preservado, a conclusão pode ser
-  // restaurada sem depender da observação textual da sessão.
-  if (revisaoVinculada) return true;
-
-  const objetivoEsperado = normalizarComparacao(
-    `Revisar ${revisao.assunto}`
-  );
-  const observacaoEsperada = `revisao etapa ${revisao.etapa}`;
-
-  return (
-    normalizarComparacao(sessao.objetivo) === objetivoEsperado &&
-    normalizarComparacao(sessao.observacao).startsWith(
-      observacaoEsperada
-    )
-  );
+  return true;
 }
 
 export function recuperarConclusoesRevisaoPorSessoesOrfas(params: {
@@ -626,15 +591,15 @@ export function inicioDoDia(data: Date) {
   return resultado;
 }
 
-export function calcularDiasDiferenca(dataPrevista: string) {
-  const hoje = inicioDoDia(new Date());
+export function calcularDiasDiferenca(dataPrevista: string, referencia = new Date()) {
+  const hoje = inicioDoDia(referencia);
   const prevista = inicioDoDia(new Date(dataPrevista));
   const diferenca = prevista.getTime() - hoje.getTime();
   return Math.round(diferenca / (1000 * 60 * 60 * 24));
 }
 
-export function statusDaRevisao(dataPrevista: string) {
-  const diferenca = calcularDiasDiferenca(dataPrevista);
+export function statusDaRevisao(dataPrevista: string, referencia = new Date()) {
+  const diferenca = calcularDiasDiferenca(dataPrevista, referencia);
   if (diferenca < 0) return "atrasada";
   if (diferenca === 0) return "hoje";
   return "futura";

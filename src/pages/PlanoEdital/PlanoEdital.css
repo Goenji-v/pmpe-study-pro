@@ -10,8 +10,8 @@
   padding: 4px;
   gap: 4px;
   border-radius: 12px;
-  background: rgba(148, 163, 184, 0.08);
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  background: var(--spn-veil,rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.15));
 }
 
 .plano-edital-switch button {
@@ -20,12 +20,12 @@
   padding: 9px 13px;
   cursor: pointer;
   background: transparent;
-  color: #8fa0b8;
+  color: var(--spn-muted,#8fa0b8);
   font-weight: 700;
 }
 
 .plano-edital-switch button.ativo {
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
   color: white;
 }
 
@@ -36,14 +36,14 @@
   padding: 24px;
   border-radius: 18px;
   background:
-    radial-gradient(circle at top right, rgba(37, 99, 235, 0.2), transparent 36%),
-    #182235;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+    radial-gradient(circle at top right, var(--spn-selected,rgba(37, 99, 235, 0.2)), transparent 36%),
+    var(--spn-panel,#182235);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.18));
 }
 
 .plano-edital-hero span,
 .plano-edital-semana > header span {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -55,15 +55,15 @@
 
 .plano-edital-hero p {
   margin: 0;
-  color: #9cabc0;
+  color: var(--spn-muted,#9cabc0);
   max-width: 720px;
 }
 
 .plano-edital-hero button {
   align-self: flex-start;
-  border: 1px solid rgba(96, 165, 250, 0.3);
-  background: rgba(59, 130, 246, 0.1);
-  color: #bfdbfe;
+  border: 1px solid var(--spn-edge,rgba(96, 165, 250, 0.3));
+  background: var(--spn-tint,rgba(59, 130, 246, 0.1));
+  color: var(--spn-gold,#bfdbfe);
   border-radius: 10px;
   padding: 10px 13px;
   cursor: pointer;
@@ -79,13 +79,13 @@
 .plano-edital-resumo > div {
   padding: 13px;
   border-radius: 13px;
-  background: #182235;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--spn-panel,#182235);
+  border: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.14));
 }
 
 .plano-edital-resumo span {
   display: block;
-  color: #8290a7;
+  color: var(--spn-muted,#8290a7);
   font-size: 0.72rem;
   margin-bottom: 4px;
 }
@@ -98,14 +98,14 @@
   height: 6px;
   border-radius: 999px;
   overflow: hidden;
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--spn-subline,rgba(148, 163, 184, 0.12));
 }
 
 .plano-edital-progresso span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #2563eb, #22c55e);
+  background: linear-gradient(90deg, var(--spn-gold,#2563eb), #22c55e);
   transition: width 300ms ease;
 }
 
@@ -120,8 +120,8 @@
   gap: 14px;
   padding: 16px;
   border-radius: 17px;
-  background: #182235;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--spn-panel,#182235);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.16));
 }
 
 .plano-edital-semana > header h2 {
@@ -138,8 +138,8 @@
 .plano-edital-dia {
   padding: 12px;
   border-radius: 13px;
-  background: rgba(7, 15, 28, 0.32);
-  border: 1px solid rgba(148, 163, 184, 0.11);
+  background: var(--spn-scrim,rgba(7, 15, 28, 0.32));
+  border: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.11));
 }
 
 .plano-edital-dia-topo {
@@ -155,11 +155,11 @@
 }
 
 .plano-edital-dia-topo small {
-  color: #7f8da4;
+  color: var(--spn-muted,#7f8da4);
 }
 
 .plano-edital-dia-topo > span {
-  color: #93c5fd;
+  color: var(--spn-gold,#93c5fd);
   font-size: 0.72rem;
   white-space: nowrap;
 }
@@ -179,9 +179,9 @@
   padding: 10px;
   border-radius: 11px;
   cursor: pointer;
-  border: 1px solid rgba(148, 163, 184, 0.13);
-  background: rgba(148, 163, 184, 0.04);
-  color: #e5edf8;
+  border: 1px solid var(--spn-subline,rgba(148, 163, 184, 0.13));
+  background: var(--spn-veil,rgba(148, 163, 184, 0.04));
+  color: var(--spn-white,#e5edf8);
 }
 
 .plano-edital-missoes button.concluida {
@@ -200,12 +200,12 @@
 }
 
 .plano-edital-missoes button div > span {
-  color: #b6c2d3;
+  color: var(--spn-text,#b6c2d3);
   font-size: 0.82rem;
 }
 
 .plano-edital-missoes button small {
-  color: #75849b;
+  color: var(--spn-muted,#75849b);
 }
 
 .prioridade {
@@ -216,7 +216,7 @@
 
 .prioridade-alta { background: #ef4444; }
 .prioridade-media { background: #f59e0b; }
-.prioridade-baixa { background: #3b82f6; }
+.prioridade-baixa { background: var(--spn-red,#3b82f6); }
 
 .plano-edital-check {
   width: 24px;
@@ -224,7 +224,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.3));
   color: #86efac;
 }
 
@@ -242,19 +242,19 @@
   text-align: left;
   padding: 11px 13px;
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: #182235;
-  color: #9eacc0;
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.16));
+  background: var(--spn-panel,#182235);
+  color: var(--spn-muted,#9eacc0);
   cursor: pointer;
 }
 
 .plano-edital-semanas-nav button strong {
-  color: #e7eef8;
+  color: var(--spn-white,#e7eef8);
 }
 
 .plano-edital-semanas-nav button.ativo {
-  border-color: rgba(59, 130, 246, 0.72);
-  background: rgba(37, 99, 235, 0.16);
+  border-color: var(--spn-gold,rgba(59, 130, 246, 0.72));
+  background: var(--spn-selected,rgba(37, 99, 235, 0.16));
 }
 
 .plano-edital-resumo-semana {
@@ -264,13 +264,13 @@
   gap: 16px;
   padding: 17px 19px;
   border-radius: 15px;
-  background: #182235;
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  background: var(--spn-panel,#182235);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.15));
 }
 
 .plano-edital-resumo-semana span,
 .plano-edital-titulo-dia span {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -283,7 +283,7 @@
 
 .plano-edital-resumo-semana > strong {
   font-size: 1.25rem;
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
 }
 
 .plano-edital-dias-nav {
@@ -298,9 +298,9 @@
   min-width: 0;
   padding: 11px 8px;
   border-radius: 11px;
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  background: rgba(24, 34, 53, 0.78);
-  color: #c7d2e1;
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.15));
+  background: var(--spn-panel,rgba(24, 34, 53, 0.78));
+  color: var(--spn-text,#c7d2e1);
   cursor: pointer;
 }
 
@@ -312,13 +312,13 @@
 }
 
 .plano-edital-dias-nav button small {
-  color: #7f8da4;
+  color: var(--spn-muted,#7f8da4);
 }
 
 .plano-edital-dias-nav button.ativo {
-  border-color: #3b82f6;
-  background: rgba(37, 99, 235, 0.16);
-  color: #eff6ff;
+  border-color: var(--spn-gold,#3b82f6);
+  background: var(--spn-selected,rgba(37, 99, 235, 0.16));
+  color: var(--spn-white,#eff6ff);
 }
 
 .plano-edital-dias-nav button.dia-livre:not(.ativo) {
@@ -330,8 +330,8 @@
   gap: 13px;
   padding: 18px;
   border-radius: 17px;
-  background: #182235;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--spn-panel,#182235);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.16));
 }
 
 .plano-edital-titulo-dia {
@@ -347,14 +347,14 @@
 
 .plano-edital-titulo-dia p {
   margin: 0;
-  color: #8c9ab0;
+  color: var(--spn-muted,#8c9ab0);
 }
 
 .plano-edital-titulo-dia > strong {
   padding: 7px 10px;
   border-radius: 999px;
-  background: rgba(59, 130, 246, 0.1);
-  color: #93c5fd;
+  background: var(--spn-tint,rgba(59, 130, 246, 0.1));
+  color: var(--spn-gold,#93c5fd);
   font-size: 0.78rem;
   white-space: nowrap;
 }
@@ -371,14 +371,14 @@
   gap: 7px;
   padding: 15px;
   border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  background: rgba(7, 15, 28, 0.28);
+  border: 1px solid var(--spn-line,rgba(148, 163, 184, 0.15));
+  background: var(--spn-scrim,rgba(7, 15, 28, 0.28));
   transition: transform 180ms ease, border-color 180ms ease, opacity 180ms ease;
 }
 
 .plano-edital-missoes-detalhadas article:hover {
   transform: translateY(-1px);
-  border-color: rgba(96, 165, 250, 0.34);
+  border-color: var(--spn-edge,rgba(96, 165, 250, 0.34));
 }
 
 .plano-edital-missoes-detalhadas article.concluida {
@@ -399,7 +399,7 @@
 }
 
 .plano-edital-missao-topo > span:first-child {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-weight: 800;
   font-size: 0.76rem;
 }
@@ -425,8 +425,8 @@
 }
 
 .plano-edital-prioridade-texto.prioridade-baixa {
-  color: #bfdbfe;
-  background: rgba(59, 130, 246, 0.13);
+  color: var(--spn-gold,#bfdbfe);
+  background: var(--spn-tint,rgba(59, 130, 246, 0.13));
 }
 
 .plano-edital-missoes-detalhadas h3 {
@@ -436,12 +436,12 @@
 
 .plano-edital-missoes-detalhadas p {
   margin: 0;
-  color: #c0cada;
+  color: var(--spn-text,#c0cada);
   line-height: 1.45;
 }
 
 .plano-edital-missoes-detalhadas small {
-  color: #7f8da4;
+  color: var(--spn-muted,#7f8da4);
 }
 
 .plano-edital-missoes-detalhadas article > button {
@@ -457,9 +457,9 @@
 }
 
 .plano-edital-missoes-detalhadas article > button.concluida {
-  border-color: rgba(148, 163, 184, 0.22);
-  background: rgba(148, 163, 184, 0.07);
-  color: #aeb9c9;
+  border-color: var(--spn-line,rgba(148, 163, 184, 0.22));
+  background: var(--spn-veil,rgba(148, 163, 184, 0.07));
+  color: var(--spn-muted,#aeb9c9);
 }
 
 .plano-edital-revisoes-dia,
@@ -481,13 +481,13 @@
 
 .plano-edital-revisoes-dia span,
 .plano-edital-dia-vazio span {
-  color: #929fb2;
+  color: var(--spn-muted,#929fb2);
   line-height: 1.45;
 }
 
 .plano-edital-dia-vazio {
-  border: 1px dashed rgba(148, 163, 184, 0.2);
-  background: rgba(148, 163, 184, 0.035);
+  border: 1px dashed var(--spn-line,rgba(148, 163, 184, 0.2));
+  background: var(--spn-veil,rgba(148, 163, 184, 0.035));
 }
 
 @media (max-width: 1000px) {

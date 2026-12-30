@@ -1,7 +1,8 @@
+import { acompanharGeracao } from "../../utils/consultaGeracao";
 import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoLocalDaConta as localStorage, armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useApp } from "../../context/AppContext";
@@ -39,6 +40,10 @@ import {
 } from "../../utils/planoOperacional";
 import { statusDaRevisao } from "../../utils/revisoes";
 
+import { dataLocalIso } from "../../utils/dataLocalIso";
+import { inscrito, registrarPush } from "../../services/avisosSegundoPlano";
+import { avisosAtivos, avisarUmaVez, enviarAviso, tipoAtivo } from "../../services/notificacoesDispositivo";
+import PermissaoNotificacoes from "./PermissaoNotificacoes";
 import "./NotificationCenter.css";
 
 type AvisoRapido = {
@@ -47,13 +52,17 @@ type AvisoRapido = {
   rota?: string;
 };
 
-export default function NotificationCenter() {
+export default function NotificationCenter({ aberto, setAberto }: {
+  aberto: boolean;
+  setAberto: (valor: boolean) => void;
+}) {
   const navigate = useNavigate();
   const { usuario } = useAuth();
   const { administrador } = useAdminStatus();
   const { materias, configuracoes, missoesConcluidas, revisoes } = useApp();
 
-  const [aberto, setAberto] = useState(false);
+  const ultimaConsulta = useRef({ numero: 0 });
+  const anteriores = useRef<{ conta: string; itens: NotificacaoInterna[] } | null>(null);
   const [notificacoes, setNotificacoes] = useState<NotificacaoInterna[]>([]);
   const [feedbacksPendentes, setFeedbacksPendentes] = useState<FeedbackBeta[]>([]);
   const [aviso, setAviso] = useState<AvisoRapido | null>(null);
@@ -75,6 +84,8 @@ export default function NotificationCenter() {
     [materias, missoesConcluidas, plano]
   );
 
+  const [dia, setDia] = useState(() => dataLocalIso());
+  const hoje = useMemo(() => new Date(dia + "T12:00:00"), [dia]);
   const missaoHoje = useMemo(() => {
     const semana = getSemanaOperacional(
       concluidasPlano,
@@ -86,11 +97,12 @@ export default function NotificationCenter() {
       concluidasPlano,
       plano,
       semana,
-      obterDiaAtualPlano()
+      obterDiaAtualPlano(hoje)
     );
   }, [
     configuracoes.semanaAtualPlano,
     configuracoes.dataInicioPlano,
+    hoje,
     concluidasPlano,
     plano,
   ]);
@@ -103,25 +115,45 @@ export default function NotificationCenter() {
   const revisoesAtrasadas = useMemo(
     () =>
       revisoesPendentes
-        .filter((revisao) => statusDaRevisao(revisao.dataPrevista) === "atrasada")
+        .filter((revisao) => statusDaRevisao(revisao.dataPrevista, hoje) === "atrasada")
         .sort((a, b) => new Date(a.dataPrevista).getTime() - new Date(b.dataPrevista).getTime()),
-    [revisoesPendentes]
+    [revisoesPendentes, hoje]
   );
 
   const revisoesHoje = useMemo(
     () =>
       revisoesPendentes
-        .filter((revisao) => statusDaRevisao(revisao.dataPrevista) === "hoje")
+        .filter((revisao) => statusDaRevisao(revisao.dataPrevista, hoje) === "hoje")
         .sort((a, b) => a.materia.localeCompare(b.materia, "pt-BR")),
-    [revisoesPendentes]
+    [revisoesPendentes, hoje]
   );
+
+  useEffect(() => {
+    if (usuario?.id && inscrito(usuario.id) && avisosAtivos(usuario.id)) {
+      void registrarPush(usuario.id).catch(() => {});
+    }
+  }, [usuario?.id]);
 
   const carregar = useCallback(async () => {
     if (!usuario?.id) return;
 
+    const consulta = ++ultimaConsulta.current.numero;
     try {
-      const novas = await listarNotificacoes(50);
+      const novas = (await listarNotificacoes(50)).filter(item => item.user_id === usuario.id);
+      if (consulta !== ultimaConsulta.current.numero) return;
+      const antes = anteriores.current;
+      anteriores.current = { conta: usuario.id, itens: novas };
       setNotificacoes(novas);
+
+      // A primeira leitura é a referência. Nunca disparar o histórico ao entrar.
+      if (!inscrito(usuario.id) && antes?.conta === usuario.id && novas.some(item =>
+        (!antes.itens.length || item.created_at >= antes.itens[0].created_at) &&
+        !antes.itens.some(antiga => antiga.id === item.id)
+      )) {
+        void enviarAviso(usuario.id).catch(() => {
+          // O aviso continua disponível no sino se o sistema recusar a entrega.
+        });
+      }
 
       if (administrador) {
         const feedbacks = await listarFeedbackBeta(100);
@@ -144,49 +176,37 @@ export default function NotificationCenter() {
     };
   }, []);
 
+  const idGeracao = atividadeGeracao?.id;
+  const finalizada = atividadeGeracao?.etapa === "concluida" || atividadeGeracao?.etapa === "erro";
   useEffect(() => {
-    if (!atividadeGeracao?.id) {
-      setJobsGeracao([]);
-      return;
-    }
-
-    let ativo = true;
-    const consultar = async () => {
-      try {
-        const encontrados = await listarJobsGeracaoIA(atividadeGeracao.id);
-        if (ativo) setJobsGeracao(encontrados);
-      } catch {
-        // Mantém o estado local se a consulta ao servidor falhar temporariamente.
-      }
-    };
-
-    void consultar();
-    const intervalo = window.setInterval(() => void consultar(), 1800);
-    return () => {
-      ativo = false;
-      window.clearInterval(intervalo);
-    };
-  }, [atividadeGeracao?.id]);
+    setJobsGeracao([]);
+    if (!idGeracao || finalizada) return;
+    return acompanharGeracao(
+      () => listarJobsGeracaoIA(idGeracao),
+      setJobsGeracao,
+      () => !document.hidden && navigator.onLine !== false,
+    );
+  }, [idGeracao, finalizada]);
 
   useEffect(() => {
     void carregar();
-    const intervalo = window.setInterval(() => void carregar(), 60000);
-    const aoFocar = () => void carregar();
+    const controle = ultimaConsulta.current;
+    const intervalo = window.setInterval(() => {
+      setDia(dataLocalIso());
+      if (navigator.onLine !== false && (!document.hidden || (usuario?.id && avisosAtivos(usuario.id)))) void carregar();
+    }, 60000);
+    const aoFocar = () => { setDia(dataLocalIso()); void carregar(); };
     window.addEventListener("focus", aoFocar);
     return () => {
+      controle.numero++;
       window.clearInterval(intervalo);
       window.removeEventListener("focus", aoFocar);
     };
-  }, [carregar]);
+  }, [carregar, usuario?.id]);
 
   useEffect(() => {
-    const abrir = () => {
-      setAberto(true);
-      void carregar();
-    };
-    window.addEventListener("pmpe:notificacoes:abrir", abrir);
-    return () => window.removeEventListener("pmpe:notificacoes:abrir", abrir);
-  }, [carregar]);
+    if (aberto) void carregar();
+  }, [aberto, carregar]);
 
   useEffect(() => {
     if (!usuario?.id) return;
@@ -194,10 +214,11 @@ export default function NotificationCenter() {
     const chaveSessao = `pmpe:${usuario.id}:aviso-entrada`;
     if (sessionStorage.getItem(chaveSessao)) return;
 
-    sessionStorage.setItem(chaveSessao, "1");
+
 
     const timer = window.setTimeout(() => {
-      if (revisoesAtrasadas.length > 0) {
+      sessionStorage.setItem(chaveSessao, "1");
+      if (revisoesAtrasadas.length > 0 && tipoAtivo(usuario.id,"atrasadas")) {
         const primeira = revisoesAtrasadas[0];
         mostrarAviso({
           titulo: "Atenção, revisão atrasada",
@@ -210,7 +231,7 @@ export default function NotificationCenter() {
         return;
       }
 
-      if (revisoesHoje.length > 0) {
+      if (revisoesHoje.length > 0 && tipoAtivo(usuario.id,"revisoes")) {
         const primeira = revisoesHoje[0];
         mostrarAviso({
           titulo: "Revisões para hoje",
@@ -223,7 +244,7 @@ export default function NotificationCenter() {
         return;
       }
 
-      if (missaoHoje) {
+      if (missaoHoje && tipoAtivo(usuario.id,"plano")) {
         mostrarAviso({
           titulo: "Tarefa do plano de hoje",
           mensagem: `${missaoHoje.missao.materia} — ${missaoHoje.missao.assunto}`,
@@ -290,6 +311,28 @@ export default function NotificationCenter() {
     [jobsGeracao, atividadeGeracao]
   );
 
+  // Uma única mensagem diária, sem exibir dados do conteúdo na tela bloqueada.
+  useEffect(() => {
+    const id = usuario?.id;
+    if (!id || !avisosAtivos(id) || inscrito(id)) return;
+    const mensagens = [];
+    if (revisoesHoje.length && tipoAtivo(id, "revisoes")) mensagens.push("Revisões de hoje: " + revisoesHoje.length);
+    if (revisoesAtrasadas.length && tipoAtivo(id, "atrasadas")) mensagens.push("Atrasadas: " + revisoesAtrasadas.length);
+    if (missaoHoje && tipoAtivo(id, "plano")) mensagens.push("Missão disponível no plano");
+    if (mensagens.length) void avisarUmaVez(id, "resumo", dia, mensagens.join(" · "));
+  }, [usuario?.id, dia, revisoesHoje.length, revisoesAtrasadas.length, missaoHoje]);
+
+  const emGeracao = useRef<string | null>(null);
+  useEffect(() => {
+    const id = usuario?.id;
+    const chave = id && idGeracao ? id + ":" + idGeracao : null;
+    if (id && !inscrito(id) && idGeracao && emGeracao.current === chave && (estadoGeracao.concluida || estadoGeracao.prontaServidor) &&
+        tipoAtivo(id, "questoes")) {
+      void avisarUmaVez(id, "questoes", idGeracao, "Suas questões estão prontas para treinar.");
+    }
+    emGeracao.current = estadoGeracao.ativa ? chave : null;
+  }, [usuario?.id, idGeracao, estadoGeracao.ativa, estadoGeracao.concluida, estadoGeracao.prontaServidor]);
+
   function abrirGeracaoPeloCard() {
     setAberto(false);
     navigate(estadoGeracao.concluida ? "/resolver-simulado-ia" : "/gerar-simulado-ia");
@@ -313,12 +356,11 @@ export default function NotificationCenter() {
       if (!botao) return;
       evento.preventDefault();
       setAberto(true);
-      void carregar();
     }
 
     document.addEventListener("click", clicarNoSino);
     return () => document.removeEventListener("click", clicarNoSino);
-  }, [carregar]);
+  }, [setAberto]);
 
   useEffect(() => {
     const botoes = Array.from(
@@ -328,7 +370,7 @@ export default function NotificationCenter() {
     );
 
     botoes.forEach((botao) => {
-      botao.dataset.notificacoes = String(totalPendencias);
+      botao.dataset.notificacoes = totalPendencias > 99 ? "99+" : String(totalPendencias);
       botao.classList.toggle("tem-notificacoes", totalPendencias > 0);
       botao.classList.toggle("geracao-ativa", estadoGeracao.ativa);
     });
@@ -336,7 +378,7 @@ export default function NotificationCenter() {
 
   return (
     <>
-      {aviso && (
+      {aviso && !aberto && (
         <button
           type="button"
           className={`notificacao-toast ${sumindo ? "sumindo" : ""}`}
@@ -363,6 +405,8 @@ export default function NotificationCenter() {
               </div>
               <button type="button" onClick={() => setAberto(false)} aria-label="Fechar">×</button>
             </header>
+
+            <PermissaoNotificacoes />
 
             {estadoGeracao.visivel && (
               <section

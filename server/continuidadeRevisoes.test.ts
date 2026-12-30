@@ -130,3 +130,17 @@ test("importar progresso preserva a pendência existente e recupera apenas o ass
   assert.equal(resultado.criadas.length, 1);
   assert.equal(resultado.criadas[0].assuntoId, "maria");
 });
+
+test("questões avulsas não são evidência para criar, fechar ou remarcar um retorno", () => {
+  const atividade = { ...sessao, tipo: "questoes" as const, quantidadeQuestoes: 15,
+    quantidadeAcertos: 8, quantidadeErros: 7, revisaoId: undefined };
+  const dados = { materias: [{ id: materia.id, nome: materia.nome, assuntos: [] }], agora, limiteDiario: 2,
+    sessoes: [atividade], questoes: [{ ...atividade, certas: 8, erradas: 7, banca: "AOCP" }] };
+  assert.deepEqual(recuperarContinuidadeRevisoes({ ...dados, revisoes: [] }).criadas, []);
+  const pendente = { ...revisao, certas: 14, erradas: 1 };
+  const agenda = [pendente];
+  assert.equal(recuperarContinuidadeRevisoes({ ...dados, revisoes: agenda }).revisoes, agenda);
+  const anterior = { ...revisao, concluida: true, dataConclusao: "2026-11-15T12:00:00Z" };
+  const antes = recuperarContinuidadeRevisoes({ ...dados, revisoes: [anterior], sessoes: [], questoes: [] });
+  assert.deepEqual(recuperarContinuidadeRevisoes({ ...dados, revisoes: [anterior] }), antes);
+});

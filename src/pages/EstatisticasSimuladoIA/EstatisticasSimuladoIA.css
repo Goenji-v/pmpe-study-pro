@@ -17,7 +17,7 @@
 
 .estatisticas-ia-cabecalho p,
 .estatisticas-ia-painel-topo p {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .estatisticas-ia-limpar,
@@ -41,8 +41,8 @@
 
 .estatisticas-ia-resumo-card,
 .estatisticas-ia-painel {
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
 }
 
@@ -60,7 +60,7 @@
   width: 43px;
   height: 43px;
   flex-shrink: 0;
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
   border-radius: 11px;
   font-size: 20px;
 }
@@ -72,7 +72,7 @@
 
 .estatisticas-ia-resumo-card div span {
   margin-bottom: 5px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
 }
 
@@ -102,7 +102,7 @@
   justify-content: space-between;
   gap: 18px;
   padding: 13px 0;
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid var(--spn-line,#334155);
 }
 
 .estatisticas-ia-diagnostico:last-child {
@@ -110,7 +110,7 @@
 }
 
 .estatisticas-ia-diagnostico span {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .positivo {
@@ -129,8 +129,8 @@
 
 .estatisticas-ia-materia {
   padding: 14px;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 11px;
 }
 
@@ -148,14 +148,14 @@
 }
 
 .estatisticas-ia-materia-topo span {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
 }
 
 .estatisticas-ia-barra {
   height: 8px;
   overflow: hidden;
-  background: #334155;
+  background: var(--spn-soft,#334155);
   border-radius: 999px;
 }
 
@@ -163,8 +163,8 @@
   height: 100%;
   background: linear-gradient(
     90deg,
-    #2563eb,
-    #60a5fa
+    var(--spn-gold,#2563eb),
+    var(--spn-gold,#60a5fa)
   );
   border-radius: 999px;
 }
@@ -194,8 +194,8 @@
   align-items: center;
   gap: 15px;
   padding: 14px;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 11px;
 }
 
@@ -205,7 +205,7 @@
   justify-content: center;
   width: 39px;
   height: 39px;
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
   border-radius: 10px;
   font-weight: 800;
 }
@@ -219,7 +219,7 @@
 
 .estatisticas-ia-resultado-info span,
 .estatisticas-ia-resultado-dados span {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
 }
 
@@ -230,21 +230,21 @@
 .estatisticas-ia-vazio {
   padding: 45px;
   text-align: center;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
 }
 
 .estatisticas-ia-vazio p {
   margin: 10px 0 20px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .estatisticas-ia-vazio a {
   display: inline-block;
   padding: 11px 17px;
   color: white;
-  background: #2563eb;
+  background: var(--spn-red,#2563eb);
   border-radius: 9px;
   text-decoration: none;
   font-weight: 700;

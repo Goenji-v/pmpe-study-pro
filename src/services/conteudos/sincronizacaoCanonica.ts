@@ -9,7 +9,7 @@ import type {
   TipoSessao,
 } from "../../types";
 import { listarModulosDaMateria, listarAssuntosUnificadosComModulo } from "./navegarConteudos";
-import { identificarPastaConteudo } from "../../utils/identidadeConteudo";
+import { identificarBlocoConteudo } from "../../utils/blocosConteudo";
 import {
   materiasEquivalentes,
   scoreAssociacaoAssunto,
@@ -81,7 +81,7 @@ export function localizarReferenciaCanonica(
       const nomes = lista.filter(({assunto}) => [assunto.nome,...(assunto.nomesAlternativos ?? [])]
         .some(nome => normalizar(nome) === normalizar(entrada.assunto!)));
       if (nomes.length === 1) return {materia:materiaUnificada,...nomes[0]};
-      const identidade = identificarPastaConteudo(materiaUnificada.nome,entrada.assunto);
+      const identidade = identificarBlocoConteudo(materiaUnificada.nome,entrada.assunto);
       if (identidade.status === "revisar") return null;
       const porIdentidade = lista.filter(({assunto}) => assunto.identidadeConteudo?.id === identidade.id);
       if (porIdentidade.length === 1) return {materia:materiaUnificada,...porIdentidade[0]};
@@ -173,6 +173,25 @@ export function criarDadosSessaoDaMissao(
       localizacao?.assunto.aula ??
       missao.urlAula,
     urlQuestoes: localizacao?.assunto.questoes ?? missao.urlQuestoes,
+  };
+}
+
+/** A troca de conteúdo é explícita. Os IDs antigos teriam prioridade sobre os nomes editados. */
+export function aplicarEdicaoSessao(materias: Materia[], anterior: SessaoEstudo, edicao: SessaoEstudo): SessaoEstudo {
+  const materia = edicao.materia.trim();
+  const assunto = edicao.assunto.trim();
+  const nova = { ...edicao, materia, assunto, objetivo: edicao.objetivo?.trim(), observacao: edicao.observacao?.trim() };
+  if (normalizar(materia) === normalizar(anterior.materia) && normalizar(assunto) === normalizar(anterior.assunto)) return nova;
+
+  const ref = localizarReferenciaCanonica(materias, { materia, assunto });
+  if (ref && ref.materia.id === anterior.materiaId && ref.assunto.id === anterior.assuntoId) return nova;
+  return {
+    ...nova,
+    materia: ref?.materia.nome ?? materia, materiaId: ref?.materia.id,
+    modulo: ref?.modulo.nome, moduloId: ref?.modulo.id,
+    assunto: ref?.assunto.nome ?? assunto, assuntoId: ref?.assunto.id,
+    aulaId: undefined, aulaNome: undefined, revisaoId: undefined,
+    missaoId: undefined, semana: undefined, dia: undefined,
   };
 }
 

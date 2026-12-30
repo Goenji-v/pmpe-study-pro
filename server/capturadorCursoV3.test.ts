@@ -201,3 +201,25 @@ test("captura nova não aceita aulas externas ou de outra matéria", async () =>
   assert.equal(course.materias[0].modulos[0].aulas.length, 2);
   assert.match(course.relatorioCaptura!.pendencias[0].motivo, /2 item/);
 });
+
+test("importação HTML aceita somente URLs HTTP(S) sem credenciais, inclusive após resolução relativa", () => {
+  const anterior = globalThis.DOMParser;
+  globalThis.DOMParser = DOMParser as unknown as typeof globalThis.DOMParser;
+  try {
+    const links = capturaDeHtml(`<html><body><main>
+      <a href="/aula/1">Aula relativa</a>
+      <a href="https://curso.example.test/aula/2">Aula absoluta</a>
+      <a href="http://curso.example.test/aula/3">Aula HTTP</a>
+      <a href=" JAVASCRIPT:alert(1)">Aula bloqueada A</a>
+      <a href="data:text/html,teste">Aula bloqueada B</a>
+      <a href="file:///tmp/aula">Aula bloqueada C</a>
+      <a href="https://usuario:senha@curso.example.test/aula">Aula bloqueada D</a>
+      <a href="#aula">Aula bloqueada E</a>
+    </main></body></html>`, "https://curso.example.test/grade");
+    assert.deepEqual(links.itens.flatMap(i => i.href ? [i.href] : []), [
+      "https://curso.example.test/aula/1",
+      "https://curso.example.test/aula/2",
+      "http://curso.example.test/aula/3",
+    ]);
+  } finally { globalThis.DOMParser = anterior; }
+});

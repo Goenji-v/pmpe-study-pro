@@ -201,15 +201,35 @@ test("domingo não antecipa conteúdo de segunda-feira", () => {
   );
 });
 
-test("Plano, Dashboard e Missão do dia compartilham a mesma grade operacional", () => {
-  const plano = readFileSync("src/pages/PlanoEstudos/PlanoEstudos.tsx", "utf8");
-  const dashboard = readFileSync("src/pages/Dashboard/Dashboard.tsx", "utf8");
-  const missao = readFileSync("src/components/MissaoDoDia/MissaoDoDia.tsx", "utf8");
-  const notificacoes = readFileSync("src/components/NotificationCenter/NotificationCenter.tsx", "utf8");
-
-  for (const fonte of [plano, dashboard, missao, notificacoes]) {
-    assert.match(fonte, /usePlanoAtivo\(/);
+test("Plano, Dashboard e Notificações usam a grade e a seleção de missão operacionais", () => {
+  const fontes = [
+    "src/pages/PlanoEstudos/PlanoEstudos.tsx",
+    "src/pages/Dashboard/Dashboard.tsx",
+    "src/components/NotificationCenter/NotificationCenter.tsx",
+  ];
+  for (const caminho of fontes) {
+    const fonte = readFileSync(caminho, "utf8");
+    assert.match(fonte, /usePlanoAtivo\(/, caminho);
+    assert.match(fonte, /obterConclusoesPlanoOperacional\(/, caminho);
+    assert.match(fonte, /getSemanaOperacional\(/, caminho);
+    assert.match(fonte, /getMissaoDoDiaOuProxima\(/, caminho);
   }
+  const hook = readFileSync("src/hooks/usePlanoAtivo.ts", "utf8");
+  assert.match(hook, /criarPlanoAtivo\(/);
+
+  // Exercita a função real consumida pelas três telas, sem montar
+  // o componente legado nem duplicar a regra de seleção.
+  const concluidas = obterConclusoesPlanoOperacional([], ["m-1"], semanas);
+  const missao = getMissaoDoDiaOuProxima(concluidas, semanas, 1, 1);
+  assert.deepEqual(missao, {
+    semana: 2,
+    dia: 1,
+    missao: semanas[1].dias[0].missoes[0],
+  });
+  assert.equal(
+    getMissaoDoDiaOuProxima(["m-1", "m-2", "m-3", "m-4"], semanas, 1, 1),
+    null
+  );
 });
 
 

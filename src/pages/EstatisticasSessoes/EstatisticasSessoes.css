@@ -16,27 +16,27 @@
 }
 
 .estatisticas-sessoes-cabecalho p {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 .estatisticas-sessoes-total {
   min-width: 165px;
   padding: 15px 18px;
   text-align: right;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 14px;
 }
 
 .estatisticas-sessoes-total span {
   display: block;
   margin-bottom: 5px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
 }
 
 .estatisticas-sessoes-total strong {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
   font-size: 25px;
 }
 
@@ -50,8 +50,8 @@
 
 .estatisticas-sessoes-card {
   padding: 18px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 14px;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .estatisticas-sessoes-card span {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
 }
 
@@ -73,7 +73,7 @@
 }
 
 .estatisticas-sessoes-card small {
-  color: #64748b;
+  color: var(--spn-muted,#64748b);
 }
 
 .estatisticas-sessoes-grid {
@@ -86,8 +86,8 @@
 
 .estatisticas-sessoes-painel {
   padding: 20px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
 }
 
@@ -101,12 +101,12 @@
 
 .estatisticas-sessoes-painel-topo p {
   margin-top: 5px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 13px;
 }
 
 .estatisticas-sessoes-painel-topo > strong {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
 }
 
 .estatisticas-sessoes-grafico {
@@ -127,12 +127,12 @@
 }
 
 .estatisticas-sessoes-coluna > span {
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 11px;
 }
 
 .estatisticas-sessoes-coluna > strong {
-  color: #cbd5e1;
+  color: var(--spn-text,#cbd5e1);
   font-size: 12px;
   text-transform: capitalize;
 }
@@ -150,8 +150,8 @@
   min-height: 4px;
   background: linear-gradient(
     180deg,
-    #60a5fa,
-    #2563eb
+    var(--spn-gold,#60a5fa),
+    var(--spn-gold,#2563eb)
   );
   border-radius: 8px 8px 3px 3px;
 }
@@ -168,8 +168,8 @@
 .estatisticas-sessoes-ranking article,
 .estatisticas-sessoes-recentes article {
   padding: 13px;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--spn-inset,#0f172a);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 10px;
 }
 
@@ -184,18 +184,18 @@
 .estatisticas-sessoes-materia-topo span {
   display: block;
   margin-top: 4px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 11px;
 }
 
 .estatisticas-sessoes-materia-topo > strong {
-  color: #60a5fa;
+  color: var(--spn-gold,#60a5fa);
 }
 
 .estatisticas-sessoes-progresso {
   height: 7px;
   overflow: hidden;
-  background: #334155;
+  background: var(--spn-soft,#334155);
   border-radius: 999px;
 }
 
@@ -203,8 +203,8 @@
   height: 100%;
   background: linear-gradient(
     90deg,
-    #2563eb,
-    #60a5fa
+    var(--spn-gold,#2563eb),
+    var(--spn-gold,#60a5fa)
   );
   border-radius: 999px;
 }
@@ -224,8 +224,8 @@
   justify-content: center;
   width: 31px;
   height: 31px;
-  color: #93c5fd;
-  background: #1e293b;
+  color: var(--spn-gold,#93c5fd);
+  background: var(--spn-panel,#1e293b);
   border-radius: 8px;
   font-weight: 800;
 }
@@ -234,7 +234,7 @@
 .estatisticas-sessoes-recentes p,
 .estatisticas-sessoes-recentes span {
   margin-top: 4px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
   font-size: 12px;
 }
 
@@ -253,14 +253,14 @@
 .estatisticas-sessoes-vazio {
   padding: 45px;
   text-align: center;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--spn-panel,#1e293b);
+  border: 1px solid var(--spn-line,#334155);
   border-radius: 16px;
 }
 
 .estatisticas-sessoes-vazio p {
   margin-top: 9px;
-  color: #94a3b8;
+  color: var(--spn-muted,#94a3b8);
 }
 
 @media (max-width: 1000px) {

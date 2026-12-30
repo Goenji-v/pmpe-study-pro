@@ -200,7 +200,7 @@ export default function AdminParcerias() {
         <label>
           Identificador
           <input
-            value={slugNova}
+            data-manter-caixa value={slugNova}
             onChange={(e) => {
               setSlugEditado(true);
               setSlugNova(slug(e.target.value));
@@ -289,7 +289,7 @@ export default function AdminParcerias() {
                     <strong>Adicionar turma</strong>
                     <div className="admin-parceria-form-grid">
                       <label>Nome<input name="nome" required placeholder="Ex.: Turma A" /></label>
-                      <label>Código<input name="codigo" placeholder="Opcional" /></label>
+                      <label>Código<input data-manter-caixa name="codigo" placeholder="Opcional" /></label>
                       <label>Início<input name="inicio" type="date" /></label>
                       <label>Fim<input name="fim" type="date" /></label>
                     </div>

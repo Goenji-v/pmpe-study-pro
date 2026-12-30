@@ -1,4 +1,5 @@
-import { armazenamentoLocalDaConta as localStorage } from "../../services/armazenamentoConta";
+import { chaveDaMateria } from "../../utils/desempenhoMaterias";
+import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -22,7 +23,7 @@ import {
 
 export default function CentralInteligencia() {
   const navigate = useNavigate();
-  const { questoes, sessoes, revisoes, simulados, configuracoes } = useApp();
+  const { materias, questoes, sessoes, revisoes, simulados, configuracoes } = useApp();
 
   const dados = useMemo(
     () =>
@@ -47,22 +48,29 @@ export default function CentralInteligencia() {
   );
 
   function abrirMissao(missao: MissaoDia) {
-    localStorage.setItem(
-      "pmpe_missao_inteligente_atual",
-      JSON.stringify({ ...missao, criadaEm: new Date().toISOString() })
-    );
+    if (missao.revisaoId) {
+      navigate(missao.rota, { state: { revisaoId: missao.revisaoId } });
+      return;
+    }
+    const cadastro = materias.find(m => m.nome === missao.materia) ??
+      materias.find(m => chaveDaMateria(m.nome) === chaveDaMateria(missao.materia));
+    const materia = cadastro?.nome ?? missao.materia;
+    if (missao.tipo === "questoes") {
+      sessionStorage.setItem("pmpe:gerar-ia:prefill", JSON.stringify({
+        materia, assunto: missao.assunto, quantidade: missao.quantidadeQuestoes,
+        banca: configuracoes.bancaPadrao,
+      }));
+    }
+    if (missao.tipo === "estudo") {
+      navigate(missao.rota, { state: { prefillSessao: {
+        tipo: "aula", materia, materiaId: cadastro?.id, assunto: missao.assunto ?? "", objetivo: missao.titulo,
+      } } });
+      return;
+    }
     navigate(missao.rota);
   }
 
   function iniciarMissaoCompleta() {
-    localStorage.setItem(
-      "pmpe_missao_inteligente_dia",
-      JSON.stringify({
-        data: new Date().toISOString(),
-        missoes: dados.missoes,
-        tempoTotal: dados.tempoMissao,
-      })
-    );
     const primeiraMissao = dados.missoes[0];
     if (primeiraMissao) abrirMissao(primeiraMissao);
     else navigate("/central-estudos");
@@ -73,7 +81,7 @@ export default function CentralInteligencia() {
       <header className="inteligencia-cabecalho">
         <div>
           <span className="inteligencia-etiqueta">ANÁLISE AUTOMÁTICA</span>
-          <h1>🧠 Central de Inteligência</h1>
+          <h1>Central Inteligente</h1>
           <p>Diagnóstico completo baseado nos seus estudos, questões, revisões e simulados.</p>
         </div>
         <div className="inteligencia-indice">
@@ -117,12 +125,37 @@ export default function CentralInteligencia() {
         />
       </div>
 
+      <div className="inteligencia-grid-duplo">
+        <PainelDesempenho
+          titulo="Desempenho por matéria"
+          descricao="Aproveitamento acumulado nas questões registradas."
+          vazio="Nenhuma questão registrada."
+          itens={dados.materias.slice(0, 8).map((materia) => ({
+            chave: materia.materia,
+            nome: materia.materia,
+            percentual: materia.percentual,
+            detalhe: `${materia.total} questões • ${formatarMinutos(materia.minutos)}`,
+          }))}
+        />
+        <PainelDesempenho
+          titulo="Desempenho por banca"
+          descricao="Comparação dos resultados por organizadora."
+          vazio="Nenhuma banca registrada."
+          itens={dados.bancas.map((banca) => ({
+            chave: banca.banca,
+            nome: banca.banca,
+            percentual: banca.percentual,
+            detalhe: `${banca.total} questões`,
+          }))}
+        />
+      </div>
+
       <div className="inteligencia-grid-principal">
         <section className="inteligencia-painel inteligencia-missao">
           <div className="inteligencia-painel-topo">
             <div>
               <span className="inteligencia-etiqueta">RECOMENDAÇÕES COMPLEMENTARES</span>
-              <h2>🎯 Sugestões para hoje</h2>
+              <h2>Sugestões opcionais</h2>
               <p>Sugestões baseadas nos seus registros. Elas não substituem nem reabrem tarefas obrigatórias do Plano de Estudos.</p>
             </div>
             <div className="inteligencia-tempo-missao">
@@ -173,7 +206,7 @@ export default function CentralInteligencia() {
         <section className="inteligencia-painel">
           <div className="inteligencia-painel-topo">
             <div>
-              <h2>📅 Resumo semanal</h2>
+              <h2>Resumo semanal</h2>
               <p>Atividade dos últimos sete dias.</p>
             </div>
           </div>
@@ -214,31 +247,6 @@ export default function CentralInteligencia() {
       </div>
 
       <div className="inteligencia-grid-duplo">
-        <PainelDesempenho
-          titulo="📊 Desempenho por matéria"
-          descricao="Aproveitamento acumulado nas questões registradas."
-          vazio="Nenhuma questão registrada."
-          itens={dados.materias.slice(0, 8).map((materia) => ({
-            chave: materia.materia,
-            nome: materia.materia,
-            percentual: materia.percentual,
-            detalhe: `${materia.total} questões • ${formatarMinutos(materia.minutos)}`,
-          }))}
-        />
-        <PainelDesempenho
-          titulo="🏛 Desempenho por banca"
-          descricao="Comparação dos resultados por organizadora."
-          vazio="Nenhuma banca registrada."
-          itens={dados.bancas.map((banca) => ({
-            chave: banca.banca,
-            nome: banca.banca,
-            percentual: banca.percentual,
-            detalhe: `${banca.total} questões`,
-          }))}
-        />
-      </div>
-
-      <div className="inteligencia-grid-duplo">
         <PainelAssuntos
           titulo="⚠ Assuntos críticos"
           descricao="Assuntos que exigem reforço imediato."
@@ -258,7 +266,7 @@ export default function CentralInteligencia() {
       <section className="inteligencia-painel inteligencia-previsao">
         <div>
           <span className="inteligencia-etiqueta">PROJEÇÃO HEURÍSTICA</span>
-          <h2>🔮 Se a prova fosse hoje</h2>
+          <h2>Se a prova fosse hoje</h2>
           <p>
             Índices calculados a partir dos registros atuais. Não são uma probabilidade estatística
             de aprovação e não substituem nota de corte, concorrência ou regras do edital.

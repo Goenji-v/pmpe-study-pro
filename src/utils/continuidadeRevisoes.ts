@@ -96,14 +96,12 @@ export function auditarContinuidadeRevisoes(entrada: Entrada): {
     evidencias.push({ ref: revisao, revisao, data: revisao.dataConclusao ?? revisao.dataCriacao });
   }
   for (const sessao of entrada.sessoes) {
+    // Só a sessão de revisão ou o estudo podem fundamentar um retorno.
+    // Um placar avulso nunca é evidência de conclusão, mesmo após sincronizar.
+    if (sessao.tipo === "questoes") continue;
     if (sessao.tipo !== "simulado" && sessao.tipo !== "redacao" &&
         (sessao.minutos > 0 || sessao.conteudoConcluido || (sessao.quantidadeQuestoes ?? 0) > 0)) {
       evidencias.push({ ref: sessao, sessao, data: sessao.finalizadaEm ?? sessao.data });
-    }
-  }
-  for (const questao of entrada.questoes ?? []) {
-    if (questao.origem !== "simulado-ia" && questao.certas + questao.erradas + (questao.emBranco ?? 0) > 0) {
-      evidencias.push({ ref: questao, data: questao.data });
     }
   }
 

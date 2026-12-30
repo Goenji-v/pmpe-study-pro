@@ -1,25 +1,15 @@
-import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { type ReactNode, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { useApp } from "../../context/AppContext";
-import { listarAssuntosDaMateria } from "../../services/conteudos/navegarConteudos";
 import { deveExibirPrimeirosPassos } from "../../utils/primeirosPassos";
 
 import "./PrimeirosPassos.css";
 
-export default function PrimeirosPassos() {
-  const { materias } = useApp();
+export default function PrimeirosPassos({ totalAssuntos, children }: { totalAssuntos: number; children?: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [ocultado, setOcultado] = useState(false);
-
-  const totalAssuntos = useMemo(
-    () => materias.reduce(
-      (total, materia) => total + listarAssuntosDaMateria(materia).length,
-      0
-    ),
-    [materias]
-  );
 
   if (!deveExibirPrimeirosPassos({
     rota: location.pathname,
@@ -29,7 +19,11 @@ export default function PrimeirosPassos() {
     return null;
   }
 
-  return (
+  // O painel é montado antes dos extras. Deixe o guia no fluxo de leitura,
+  // sem cobrir as ações de notificação em janelas estreitas ou baixas.
+  const inicio = document.getElementById("inicio-primeiros-passos");
+  if (!inicio) return null;
+  return createPortal(
     <aside className="primeiros-passos" aria-label="Primeiros passos no Study Pro">
       <header>
         <div>
@@ -58,6 +52,8 @@ export default function PrimeirosPassos() {
         <button type="button" onClick={() => navigate("/meu-edital")}>Importar edital</button>
         <button type="button" onClick={() => navigate("/conteudos")}>Cadastrar manualmente</button>
       </div>
-    </aside>
+      {children}
+    </aside>,
+    inicio
   );
 }

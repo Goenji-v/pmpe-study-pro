@@ -7,8 +7,7 @@ import type {
   ResultadoQuestoesIAPersistido,
 } from "../src/types";
 import {
-  aplicarRevisoesDoResultadoIA,
-  calcularDiagnosticoQuestoesIA,
+  origemRevisaoDoCaderno,
   criarRegistrosQuestoesIA,
   inferirTipoSessaoQuestoesIA,
   mesclarResultadosQuestoesIANoHistorico,
@@ -205,44 +204,34 @@ test("simulado persistido soma as questões e apenas um simulado", () => {
   assert.equal(mesclado.simulados[0].erradas, 2);
 });
 
-test("80% não cria revisão automática", () => {
-  const questoes = Array.from({ length: 10 }, (_, indice) => criarQuestao(indice));
-  const diagnostico = calcularDiagnosticoQuestoesIA(
-    questoes,
-    responder(questoes, 8)
-  );
-  const resultado = aplicarRevisoesDoResultadoIA({
-    revisoes: [],
-    diagnostico,
-    materias,
-    agora: new Date("2026-08-22T12:00:00.000Z"),
-  });
-
-  assert.equal(resultado.criadas, 0);
-  assert.equal(resultado.revisoes.length, 0);
+test("treino avulso salva a nota do assunto sem vínculo, mesmo após a aula", () => {
+  const questoes = Array.from({ length: 15 }, (_, i) => criarQuestao(i));
+  for (const concluido of [false, true]) {
+    const grade = structuredClone(materias);
+    grade[0].modulos![0].assuntos[0].concluido = concluido;
+    for (const certas of [0, 3, 5, 8, 12, 15]) {
+      const registros = criarRegistrosQuestoesIA({ tentativaId: "treino", tipo: "questoes", questoes,
+        respostas: responder(questoes, certas), materias: grade, data: "2026-12-26T12:00:00Z" });
+      assert.equal(registros.length, 1);
+      assert.equal(registros[0].assuntoId, "vida-igualdade");
+      assert.equal(registros[0].certas, certas);
+      assert.equal(registros[0].erradas, 15 - certas);
+      assert.equal(origemRevisaoDoCaderno(null, "c1", "questoes", questoes), null);
+    }
+  }
 });
 
-test("20% após aula concluída cria revisão urgente para o mesmo dia", () => {
-  const questoes = Array.from({ length: 10 }, (_, indice) => criarQuestao(indice));
-  const diagnostico = calcularDiagnosticoQuestoesIA(
-    questoes,
-    responder(questoes, 2)
-  );
-  const materiasEstudadas = structuredClone(materias);
-  materiasEstudadas[0].modulos![0].assuntos[0].concluido = true;
-  const resultado = aplicarRevisoesDoResultadoIA({
-    revisoes: [],
-    diagnostico,
-    materias: materiasEstudadas,
-    agora: new Date("2026-08-22T12:00:00.000Z"),
-  });
-
-  assert.equal(resultado.criadas, 1);
-  assert.equal(resultado.revisoes.length, 1);
-  assert.equal(
-    resultado.revisoes[0].dataPrevista.slice(0, 10),
-    "2026-08-22"
-  );
+test("apenas o caderno de questões da revisão escolhida pode avaliar a pendência", () => {
+  const questoes = [criarQuestao(1), criarQuestao(2)];
+  const agora = Date.now();
+  const origem = { ...questoes[0], revisaoId: "r1", cadernoId: "c1", criadoEm: new Date(agora).toISOString() };
+  const salvo = JSON.stringify(origem);
+  assert.equal(origemRevisaoDoCaderno(salvo, "c1", "questoes", questoes, agora)?.revisaoId, "r1");
+  assert.equal(origemRevisaoDoCaderno(salvo, "c2", "questoes", questoes, agora), null);
+  assert.equal(origemRevisaoDoCaderno(salvo, null, "questoes", questoes, agora), null);
+  assert.equal(origemRevisaoDoCaderno(salvo, "c1", "simulado", questoes, agora), null);
+  assert.equal(origemRevisaoDoCaderno(salvo, "c1", "questoes", questoes, agora + 7 * 3600000), null);
+  assert.equal(origemRevisaoDoCaderno(salvo, "c1", "questoes", [...questoes, criarQuestao(3, "Direito à liberdade")], agora), null);
 });
 
 test("auditoria substitui a nota antiga sem duplicar nem apagar registros manuais", async () => {
@@ -267,19 +256,4 @@ test("auditoria substitui a nota antiga sem duplicar nem apagar registros manuai
   assert.equal(cache[0].percentual, 50);
   assert.deepEqual(cache[1], { id: "outro" });
   assert.equal(aplicarAuditoriasResultadosLocais(cache, [resultado]), cache);
-});
-
-
-test("20% antes da aula fica como diagnóstico mesmo tendo referência no edital", () => {
-  const questoes=Array.from({length:10},(_,i)=>criarQuestao(i));
-  const diagnostico=calcularDiagnosticoQuestoesIA(questoes,responder(questoes,2));
-  const snapshot=JSON.stringify(materias);
-  const resultado=aplicarRevisoesDoResultadoIA({
-    revisoes:[], diagnostico,materias,agora:new Date("2026-08-22T12:00:00.000Z")
-  });
-  assert.equal(resultado.criadas,0);
-  assert.equal(resultado.atualizadas,0);
-  assert.equal(resultado.somenteDiagnostico,1);
-  assert.equal(resultado.revisoes.length,0);
-  assert.equal(JSON.stringify(materias),snapshot);
 });

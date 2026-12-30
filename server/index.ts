@@ -1688,7 +1688,7 @@ async function analisarBlocoComRecuperacao(
   gabarito: GabaritoExtraido,
   intervalo: IntervaloQuestoes,
   diagnosticoId: string
-) {
+): Promise<ReturnType<typeof normalizarAnaliseProva>> {
   try {
     return await analisarBlocoUmaVez(entrada, gabarito, intervalo);
   } catch (erro) {

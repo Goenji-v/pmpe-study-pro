@@ -254,7 +254,7 @@ export default function CursoImportador({ parceiroId, cursoAtual, onImportado }:
               </div>
               <textarea
                 className="pc-importador-captura"
-                value={captura}
+                data-manter-caixa value={captura}
                 onChange={(e) => setCaptura(e.target.value)}
                 placeholder="Cole aqui o JSON que o script copiou..."
               />
@@ -482,7 +482,7 @@ function AulaEditor({
         <option value="link">Link</option>
         <option value="texto">Texto</option>
       </select>
-      <input value={aula.url} onChange={(e) => onChange({ ...aula, url: e.target.value })} placeholder="https://..." />
+      <input inputMode="url" value={aula.url} onChange={(e) => onChange({ ...aula, url: e.target.value })} placeholder="https://..." />
       <input
         type="number"
         min="1"
