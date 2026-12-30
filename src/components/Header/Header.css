@@ -148,7 +148,7 @@
   }
 
   .header-acoes > .header-notification-button {
-    flex: 0 0 42px;
+    flex: 0 0 40px;
   }
 
   .header-acoes .user-profile-menu {
@@ -234,11 +234,6 @@
     gap: 5px !important;
     padding-right: 0 !important;
   }
-  .header .header-acoes > .header-notification-button {
-    width: 40px;
-    flex-basis: 40px;
-    height: 40px;
-  }
 }
 
 
@@ -295,6 +290,66 @@
 @media (max-width: 355px) {
   .layout .header .header-search { width: 36px; flex-basis: 36px; }
   .layout .header .header-acoes { gap: 3px !important; }
-  .layout .header .header-acoes > .header-notification-button { width: 36px; flex-basis: 36px; }
+  .layout .header .header-acoes > button.header-notification-button { width: 36px !important; flex-basis: 36px; }
   .layout .header .header-acoes .cloud-status { width: 50px; }
+}
+
+/* Ações do topo acompanham o acabamento arredondado do status da nuvem. */
+.layout .header .header-acoes > button.header-notification-button {
+  --icone-topo: var(--study-accent, currentColor);
+  border-radius: 999px !important;
+  box-sizing: border-box;
+}
+
+html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]) .header .header-acoes > button.header-notification-button {
+  --icone-topo: var(--spn-gold, #ffc20e);
+}
+
+.header .header-acoes > .header-notification-button svg {
+  stroke: var(--icone-topo);
+  stroke-width: 1.8;
+}
+
+.header-acoes .header-notification-button :is(.lucide-sun circle, .lucide-moon, .lucide-bell) {
+  fill: var(--icone-topo);
+  fill-opacity: .16;
+}
+
+.header .header-acoes > .header-notification-button:focus-visible {
+  outline: 2px solid var(--icone-topo);
+  outline-offset: 2px;
+}
+
+/* Reserva o canto do sino para a contagem, inclusive quando chega a 99+. */
+.header .header-acoes > .header-notification-button.tem-notificacoes::after {
+  box-sizing: border-box;
+  top: -5px;
+  right: -4px;
+  min-width: 19px;
+  height: 19px;
+  padding-inline: 3px;
+  font: 800 10px/1 system-ui, sans-serif;
+  background: #ffc20e;
+  border-color: var(--study-header-bg, #151515);
+  color: #17130a;
+  pointer-events: none;
+}
+
+.header-acoes .header-notification-button.tem-notificacoes svg {
+  translate: -1px 2px;
+}
+
+@media (max-width: 600px) {
+  .layout .header .header-acoes > button.header-notification-button {
+    min-height: 40px;
+    height: 40px;
+  }
+  .layout .header .header-acoes > .header-notification-button.tem-notificacoes::after {
+    top: -4px;
+    right: -2px;
+    min-width: 17px;
+    height: 17px;
+    padding-inline: 2px;
+    font-size: 9px;
+  }
 }
