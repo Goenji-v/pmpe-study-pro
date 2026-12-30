@@ -1,3 +1,4 @@
+import { useTutorialAtivo } from "../Tutorial/useAbrirTutorial";
 import {
   useEffect,
   useState,
@@ -107,9 +108,11 @@ export default function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
-  const [grupoAberto, setGrupoAberto] = useState<GrupoId | null>(() =>
+  const [grupoEscolhido, setGrupoAberto] = useState<GrupoId | null>(() =>
     obterGrupoDaRota(location.pathname)
   );
+
+  const grupoAberto = useTutorialAtivo() ? obterGrupoDaRota(location.pathname) : grupoEscolhido;
 
   useEffect(() => {
     if (location.pathname === "/estatisticas") {

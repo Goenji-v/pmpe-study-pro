@@ -12,45 +12,75 @@ function visivel(seletor: string) {
     el.offsetHeight > 0 && el.offsetWidth > 0 && getComputedStyle(el).visibility === "visible");
 }
 
+function itemDoMenu() {
+  return visivel(".sidebar-mobile-toggle") ?? visivel('#sidebar-principal .sidebar-link[aria-current="page"]')
+    ?? visivel(".sidebar-grupo-ativo .sidebar-grupo-botao") ?? visivel(".user-profile-trigger");
+}
+
 function medir(alvo: HTMLElement, cartao: HTMLElement) {
+  const item = itemDoMenu();
+  const menu = item?.getBoundingClientRect();
+  const lateral = item?.closest("#sidebar-principal");
+  const topo = menu && !lateral ? menu.bottom + 4 : 0;
+  const inicio = lateral ? lateral.getBoundingClientRect().right : 0;
+  const foco = medirConteudo(alvo, cartao, topo, inicio);
+  if (!foco) return null;
+  return { ...foco, menu: menu && {top: menu.top, left: menu.left, width: menu.width, height: menu.height} };
+}
+
+function medirConteudo(alvo: HTMLElement, cartao: HTMLElement, topo: number, inicio: number) {
   const {top, bottom, left, right} = alvo.getBoundingClientRect();
   const altura = window.innerHeight;
   const largura = window.innerWidth;
-  const abaixo = altura - bottom >= top;
+  const abaixo = altura - bottom >= top - topo;
   const limite = cartao.offsetHeight + 30;
   const x = Math.max(4, left - 4);
   const w = Math.min(largura - 4, right + 4) - x;
   const espacoLateral = cartao.offsetWidth + 32;
-  if (Math.max(altura - bottom, top) < limite && Math.max(left, largura - right) >= espacoLateral) {
+  if (Math.max(altura - bottom, top - topo) < limite && Math.max(left - inicio, largura - right) >= espacoLateral) {
     const y = Math.max(4, top - 4);
     const h = Math.min(altura - 4, bottom + 4) - y;
     if (h <= 0) return null;
     return {
       caixa: {top: y, left: x, width: w, height: h},
       posicao: {
-        top: (altura - cartao.offsetHeight) / 2,
-        left: left >= espacoLateral ? x - cartao.offsetWidth - 14 : x + w + 14,
+        top: (altura + topo - cartao.offsetHeight) / 2,
+        left: left - inicio >= espacoLateral ? x - cartao.offsetWidth - 14 : x + w + 14,
       },
     };
   }
   // Em paisagem, reserve espaço para o texto mesmo se o quadro for maior que a tela.
-  const y = Math.max(4, top - 4, abaixo ? 0 : limite);
+  const y = Math.max(4, top - 4, abaixo ? 0 : limite + topo);
   const fim = Math.min(altura - 4, bottom + 4, abaixo ? altura - limite : altura);
   const caixa = {top: y, left: x, width: w, height: fim - y};
   const posicao = {
     top: abaixo ? fim + 14 : y - cartao.offsetHeight - 14,
-    left: Math.max(12, Math.min(largura - cartao.offsetWidth - 12, (left + right - cartao.offsetWidth) / 2)),
+    left: Math.max(inicio + 12, Math.min(largura - cartao.offsetWidth - 12, (left + right - cartao.offsetWidth) / 2)),
   };
   return caixa.height > 0 && caixa.width > 0 ? { caixa, posicao } : null;
 }
 
-function Destaque({ caixa }: { caixa: Caixa }) {
-  const {left, top, width, height} = caixa;
+// Recorte o conteúdo e o item de navegação sem desfocar nenhum dos dois.
+function recortar(r: Caixa, furo: Caixa) {
+  const x = Math.max(r.left, furo.left);
+  const y = Math.max(r.top, furo.top);
+  const fimX = Math.min(r.left + r.width, furo.left + furo.width);
+  const fimY = Math.min(r.top + r.height, furo.top + furo.height);
+  if (fimX <= x || fimY <= y) return [r];
+  return [
+    { ...r, height: y - r.top },
+    { ...r, top: fimY, height: r.top + r.height - fimY },
+    { top: y, height: fimY - y, left: r.left, width: x - r.left },
+    { top: y, height: fimY - y, left: fimX, width: r.left + r.width - fimX },
+  ].filter(faixa => faixa.width > 0 && faixa.height > 0);
+}
+
+function Destaque({ caixa, menu }: { caixa: Caixa; menu?: Caixa }) {
+  const faixas = recortar({left: 0, top: 0, width: innerWidth, height: innerHeight}, caixa);
+  const nevoa = menu ? faixas.flatMap(faixa => recortar(faixa, menu)) : faixas;
   return <>
-    <div className="guia-nevoa" style={{bottom: "auto", height: top}} />
-    <div className="guia-nevoa" style={{top: top + height}} />
-    <div className="guia-nevoa" style={{top, height, width: left}} />
-    <div className="guia-nevoa" style={{top, height, left: left + width}} />
+    {nevoa.map((faixa, i) => <div key={i} className="guia-nevoa" style={faixa} />)}
+    {menu && <div className="guia-menu" style={menu} />}
     <div className="guia-moldura" style={caixa} />
   </>;
 }
@@ -73,8 +103,10 @@ export default function Tutorial({ modo, escolher }: Props) {
   const atual = passos[indice];
   const destino = atual.rota;
   const ultimo = indice === passos.length - 1;
+  const proximo = passos[indice + 1];
+  const mudaTela = proximo && proximo.rota !== destino;
   const vaiSairDaOrigem = modo === "geral" && temFormulario && destino === origem.pathname &&
-    !ultimo && passos[indice + 1].rota !== destino;
+    mudaTela;
   const aguardando = Boolean(modo) && pathname !== destino;
 
   useEffect(() => {
@@ -107,12 +139,19 @@ export default function Tutorial({ modo, escolher }: Props) {
     const medirAgora = () => definirFoco(medir(alvo, painel));
     function posicionar() {
       if (!alvo) return;
+      const item = itemDoMenu();
+      item?.scrollIntoView({block: "nearest", inline: "nearest", behavior: "instant"});
       alvo.scrollIntoView({block: "center", inline: "nearest", behavior: "instant"});
       const r = alvo.getBoundingClientRect();
-      if (Math.max(r.top, innerHeight - r.bottom) < painel.offsetHeight + 30 &&
-          Math.max(r.left, innerWidth - r.right) < painel.offsetWidth + 32) {
-        // Reserve a parte superior para a explicação em janelas baixas.
-        window.scrollBy({top: (r.top + r.bottom - innerHeight - painel.offsetHeight - 24) / 2, behavior: "instant"});
+      const topo = item?.matches(".sidebar-mobile-toggle") ? item.getBoundingClientRect().bottom + 4 : 0;
+      const inicio = item?.closest("#sidebar-principal")?.getBoundingClientRect().right ?? 0;
+      if (Math.max(r.top - topo, innerHeight - r.bottom) < painel.offsetHeight + 30 &&
+          Math.max(r.left - inicio, innerWidth - r.right) < painel.offsetWidth + 32) {
+        // Perto do início da página pode faltar rolagem para encaixar o cartão acima.
+        const espaco = painel.offsetHeight + 32;
+        const acima = r.top + window.scrollY >= topo + espaco;
+        const centro = (innerHeight + topo + (acima ? espaco : -espaco)) / 2;
+        window.scrollBy({top: (r.top + r.bottom) / 2 - centro, behavior: "instant"});
       }
       medirAgora();
     }
@@ -128,7 +167,7 @@ export default function Tutorial({ modo, escolher }: Props) {
       window.removeEventListener("resize", posicionar);
       window.removeEventListener("scroll", medirAgora, true);
     };
-  }, [modo, atual.alvo, aguardando]);
+  }, [modo, atual.alvo, destino, aguardando]);
 
   function fechar() {
     escolher(null);
@@ -148,19 +187,20 @@ export default function Tutorial({ modo, escolher }: Props) {
 
   return <dialog ref={dialogo} className="guia-study" aria-labelledby="guia-titulo" aria-describedby="guia-texto"
     onCancel={evento => { evento.preventDefault(); fechar(); }}>
-    {foco ? <Destaque caixa={foco.caixa} /> : <div className="guia-nevoa" />}
+    {foco ? <Destaque caixa={foco.caixa} menu={foco.menu} /> : <div className="guia-nevoa" />}
     <div ref={cartao} tabIndex={-1} className="guia-cartao" style={foco?.posicao}>
       {!modo && <img src="/assets/study-pro-sp-v8.svg" alt="" width="72" />}
       <div aria-live="polite" aria-atomic="true">
         {modo ? <>
-          <small className="guia-etapa"><span>{atual.area}</span><span>Passo {indice + 1} de {passos.length}</span></small>
+          <small className="guia-etapa"><span>{atual.caminho}</span><span>Passo {indice + 1} de {passos.length}</span></small>
           <progress aria-label="Progresso do tutorial" value={indice + 1} max={passos.length} />
         </> : <small>Primeiro acesso</small>}
-        <h2 id="guia-titulo">{!modo ? "Boas-vindas ao Study Pro!" : aguardando ? "Abrindo seção…" : atual.titulo}</h2>
+        <h2 id="guia-titulo">{!modo ? "Boas-vindas ao Study Pro!" : aguardando ? `Abrindo ${atual.caminho}…` : atual.titulo}</h2>
         <p id="guia-texto">{!modo ? "Quer fazer um tutorial rápido? Vamos mostrar como começar uma aula, acompanhar suas horas e revisar. Você pode rever o guia em Configurações → Tutorial."
           : aguardando ? "" : atual.texto}</p>
+        {modo && mudaTela && !aguardando && <p className="guia-destino">A seguir → <strong>{proximo.caminho}</strong></p>}
         {vaiSairDaOrigem && !aguardando && (
-          <p className="guia-aviso">O próximo passo abre outra tela. Se tiver alterações por salvar, pule o tutorial antes de continuar.</p>
+          <p className="guia-aviso">Se tiver alterações por salvar, pule o tutorial antes de continuar.</p>
         )}
       </div>
       <div className="guia-botoes">

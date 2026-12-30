@@ -1318,7 +1318,7 @@ test("notificações salvam por categoria e o navegador só pede a permissão um
   await expect(page.locator("html")).toHaveAttribute("data-avisos",/study-pro-central/);
 });
 
-test("tutorial contextual, configurações e backups preservam a página e a sessão", async ({page, context}) => {
+test("tutorial contextual, configurações e backups preservam a página e a sessão", async ({page, context, isMobile}) => {
   const nuvem = nuvemSimulada();
   await nuvem.conectar(context, origemLocal);
   await entrar(page);
@@ -1350,15 +1350,31 @@ test("tutorial contextual, configurações e backups preservam a página e a ses
     ".central-desempenho-abas", ".sp-lixeira > p:first-of-type", ".termometro-titulo", ".inteligencia-hub-abas",
     '[data-secao="planejamento"]', ".ajuda-pagina"
   ];
+  const tamanho = page.viewportSize();
   for (const [i, seletor] of alvos.entries()) {
+    if (isMobile && seletor === ".materiais-modos") await page.setViewportSize({width:320, height:620});
+    if (isMobile && tamanho && seletor === ".revisoes-resumo") await page.setViewportSize(tamanho);
     await expect(guia.locator(".guia-etapa")).toContainText("Passo " + (i + 1) + " de " + alvos.length);
     await expect(guia.locator("progress")).toHaveAttribute("value", String(i + 1));
     await expect(page.locator(seletor)).toBeVisible();
+    if (seletor === ".cloud-status") {
+      await expect(guia.locator(".guia-destino")).toHaveText("A seguir → Planejamento › Meu Edital");
+    }
+    if (seletor === ".edital-fluxo") {
+      await expect(guia.locator(".guia-etapa")).toContainText("Planejamento › Meu Edital");
+      await expect(guia.locator(".guia-destino")).toContainText("Plano de Estudos");
+    }
     await expect.poll(async () => page.evaluate(seletor => {
+      const botao = document.querySelector<HTMLElement>(".sidebar-mobile-toggle");
+      const item = (botao?.offsetWidth ? botao : document.querySelector('#sidebar-principal [aria-current="page"]'))?.getBoundingClientRect();
+      const menu = document.querySelector(".guia-menu")?.getBoundingClientRect();
       const alvo = document.querySelector(seletor)?.getBoundingClientRect();
       const caixa = document.querySelector(".guia-moldura")?.getBoundingClientRect();
       const cartao = document.querySelector(".guia-cartao")?.getBoundingClientRect();
-      return Boolean(alvo && caixa && cartao && caixa.top < alvo.bottom && caixa.bottom > alvo.top &&
+      return Boolean(menu && item && menu.top >= 0 && menu.bottom <= innerHeight &&
+        Math.abs(menu.top - item.top) < 2 && Math.abs(menu.left - item.left) < 2 &&
+        cartao && (cartao.top >= menu.bottom || cartao.bottom <= menu.top || cartao.left >= menu.right || cartao.right <= menu.left) &&
+        alvo && caixa && caixa.top < alvo.bottom && caixa.bottom > alvo.top &&
         caixa.left < alvo.right && caixa.right > alvo.left && cartao.top >= 0 && cartao.bottom <= innerHeight &&
         (cartao.bottom <= caixa.top || caixa.bottom <= cartao.top || cartao.right <= caixa.left || caixa.right <= cartao.left));
     }, seletor), {message:seletor}).toBe(true);

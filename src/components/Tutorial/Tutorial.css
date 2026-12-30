@@ -21,7 +21,7 @@ dialog.guia-study {
   background: rgb(6 6 8 / 58%);
   backdrop-filter: blur(5px);
 }
-.guia-moldura {
+.guia-menu, .guia-moldura {
   position: absolute;
   outline: 2px solid #ffc20e;
   border-radius: 12px;
@@ -45,6 +45,8 @@ dialog.guia-study {
 .guia-cartao small { color: #ffc20e; letter-spacing: .12em; font-size: 12px; font-weight: 750; text-transform: uppercase; }
 .guia-cartao h2 { margin: 5px 0 8px; font-size: 23px; line-height: 1.15; }
 .guia-cartao p { font-size: 15px; line-height: 1.45; margin: 0 0 16px; color: #dedede; }
+.guia-cartao .guia-destino { font-size: 14px; margin: -4px 0 12px; }
+.guia-destino strong { color: #ffda73; }
 .guia-cartao .guia-aviso { font-size: 13px; color: #ffda73; }
 .guia-botoes { display: flex; gap: 10px; }
 .guia-cartao button {

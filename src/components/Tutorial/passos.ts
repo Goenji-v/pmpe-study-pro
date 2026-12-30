@@ -97,21 +97,21 @@ export function guiaDaPagina(rota: string, disponivel: (alvo: string) => boolean
   return [passo("main h1, main h2", "Navegação", "O menu lateral reúne as áreas de estudo. No topo, consulte o salvamento e os avisos da conta."), ajuda];
 }
 
-type Secao = { area: string; rota: string; passos: Passo[] };
+type Secao = { area: string; menu?: string; rota: string; passos: Passo[] };
 const secoes: Secao[] = [
   { area: "Dashboard", rota: "/", passos: paginas["/"] },
-  { area: "Planejamento", rota: "/meu-edital", passos: [paginas["/meu-edital"][0]] },
-  { area: "Planejamento", rota: "/plano", passos: [plano[0]] },
-  { area: "Planejamento", rota: "/calendario", passos: [paginas["/calendario"][0]] },
-  { area: "Planejamento", rota: "/cronograma-ia", passos: [paginas["/cronograma-ia"][0]] },
-  { area: "Estudo de foco", rota: "/central-estudos", passos: [atividade, sessao] },
-  { area: "Estudo de foco", rota: "/cursos", passos: [paginas["/cursos"][0]] },
-  { area: "Estudo de foco", rota: "/estudos", passos: [conteudos[0]] },
-  { area: "Estudo de foco", rota: "/materiais", passos: [paginas["/materiais"][0]] },
-  { area: "Estudo de foco", rota: "/revisoes", passos: [revisoes] },
-  { area: "Prática", rota: "/questoes", passos: [questoes] },
-  { area: "Prática", rota: "/simulados", passos: [paginas["/simulados"][0]] },
-  { area: "Prática", rota: "/desempenho", passos: [paginas["/desempenho"][0]] },
+  { area: "Planejamento", menu: "Meu Edital", rota: "/meu-edital", passos: [paginas["/meu-edital"][0]] },
+  { area: "Planejamento", menu: "Plano de Estudos", rota: "/plano", passos: [plano[0]] },
+  { area: "Planejamento", menu: "Calendário", rota: "/calendario", passos: [paginas["/calendario"][0]] },
+  { area: "Planejamento", menu: "Cronograma IA", rota: "/cronograma-ia", passos: [paginas["/cronograma-ia"][0]] },
+  { area: "Estudo de foco", menu: "Central de Estudos", rota: "/central-estudos", passos: [atividade, sessao] },
+  { area: "Estudo de foco", menu: "Meus Cursos", rota: "/cursos", passos: [paginas["/cursos"][0]] },
+  { area: "Estudo de foco", menu: "Conteúdos", rota: "/estudos", passos: [conteudos[0]] },
+  { area: "Estudo de foco", menu: "Materiais", rota: "/materiais", passos: [paginas["/materiais"][0]] },
+  { area: "Estudo de foco", menu: "Revisões", rota: "/revisoes", passos: [revisoes] },
+  { area: "Prática", menu: "Questões", rota: "/questoes", passos: [questoes] },
+  { area: "Prática", menu: "Simulados", rota: "/simulados", passos: [paginas["/simulados"][0]] },
+  { area: "Prática", menu: "Desempenho", rota: "/desempenho", passos: [paginas["/desempenho"][0]] },
   { area: "Lixeira", rota: "/lixeira", passos: paginas["/lixeira"] },
   { area: "Inteligência", rota: "/inteligencia", passos: [
     indice, passo(".inteligencia-hub-abas", "Análises e relatórios", "Explore as bancas na Central Inteligente ou acompanhe a evolução em Relatórios. A consulta ao IA Coach é opcional."),
@@ -120,7 +120,7 @@ const secoes: Secao[] = [
 ];
 
 function numerar(grupos: Secao[]) {
-  return grupos.flatMap(({ area, rota, passos }) => passos.map(item => ({ ...item, area, rota })));
+  return grupos.flatMap(({ area, menu, rota, passos }) => passos.map(item => ({ ...item, area, rota, caminho: menu ? area + ' › ' + menu : area })));
 }
 
 export const guiaCompleto = numerar(secoes);
@@ -128,7 +128,7 @@ export const guiaCompleto = numerar(secoes);
 // O botão do topo explica primeiro a tela aberta e continua sem repetir a mesma aba.
 export function guiaDesde(rota: string, locais: Passo[], somentePagina: boolean) {
   const canonica = paginas[rota] ? secoes.find(s => paginas[s.rota] === paginas[rota]) : undefined;
-  const inicio = { area: canonica?.area ?? "Tela atual", rota, passos: locais };
+  const inicio = { menu: canonica?.menu, area: canonica?.area ?? "Tela atual", rota, passos: locais };
   if (somentePagina) return numerar([inicio]);
   const i = canonica ? secoes.indexOf(canonica) : -1;
   return numerar([inicio, ...secoes.slice(i + 1), ...secoes.slice(0, Math.max(i, 0))]);
