@@ -148,7 +148,7 @@
   }
 
   .header-acoes > .header-notification-button {
-    flex: 0 0 40px;
+    flex: 0 0 42px;
   }
 
   .header-acoes .user-profile-menu {
@@ -233,6 +233,11 @@
   .header .header-acoes {
     gap: 5px !important;
     padding-right: 0 !important;
+  }
+  .header .header-acoes > .header-notification-button {
+    width: 40px;
+    flex-basis: 40px;
+    height: 40px;
   }
 }
 
@@ -339,11 +344,19 @@ html[data-study-theme="padrao"]:not([data-study-base-theme="claro"]) .header .he
   translate: -1px 2px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 430px) {
   .layout .header .header-acoes > button.header-notification-button {
     min-height: 40px;
-    height: 40px;
   }
+}
+
+@media (min-width: 431px) and (max-width: 600px) {
+  .layout .header .header-acoes > button.header-notification-button {
+    height: 42px !important;
+  }
+}
+
+@media (max-width: 600px) {
   .layout .header .header-acoes > .header-notification-button.tem-notificacoes::after {
     top: -4px;
     right: -2px;
