@@ -18,7 +18,6 @@ import "./styles/visual-3d.css";
 import "./styles/sidebar-organizado.css";
 import "./styles/app-premium.css";
 import "./styles/mobile-density.css";
-import "./styles/mobile-dashboard-fixes.css";
 import "./styles/visual-qa-final.css";
 import "./styles/responsive-critical-fixes.css";
 import "./components/BetaMonitor/BetaMonitorProducao.css";

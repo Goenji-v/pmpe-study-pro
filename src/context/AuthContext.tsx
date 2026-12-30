@@ -256,6 +256,13 @@ export function AuthProvider({
   }
 
   async function sair() {
+    if (sessao?.user.id) {
+      const id = sessao.user.id;
+      await Promise.race([
+        import("../services/avisosSegundoPlano").then(s => s.desligarPush(id)).catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 2500)),
+      ]);
+    }
     const {
       error,
     } =

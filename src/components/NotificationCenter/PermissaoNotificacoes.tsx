@@ -5,10 +5,11 @@ import {
   definirTipo, tiposAviso, tipoAtivo, type TipoAviso,
   dispositivoMovel, enviarAviso, eventoPreferencia, permissaoDispositivo, preferenciaDispositivo, salvarPreferencia,
 } from "../../services/notificacoesDispositivo";
+import { desligarPush, eventoPush, inscrito, permitePush, registrarPush, testarPush } from "../../services/avisosSegundoPlano";
 import "./PermissaoNotificacoes.css";
 
 function acompanhar(atualizar: () => void) {
-  const eventos = [eventoPreferencia, "focus", "pageshow", "storage"];
+  const eventos = [eventoPreferencia, eventoPush, "focus", "pageshow", "storage"];
   for (const evento of eventos) window.addEventListener(evento, atualizar);
   document.addEventListener("visibilitychange", atualizar);
   return () => {
@@ -50,6 +51,7 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
   const [ocupado, setOcupado] = useState(false);
   const [ajudaTeste, setAjudaTeste] = useState(false);
   const [mensagem, setMensagem] = useState("");
+  const segundoPlano = useSyncExternalStore(acompanhar, () => inscrito(id));
   const ativo = permissao === "granted" && escolha === "ativo";
   const podeAtivar = permissao === "default" || permissao === "granted";
 
@@ -63,6 +65,20 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
     };
   }, []);
 
+  useEffect(() => {
+    if (convite || !segundoPlano) return;
+    const atualizar = () => {
+      const operacao = ativo ? registrarPush(id) : desligarPush(id);
+      void operacao.catch(() => setMensagem("Falha ao sincronizar os avisos em segundo plano. Confira a conexão e tente novamente."));
+    };
+    window.addEventListener(eventoPreferencia, atualizar);
+    window.addEventListener("online", atualizar);
+    return () => {
+      window.removeEventListener(eventoPreferencia, atualizar);
+      window.removeEventListener("online", atualizar);
+    };
+  }, [id, ativo, convite, segundoPlano]);
+
   if (!id || (convite && !mensagem && !ocupado &&
     (escolha === "pausado" || ativo || (!podeAtivar && permissao !== "instalar")))) return null;
 
@@ -74,7 +90,17 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
       const resultado = permissaoDispositivo() === "granted" ? "granted" : await Notification.requestPermission();
       salvarPreferencia(id, resultado === "granted" ? "ativo" : "pausado");
       if (resultado === "default") setMensagem("Pedido fechado. Você pode tentar de novo pelo sino.");
-      else if (resultado === "granted") setMensagem("Notificações ativadas neste aparelho.");
+      else if (resultado === "granted") {
+        setMensagem("Notificações ativadas neste aparelho.");
+        if (permitePush) {
+          try {
+            await registrarPush(id, true);
+            setMensagem("Notificações ativadas, inclusive com a aba fechada.");
+          } catch {
+            setMensagem("Avisos ativos com o site aberto. Tente ativar o segundo plano em Configurações.");
+          }
+        }
+      }
       else setMensagem("O navegador bloqueou as notificações.");
     } catch {
       setMensagem("Não foi possível ativar. Confira as permissões e o armazenamento do navegador.");
@@ -83,8 +109,28 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
     }
   }
 
-  function pausar() {
+  async function configurarPush(acao: "ativar" | "testar" | "pausar") {
+    setOcupado(true);
     try {
+      if (acao === "testar") {
+        await testarPush(id);
+        setMensagem("Teste agendado. Minimize o navegador ou feche a aba e aguarde até dois minutos.");
+      } else if (acao === "pausar") {
+        await desligarPush(id);
+        setMensagem("Avisos em segundo plano desativados.");
+      } else {
+        await registrarPush(id, true);
+        setMensagem("Avisos em segundo plano ativados.");
+      }
+    } catch {
+      setMensagem(acao === "testar" ? "Já pode haver um teste pendente. Confira a conexão e tente novamente em dois minutos."
+        : "Não foi possível alterar os avisos em segundo plano. Confira a conexão e a permissão do navegador.");
+    } finally { setOcupado(false); }
+  }
+
+  async function pausar() {
+    try {
+      if (segundoPlano) await desligarPush(id);
       salvarPreferencia(id, "pausado");
       setMensagem("");
     } catch {
@@ -92,11 +138,15 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
     }
   }
 
-  async function testar(alternativo = false) {
+  async function testar(alternativo = false, adiar = false) {
     setOcupado(true);
     setMensagem("Aguardando o navegador…");
     setAjudaTeste(false);
     try {
+      if (adiar) {
+        setMensagem("Minimize o navegador agora. O teste será enviado em 10 segundos. Deixe a aba aberta.");
+        await new Promise(resolve => window.setTimeout(resolve, 10000));
+      }
       const resultado = await enviarAviso(id, true, alternativo);
       const mensagens = {
         exibido: "O navegador informou que exibiu o aviso.",
@@ -121,6 +171,8 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
     ? "Abra o Study Pro em uma conexão HTTPS para ativar notificações."
     : permissao === "indisponivel"
     ? "Este navegador não oferece notificações. Os avisos continuam disponíveis no sino."
+    : ativo && segundoPlano
+    ? "Avisos também com a aba fechada. O navegador e o sistema precisam permitir atividades em segundo plano."
     : ativo
     ? "Os avisos escolhidos chegam automaticamente enquanto o Study Pro estiver aberto."
     : "Receba novos avisos da central neste aparelho enquanto o Study Pro estiver aberto.";
@@ -146,6 +198,13 @@ export default function PermissaoNotificacoes({ convite = false }: { convite?: b
       <div className="permissao-acoes">
         {ativo ? <>
           <button type="button" disabled={ocupado} onClick={() => testar()}>{ocupado ? "Testando…" : "Enviar teste"}</button>
+          {!convite && !dispositivoMovel() && <button type="button" disabled={ocupado} onClick={() => testar(Boolean(navigator.serviceWorker?.controller), true)}>Testar minimizado em 10 s</button>}
+          {permitePush && !convite && <>
+            {segundoPlano && <button type="button" disabled={ocupado} onClick={() => configurarPush("testar")}>Agendar teste com a aba fechada</button>}
+            <button type="button" disabled={ocupado} onClick={() => configurarPush(segundoPlano ? "pausar" : "ativar")}>
+              {segundoPlano ? "Pausar segundo plano" : "Ativar segundo plano"}
+            </button>
+          </>}
           <button type="button" disabled={ocupado} onClick={pausar}>Desativar</button>
         </> : <>
           {podeAtivar && <button type="button" disabled={ocupado} onClick={ativar}>Ativar notificações</button>}

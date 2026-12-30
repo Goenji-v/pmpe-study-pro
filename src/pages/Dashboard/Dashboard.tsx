@@ -12,6 +12,7 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import "./Dashboard.css";
+import "../../styles/mobile-dashboard-fixes.css";
 
 import { useApp } from "../../context/AppContext";
 import { useCronometro } from "../../context/CronometroContext";

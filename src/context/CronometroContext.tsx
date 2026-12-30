@@ -341,6 +341,27 @@ export function CronometroProvider({
   const cronometroAtivo =
     sessaoAtiva.status !== "parado";
 
+  useEffect(() => {
+    const id = usuario?.id;
+    if (!id) return;
+    let ativo = true;
+    const atualizar = () => {
+      void import("../services/avisosSegundoPlano").then(servico => {
+        if (!ativo || !servico.inscrito(id)) return;
+        return servico.atualizarTimerPush(id, sessaoAtiva.status === "parado" ? null : sessaoAtiva.sessaoId ?? null,
+          sessaoAtiva.status === "pausado", Date.parse(sessaoAtiva.iniciadoEm ?? "") || Date.now(), sessaoAtiva.segundosPausados);
+      }).catch(() => {});
+    };
+    atualizar();
+    window.addEventListener("study-pro:segundo-plano", atualizar);
+    window.addEventListener("online", atualizar);
+    return () => {
+      ativo = false;
+      window.removeEventListener("study-pro:segundo-plano", atualizar);
+      window.removeEventListener("online", atualizar);
+    };
+  }, [usuario?.id, sessaoAtiva.status, sessaoAtiva.sessaoId, sessaoAtiva.iniciadoEm, sessaoAtiva.segundosPausados]);
+
   function sessaoEmExecucao() {
     // Garante o bloqueio também se outra aba iniciou uma atividade
     // antes de chegar o evento "storage".

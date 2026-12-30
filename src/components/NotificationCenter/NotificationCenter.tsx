@@ -41,6 +41,7 @@ import {
 import { statusDaRevisao } from "../../utils/revisoes";
 
 import { dataLocalIso } from "../../utils/dataLocalIso";
+import { inscrito, registrarPush } from "../../services/avisosSegundoPlano";
 import { avisosAtivos, avisarUmaVez, enviarAviso, tipoAtivo } from "../../services/notificacoesDispositivo";
 import PermissaoNotificacoes from "./PermissaoNotificacoes";
 import "./NotificationCenter.css";
@@ -127,6 +128,12 @@ export default function NotificationCenter({ aberto, setAberto }: {
     [revisoesPendentes, hoje]
   );
 
+  useEffect(() => {
+    if (usuario?.id && inscrito(usuario.id) && avisosAtivos(usuario.id)) {
+      void registrarPush(usuario.id).catch(() => {});
+    }
+  }, [usuario?.id]);
+
   const carregar = useCallback(async () => {
     if (!usuario?.id) return;
 
@@ -139,7 +146,7 @@ export default function NotificationCenter({ aberto, setAberto }: {
       setNotificacoes(novas);
 
       // A primeira leitura é a referência. Nunca disparar o histórico ao entrar.
-      if (antes?.conta === usuario.id && novas.some(item =>
+      if (!inscrito(usuario.id) && antes?.conta === usuario.id && novas.some(item =>
         (!antes.itens.length || item.created_at >= antes.itens[0].created_at) &&
         !antes.itens.some(antiga => antiga.id === item.id)
       )) {
@@ -307,7 +314,7 @@ export default function NotificationCenter({ aberto, setAberto }: {
   // Uma única mensagem diária, sem exibir dados do conteúdo na tela bloqueada.
   useEffect(() => {
     const id = usuario?.id;
-    if (!id || !avisosAtivos(id)) return;
+    if (!id || !avisosAtivos(id) || inscrito(id)) return;
     const mensagens = [];
     if (revisoesHoje.length && tipoAtivo(id, "revisoes")) mensagens.push("Revisões de hoje: " + revisoesHoje.length);
     if (revisoesAtrasadas.length && tipoAtivo(id, "atrasadas")) mensagens.push("Atrasadas: " + revisoesAtrasadas.length);
@@ -319,7 +326,7 @@ export default function NotificationCenter({ aberto, setAberto }: {
   useEffect(() => {
     const id = usuario?.id;
     const chave = id && idGeracao ? id + ":" + idGeracao : null;
-    if (id && idGeracao && emGeracao.current === chave && (estadoGeracao.concluida || estadoGeracao.prontaServidor) &&
+    if (id && !inscrito(id) && idGeracao && emGeracao.current === chave && (estadoGeracao.concluida || estadoGeracao.prontaServidor) &&
         tipoAtivo(id, "questoes")) {
       void avisarUmaVez(id, "questoes", idGeracao, "Suas questões estão prontas para treinar.");
     }
