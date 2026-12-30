@@ -454,6 +454,7 @@ const [
   );
 
   const usaAulas = ["aula","questoes","revisao"].includes(estado.tipo);
+  const mostrarAulas = usaAulas && aulasDisponiveis.length > 0 && !estado.ativo;
   const variasAulas = usaAulas && aulasDisponiveis.length > 1;
   const aulaSelecionada = usaAulas
     ? resolverAulaDaSessao(aulasDisponiveis, estado.aulaId, estado.urlAula)
@@ -1289,7 +1290,7 @@ const [
                   {assuntoComAula ? (
                     <div className="central-assunto-escolhido">
                       <output aria-label="Assunto e aula">{assuntoComAula}</output>
-                      {aulaSelecionada && !variasAulas && aulaVista(aulaSelecionada) &&
+                      {aulaSelecionada && !mostrarAulas && aulaVista(aulaSelecionada) &&
                         <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
                       {!estado.ativo && <button type="button" onClick={() => {
                         alterarCampo("assunto", "");
@@ -1309,15 +1310,17 @@ const [
               )}
             </div>
 
-            {variasAulas && !estado.ativo && (
+            {mostrarAulas && (
               <details className="central-topicos" key={assuntoSelecionado?.id} ref={escolhaRef} open>
                 <summary>
                   <span>{estado.tipo === "revisao" ? "Aula para revisar" : "Aulas do assunto"}
-                    <b>{vistas} de {aulasDisponiveis.length} vistas</b>
+                    <b>{vistas} de {aulasDisponiveis.length} {variasAulas ? "vistas" : "vista"}</b>
                   </span>
                   <ChevronDown size={19} aria-hidden="true" />
                 </summary>
-                <p>{estado.tipo === "revisao" ? "Selecione uma aula para esta sessão. A revisão continua vinculada ao assunto."
+                <p>{!variasAulas && aulaSelecionada
+                  ? "A única aula deste assunto já está selecionada."
+                  : estado.tipo === "revisao" ? "Selecione uma aula para esta sessão. A revisão continua vinculada ao assunto."
                   : estado.tipo === "questoes" ? "As questões serão registradas na aula escolhida."
                   : "Selecione a aula que você vai estudar agora."}</p>
                 <ol role="radiogroup" aria-label="Aula da sessão" aria-required="true">
@@ -1332,7 +1335,7 @@ const [
                           onChange={() => selecionarAula(aula.id)}/>
                         <span>{titulo}
                           {vista && <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
-                          {!vista && aula.progresso?.status === "em_andamento" && <small>Em andamento</small>}
+                          {!vista && <small>{aula.progresso?.status === "em_andamento" ? "Em andamento" : "Ainda não vista"}</small>}
                           {!url && <small>Sem link de aula</small>}
                         </span>
                       </label>

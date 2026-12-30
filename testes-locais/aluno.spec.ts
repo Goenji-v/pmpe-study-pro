@@ -1406,3 +1406,32 @@ test("tutorial contextual, configurações e backups preservam a página e a ses
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(inicio);
   expect(recargas).toEqual([]);
 });
+
+test("Central mostra seleção e progresso também na revisão com uma única aula", async ({page, context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const assuntos = ["Sílaba", "Acentuação gráfica"].map((nome, i) => ({
+    id: "individual:teste-" + i, nome, prioridade: "media", concluido: i === 0,
+    aulas: [{id: "unica-" + i, nome, ordem: 1, concluida: i === 0}]
+  }));
+  estado.materias = [{id:"pt-teste",nome:"Língua Portuguesa",assuntos,
+    modulos:[{id:"meus-assuntos",nome:"Meus assuntos",ordem:1,assuntos}]}];
+  estado.syncRevision++;
+  await page.goto("/central-estudos");
+  const premio = page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click();});
+  await page.locator(".central-estudos-tipos button").filter({hasText:"Revisão"}).click();
+  const campos = page.locator(".central-estudos-formulario select");
+  await campos.first().selectOption({label:"Língua Portuguesa"});
+  const lista = page.locator(".central-topicos");
+  for (const [i, assunto] of assuntos.entries()) {
+    await campos.nth(1).selectOption({label:assunto.nome});
+    await expect(lista.getByRole("radio")).toBeChecked();
+    await expect(lista.locator("summary")).toContainText((1-i)+" de 1 vista");
+    await expect(lista.getByText(i === 0 ? "Vista" : "Ainda não vista",{exact:true})).toBeVisible();
+    expect(await lista.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+});
