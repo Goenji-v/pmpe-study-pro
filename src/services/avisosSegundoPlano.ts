@@ -1,9 +1,8 @@
-import { supabase, SUPABASE_PUBLIC_URL } from "../lib/supabase";
 import { armazenamentoLocalDaConta as local } from "./armazenamentoConta";
 import { avisosAtivos, tipoAtivo, tiposAviso, type TipoAviso } from "./notificacoesDispositivo";
 
 // Somente a base de homologação possui o serviço e as tabelas desta versão.
-export const permitePush = SUPABASE_PUBLIC_URL === "https://isjzyyoqvftrltkctanw.supabase.co" &&
+export const permitePush = import.meta.env?.VITE_SUPABASE_URL === "https://isjzyyoqvftrltkctanw.supabase.co" &&
   typeof window !== "undefined" && "PushManager" in window && "serviceWorker" in navigator;
 export const eventoPush = "study-pro:segundo-plano";
 const chave = (id: string) => "study-pro:push:" + id;
@@ -16,6 +15,7 @@ function serializar(tarefa: () => Promise<void>) {
 }
 
 async function chamar(id: string, body: Record<string, unknown>) {
+  const {supabase} = await import("../lib/supabase");
   const {data} = await supabase.auth.getSession();
   if (data.session?.user.id !== id) throw new Error("Sessão mudou");
   const resposta = await supabase.functions.invoke("study-push-staging", { body });

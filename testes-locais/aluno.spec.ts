@@ -626,9 +626,12 @@ test("modo foco mantém o cronômetro, esconde o menu e leva as notas para a fin
   await entrar(page);
   await page.goto("/estudos");
   await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  await expect(page.locator(".sp-abertura-capa")).toHaveCount(0);
   await page.locator("#nova-materia").fill("Foco de teste");
-  await page.getByLabel("Primeiro assunto (opcional)").fill("Aula de teste");
-  await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+  const primeiro = page.getByLabel("Primeiro assunto (opcional)");
+  await primeiro.fill("Aula de teste");
+  await expect(primeiro).toHaveValue(/aula de teste/i);
+  await page.locator(".sp-nova-materia").getByRole("button",{name:"Adicionar",exact:true}).click();
   await page.getByRole("button",{name:"Estudar",exact:true}).click();
   await page.locator(".central-botao-iniciar").click();
   await page.getByRole("button",{name:"Modo foco"}).click();
