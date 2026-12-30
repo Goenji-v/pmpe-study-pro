@@ -1,3 +1,4 @@
+import { atualizarTimerPush, eventoPush, inscrito } from "../services/avisosSegundoPlano";
 import { armazenamentoLocalDaConta as localStorage } from "../services/armazenamentoConta";
 import "./CronometroBloqueio.css";
 /* Contexto exporta Provider e hook intencionalmente no mesmo módulo. */
@@ -344,20 +345,16 @@ export function CronometroProvider({
   useEffect(() => {
     const id = usuario?.id;
     if (!id) return;
-    let ativo = true;
     const atualizar = () => {
-      void import("../services/avisosSegundoPlano").then(servico => {
-        if (!ativo || !servico.inscrito(id)) return;
-        return servico.atualizarTimerPush(id, sessaoAtiva.status === "parado" ? null : sessaoAtiva.sessaoId ?? null,
-          sessaoAtiva.status === "pausado", Date.parse(sessaoAtiva.iniciadoEm ?? "") || Date.now(), sessaoAtiva.segundosPausados);
-      }).catch(() => {});
+      if (!inscrito(id)) return;
+      void atualizarTimerPush(id, sessaoAtiva.status === "parado" ? null : sessaoAtiva.sessaoId ?? null,
+          sessaoAtiva.status === "pausado", Date.parse(sessaoAtiva.iniciadoEm ?? "") || Date.now(), sessaoAtiva.segundosPausados).catch(() => {});
     };
     atualizar();
-    window.addEventListener("study-pro:segundo-plano", atualizar);
+    window.addEventListener(eventoPush, atualizar);
     window.addEventListener("online", atualizar);
     return () => {
-      ativo = false;
-      window.removeEventListener("study-pro:segundo-plano", atualizar);
+      window.removeEventListener(eventoPush, atualizar);
       window.removeEventListener("online", atualizar);
     };
   }, [usuario?.id, sessaoAtiva.status, sessaoAtiva.sessaoId, sessaoAtiva.iniciadoEm, sessaoAtiva.segundosPausados]);
