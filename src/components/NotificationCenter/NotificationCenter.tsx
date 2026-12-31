@@ -63,7 +63,10 @@ export default function NotificationCenter({ aberto, setAberto }: {
 
   const ultimaConsulta = useRef({ numero: 0 });
   const anteriores = useRef<{ conta: string; itens: NotificacaoInterna[] } | null>(null);
-  const [notificacoes, setNotificacoes] = useState<NotificacaoInterna[]>([]);
+  const [itens, setNotificacoes] = useState<NotificacaoInterna[]>([]);
+  const notificacoes = itens.filter(item => item.user_id === usuario?.id);
+  const [consultaSino, setConsultaSino] = useState<{ conta: string; estado: "carregando" | "ok" | "erro" }>();
+  const estadoSino = consultaSino && consultaSino.conta === usuario?.id ? consultaSino.estado : "carregando";
   const [feedbacksPendentes, setFeedbacksPendentes] = useState<FeedbackBeta[]>([]);
   const [aviso, setAviso] = useState<AvisoRapido | null>(null);
   const [sumindo, setSumindo] = useState(false);
@@ -138,12 +141,14 @@ export default function NotificationCenter({ aberto, setAberto }: {
     if (!usuario?.id) return;
 
     const consulta = ++ultimaConsulta.current.numero;
+    setConsultaSino({ conta: usuario.id, estado: "carregando" });
     try {
       const novas = (await listarNotificacoes(50)).filter(item => item.user_id === usuario.id);
       if (consulta !== ultimaConsulta.current.numero) return;
       const antes = anteriores.current;
       anteriores.current = { conta: usuario.id, itens: novas };
       setNotificacoes(novas);
+      setConsultaSino({ conta: usuario.id, estado: "ok" });
 
       // A primeira leitura é a referência. Nunca disparar o histórico ao entrar.
       if (!inscrito(usuario.id) && antes?.conta === usuario.id && novas.some(item =>
@@ -155,14 +160,22 @@ export default function NotificationCenter({ aberto, setAberto }: {
         });
       }
 
-      if (administrador) {
-        const feedbacks = await listarFeedbackBeta(100);
-        setFeedbacksPendentes(feedbacks.filter((item) => item.status === "em_analise"));
-      } else {
-        setFeedbacksPendentes([]);
+    } catch {
+      if (consulta === ultimaConsulta.current.numero) setConsultaSino({ conta: usuario.id, estado: "erro" });
+      return;
+    }
+    if (!administrador) {
+      setFeedbacksPendentes([]);
+      return;
+    }
+    try {
+      const feedbacks = await listarFeedbackBeta(100);
+      if (consulta === ultimaConsulta.current.numero) {
+        setFeedbacksPendentes(feedbacks.filter(item => item.status === "em_analise"));
       }
-    } catch (error) {
-      console.warn("Não foi possível atualizar notificações:", error);
+    } catch {
+      // Uma falha no painel administrativo não invalida os avisos do aluno.
+      if (consulta === ultimaConsulta.current.numero) setFeedbacksPendentes([]);
     }
   }, [administrador, usuario?.id]);
 
@@ -197,10 +210,12 @@ export default function NotificationCenter({ aberto, setAberto }: {
     }, 60000);
     const aoFocar = () => { setDia(dataLocalIso()); void carregar(); };
     window.addEventListener("focus", aoFocar);
+    window.addEventListener("online", aoFocar);
     return () => {
       controle.numero++;
       window.clearInterval(intervalo);
       window.removeEventListener("focus", aoFocar);
+      window.removeEventListener("online", aoFocar);
     };
   }, [carregar, usuario?.id]);
 
@@ -303,6 +318,7 @@ export default function NotificationCenter({ aberto, setAberto }: {
       setNotificacoes([]);
     } catch (error) {
       console.warn("Falha ao marcar notificações como lidas:", error);
+      mostrarAviso({ titulo: "Avisos não atualizados", mensagem: "Não foi possível marcar os avisos como lidos. Tente novamente." });
     }
   }
 
@@ -529,9 +545,18 @@ export default function NotificationCenter({ aberto, setAberto }: {
             )}
 
             <div className="notificacoes-lista">
-              {notificacoes.length === 0 ? (
-                <div className="notificacoes-vazio">Nenhuma outra notificação pendente.</div>
-              ) : (
+              {estadoSino === "erro" && (
+                <div className="notificacoes-falha" role="alert">
+                  Não foi possível atualizar os avisos.{notificacoes.length > 0 && " Exibindo os últimos avisos recebidos."}
+                  <button type="button" onClick={() => void carregar()}>Tentar novamente</button>
+                </div>
+              )}
+              {notificacoes.length === 0 && estadoSino !== "erro" && (
+                <div className="notificacoes-vazio" role="status">
+                  {estadoSino === "carregando" ? "Consultando avisos…" : "Nenhuma outra notificação pendente."}
+                </div>
+              )}
+              {notificacoes.length > 0 && (
                 notificacoes.map((item) => (
                   <button
                     type="button"
@@ -549,7 +574,7 @@ export default function NotificationCenter({ aberto, setAberto }: {
 
             {naoLidas > 0 && (
               <footer>
-                <button type="button" onClick={() => void marcarTodas()}>Limpar notificações lidas</button>
+                <button type="button" onClick={() => void marcarTodas()}>Marcar todas como lidas</button>
               </footer>
             )}
           </aside>

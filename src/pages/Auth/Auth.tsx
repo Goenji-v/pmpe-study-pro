@@ -1,3 +1,4 @@
+import { dicaSenhaNova, erroSenhaNova, minimoSenhaNova } from "../../utils/senhaNova";
 import { LeituraTermos } from "../Legal/LeituraTermos";
 import {
   useState,
@@ -239,9 +240,8 @@ export default function Auth() {
       throw new Error("Digite seu nome.");
     }
 
-    if (senha.length < 8) {
-      throw new Error("A senha precisa ter pelo menos 8 caracteres.");
-    }
+    const problema = erroSenhaNova(senha, email);
+    if (problema) throw new Error(problema);
 
     if (senha !== confirmarSenha) {
       throw new Error("As senhas não coincidem.");
@@ -361,7 +361,7 @@ export default function Auth() {
                     value={senha}
                     onChange={(evento) => setSenha(evento.target.value)}
                     autoComplete={modo === "cadastro" ? "new-password" : "current-password"}
-                    minLength={modo === "cadastro" ? 8 : undefined}
+                    minLength={modo === "cadastro" ? minimoSenhaNova : undefined}
                     placeholder="Sua senha"
                   />
                   <button
@@ -374,6 +374,7 @@ export default function Auth() {
                     {mostrarSenha ? <EyeOff size={20} /> : <Eye size={20} />}
                   </button>
                 </div>
+                {modo === "cadastro" && <small>{dicaSenhaNova}</small>}
               </div>
             )}
 
@@ -390,7 +391,7 @@ export default function Auth() {
                     value={confirmarSenha}
                     onChange={(evento) => setConfirmarSenha(evento.target.value)}
                     autoComplete="new-password"
-                    minLength={8}
+                    minLength={minimoSenhaNova}
                     placeholder="Repita a senha"
                   />
                   <button

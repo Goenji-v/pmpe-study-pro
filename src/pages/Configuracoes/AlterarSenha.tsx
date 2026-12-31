@@ -1,3 +1,4 @@
+import { dicaSenhaNova, erroSenhaNova, minimoSenhaNova } from "../../utils/senhaNova";
 import { useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
@@ -61,7 +62,8 @@ export default function AlterarSenha() {
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
     await executar(async () => {
-      if (nova.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+      const problema = erroSenhaNova(nova, email);
+      if (problema) throw new Error(problema);
       if (nova !== confirmacao) throw new Error("As novas senhas não coincidem.");
       const { error } = await supabase.auth.updateUser({ password: nova });
       if (error) throw new Error("Não foi possível alterar a senha. Verifique as regras de segurança.");
@@ -90,9 +92,10 @@ export default function AlterarSenha() {
     </form>}
     {etapa === "nova" && <form onSubmit={e => void salvar(e)} className="configuracoes-form-group">
       <label htmlFor="senha-nova">Nova senha</label>
-      <input id="senha-nova" type="password" autoComplete="new-password" minLength={8} value={nova} onChange={e => setNova(e.target.value)} required />
+      <small>{dicaSenhaNova}</small>
+      <input id="senha-nova" type="password" autoComplete="new-password" minLength={minimoSenhaNova} value={nova} onChange={e => setNova(e.target.value)} required />
       <label htmlFor="senha-confirmacao">Confirmar nova senha</label>
-      <input id="senha-confirmacao" type="password" autoComplete="new-password" minLength={8} value={confirmacao} onChange={e => setConfirmacao(e.target.value)} required />
+      <input id="senha-confirmacao" type="password" autoComplete="new-password" minLength={minimoSenhaNova} value={confirmacao} onChange={e => setConfirmacao(e.target.value)} required />
       <button className="configuracoes-senha-primario" type="submit" disabled={ocupado}>Salvar nova senha</button>
       <button className="configuracoes-senha-secundario" type="button" onClick={() => setEtapa("senha")}>Cancelar</button>
     </form>}

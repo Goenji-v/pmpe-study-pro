@@ -18,7 +18,13 @@ test("Provider real cria vazio, troca conta sem herdar estado e descarta fila an
   let antesDeResponder: (() => Promise<void>) | undefined;
   let antesDeLer: (() => Promise<void>) | undefined;
   const supabase = {
-    async rpc(nome: string, args: { p_expected_revision: number; p_estado: any }) {
+    rpc(nome: string, args: { p_expected_revision: number; p_estado: any }) {
+      return { abortSignal: (signal: AbortSignal) => {
+        signal.throwIfAborted();
+        return this.executarCas(nome, args);
+      } };
+    },
+    async executarCas(nome: string, args: { p_expected_revision: number; p_estado: any }) {
       assert.equal(nome, "salvar_estado_app_cas");
       chamadasCas++;
       const uid = ambiente.usuario.id;
@@ -37,13 +43,14 @@ test("Provider real cria vazio, troca conta sem herdar estado e descarta fila an
       let uid = "";
       const query: any = {
         select() { return query; }, eq(_campo: string, valor: string) { uid = valor; return query; },
-        in() { return query; }, order() { return query; }, limit() { return Promise.resolve({ data: [], error: null }); },
+        in() { return query; }, order() { return query; }, limit() { return query; }, data: [], error: null,
         abortSignal() { return query; },
         async maybeSingle() {
           const data = nuvem.has(uid) ? { user_id: uid, dados: { appState: structuredClone(nuvem.get(uid)) } } : null;
           await antesDeLer?.();
           return { data, error: null };
         },
+        insert() { assert.equal(tabela, "backups"); return query; },
         upsert() { assert.equal(tabela, "backups", "O cliente não deve fazer upsert de configuracoes"); return Promise.resolve({ error: null }); },
       };
       return query;

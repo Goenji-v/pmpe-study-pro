@@ -53,7 +53,10 @@ const origemLocal = "http://127.0.0.1:4187";
 const nuvemBotao = (page: Page) => page.locator(".header .cloud-status");
 
 async function alterarConcurso(page: Page, novo: string) {
+  // O formulário pode estar montado, mas ainda inerte sob a tela de abertura.
+  await expect(page.locator(".sp-abertura-capa")).toHaveCount(0);
   await page.locator("#concurso").fill(novo);
+  await expect(page.locator("#concurso")).toHaveValue(novo.toUpperCase());
   await page.getByRole("button", { name: "Salvar configurações", exact: true }).click();
 }
 
@@ -72,6 +75,10 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   expect(await nomeCadastro.evaluate((e: HTMLInputElement) => e.selectionStart)).toBe(2);
   await page.getByRole("button", { name: "Mostrar senha", exact: true }).click();
   await page.getByLabel("E-mail", { exact: true }).fill("aluno@example.invalid");
+  await page.locator("#auth-senha").fill("1234567890123456");
+  await page.locator("#auth-confirmar-senha").fill("1234567890123456");
+  await page.getByRole("button",{name:"Criar conta",exact:true}).click();
+  await expect(page.getByRole("alert")).toContainText("fácil de adivinhar");
   await page.locator("#auth-senha").fill("Somente-teste-2026");
   await page.locator("#auth-confirmar-senha").fill("Somente-teste-2026");
   await expect(page.locator("#auth-senha")).toHaveValue("Somente-teste-2026");
@@ -1434,4 +1441,110 @@ test("Central mostra seleção e progresso também na revisão com uma única au
     await expect(lista.getByText(i === 0 ? "Vista" : "Ainda não vista",{exact:true})).toBeVisible();
     expect(await lista.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
+});
+
+test("salvamento confirmado não espera o backup e a falha permite repetir só a cópia", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/configuracoes");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  let liberar!: () => void;
+  const espera = new Promise<void>(resolver => { liberar = resolver; });
+  let copias = 0;
+  await page.route("https://estudo-local.invalid/rest/v1/backups**", async rota => {
+    if (rota.request().method() !== "POST") return rota.fallback();
+    if (++copias === 1) {
+      await espera;
+      return rota.fulfill({status:500,json:{message:"cópia indisponível"}});
+    }
+    return rota.fulfill({status:201,json:[]});
+  });
+  await alterarConcurso(page, "PMPE RECUPERACAO");
+  try {
+    await expect.poll(() => copias).toBe(1);
+    await expect(nuvemBotao(page)).toHaveAccessibleName(/Salvo na nuvem/);
+    expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE RECUPERACAO");
+  } finally { liberar(); }
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Backup pendente/);
+  await expect(page.locator(".configuracoes-retorno")).toContainText("Backup pendente");
+  const total = nuvem.total();
+  await nuvemBotao(page).click();
+  await page.getByRole("button",{name:"Tentar backup novamente",exact:true}).click();
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Salvo na nuvem/);
+  await expect.poll(() => copias).toBe(2);
+  await expect(page.locator(".cloud-status-mensagem")).toContainText("Último salvamento confirmado");
+  expect(nuvem.total()).toBe(total);
+});
+
+test("sino diferencia falha de lista vazia e permite tentar de novo", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  let indisponivel = true;
+  await page.route("https://estudo-local.invalid/rest/v1/notificacoes**", async rota =>
+    indisponivel ? rota.fulfill({ status:503,json:{ message:"teste" } }) : rota.fulfill({ json:[] }));
+  await entrar(page);
+  await page.locator('.header button[aria-label="Notificações"]').click();
+  const painel = page.locator(".notificacoes-painel");
+  await expect(painel.getByRole("alert")).toContainText("Não foi possível atualizar");
+  await expect(painel.getByText(/Nenhuma outra notificação/)).toHaveCount(0);
+  indisponivel = false;
+  await painel.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(painel.getByText(/Nenhuma outra notificação/)).toBeVisible();
+  await expect(painel.getByRole("alert")).toHaveCount(0);
+});
+
+test("retoma a cópia incompleta após recarregar sem duplicar o salvamento", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await page.goto("/configuracoes");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  let copias = 0;
+  await page.route("https://estudo-local.invalid/rest/v1/backups**",async rota => {
+    if (rota.request().method() !== "POST") return rota.fallback();
+    copias++;
+    return rota.fulfill({status:copias === 1 ? 500 : 201, json:[]});
+  });
+  await alterarConcurso(page, "PMPE CONTINUAR");
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Backup pendente/);
+  const total = nuvem.total();
+  await page.reload();
+  await expect.poll(() => copias).toBe(2);
+  await expect(page.locator("#concurso")).toHaveValue("PMPE CONTINUAR");
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Salvo na nuvem/);
+  expect(nuvem.total()).toBe(total);
+});
+
+test("segunda alteração atualiza a janela existente e respeita a versão de outro aparelho",async({page,context})=>{
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await page.goto("/configuracoes");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  let anterior: {id:string; nome:string; created_at:string; revisao:string; resumo:unknown} | undefined;
+  const metodos: string[] = [];
+  await page.route("https://estudo-local.invalid/rest/v1/backups**",async rota=>{
+    const req = rota.request();
+    if(req.method()==="GET") return rota.fulfill({json:anterior ? [anterior] : []});
+    metodos.push(req.method());
+    const registro = req.postDataJSON();
+    if(req.method()==="PATCH"){
+      const filtros = new URL(req.url()).searchParams;
+      expect(filtros.get("id")).toBe("eq.copia");
+      expect(filtros.get("created_at")).toBe("eq."+anterior?.created_at);
+    }
+    anterior = {id:"copia",nome:registro.nome,created_at:registro.created_at,
+      revisao:String(registro.dados.syncRevision),resumo:registro.dados.resumo};
+    return rota.fulfill({json:{id:"copia"}});
+  });
+  for (const valor of ["PRIMEIRA","SEGUNDA","TERCEIRA"]) {
+    if (valor === "TERCEIRA") anterior!.revisao = String(nuvem.ler()!.syncRevision + 2);
+    await alterarConcurso(page,valor);
+    await expect.poll(()=>nuvem.ler()?.configuracoes.concurso).toBe(valor);
+    await nuvemBotao(page).click();
+    await expect(page.locator(".cloud-status-mensagem")).toContainText("Último salvamento confirmado");
+    await nuvemBotao(page).click();
+  }
+  expect(metodos).toEqual(["POST","PATCH"]);
 });
