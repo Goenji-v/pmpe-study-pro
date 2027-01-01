@@ -13,10 +13,14 @@ const desenhos = {
 };
 
 export type TipoIconeEstudo = keyof typeof desenhos;
-export const iconesEstudo = Object.keys(desenhos) as TipoIconeEstudo[];
+const iconesEstudo = Object.keys(desenhos) as TipoIconeEstudo[];
 
 export function IconeEstudo({ tipo }: { tipo: TipoIconeEstudo }) {
   return <IconBase size={40} className={"icone-estudo icone-estudo-" + tipo}>{desenhos[tipo]}</IconBase>;
+}
+
+export function AmostraIconesEstudo() {
+  return <>{iconesEstudo.map(tipo => <IconeEstudo key={tipo} tipo={tipo} />)}</>;
 }
 
 type Recurso = {
@@ -28,7 +32,7 @@ type Recurso = {
   categoriaLink?: CategoriaLinkMaterial;
 };
 
-export function tipoIconeRecurso(recurso: Recurso): TipoIconeEstudo | undefined {
+function tipoIconeRecurso(recurso: Recurso): TipoIconeEstudo | undefined {
   const { tipo, url = "", nome = "", categoriaLink, mimeType, nomeArquivo } = recurso;
   if (tipo === "pdf" || mimeType?.includes("pdf") || /\.pdf$/i.test(nomeArquivo ?? "") || ehLinkPdf(url)) return "pdfs";
   if (tipo === "arquivo" || tipo === "imagem") return undefined;

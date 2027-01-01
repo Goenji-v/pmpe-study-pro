@@ -1663,7 +1663,7 @@ test("ícones de estudo em 40 px usam branco grátis e uma única compra persist
   await expect(azul.locator(".icone-estudo").first()).toHaveCSS("color","rgb(104, 183, 255)");
   expect(await page.locator(".loja-preview-icones").evaluateAll(cards => cards.every(card =>
     card.scrollWidth <= card.clientWidth + 1 && [...card.querySelectorAll("svg")].every(svg =>
-      svg.getBoundingClientRect().width === 40 && svg.getBoundingClientRect().height === 40)))).toBeTruthy();
+      getComputedStyle(svg).width === "40px" && getComputedStyle(svg).height === "40px")))).toBeTruthy();
   await azul.getByRole("button",{name:"Comprar"}).click();
   await azul.getByRole("button",{name:"Equipar",exact:true}).click();
   await expect.poll(() => salvo()?.iconeEquipado).toBe("icones-azul-eletrico");

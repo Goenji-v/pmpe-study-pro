@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 
 import "./Loja.css";
 
-import { IconeEstudo, iconesEstudo } from "../../components/StudyProIcons/IconeEstudo";
+import { AmostraIconesEstudo } from "../../components/StudyProIcons/IconeEstudo";
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import {
@@ -259,7 +259,7 @@ function PreviewItem({ item }: { item: ItemLoja }) {
     return (
       <div className="loja-preview loja-preview-icones" data-study-icon-theme={item.valorVisual}
         role="img" aria-label={`Ícones de YouTube, curso, questões, PDFs, aula e links em ${item.nome}`}>
-        {iconesEstudo.map(tipo => <IconeEstudo key={tipo} tipo={tipo} />)}
+        <AmostraIconesEstudo />
       </div>
     );
   }
