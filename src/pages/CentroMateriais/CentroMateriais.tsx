@@ -1,3 +1,4 @@
+import { IconeEstudo, IconeRecurso } from "../../components/StudyProIcons/IconeEstudo";
 import { useToast } from "../../context/ToastContext";
 import { useLixeira } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
@@ -493,7 +494,7 @@ export default function CentroMateriais() {
               className={modo === "arquivo" ? "ativo" : ""}
               onClick={() => alterarModoCadastro("arquivo")}
             >
-              📄 Arquivo
+              <IconeEstudo tipo="pdfs" /> Arquivo
             </button>
 
             <button
@@ -501,7 +502,7 @@ export default function CentroMateriais() {
               className={modo === "link" ? "ativo" : ""}
               onClick={() => alterarModoCadastro("link")}
             >
-              🔗 Link
+              <IconeEstudo tipo="links" /> Link
             </button>
           </div>
 
@@ -527,7 +528,7 @@ export default function CentroMateriais() {
                         )
                       }
                     >
-                      🎬 Aula
+                      <IconeRecurso recurso={{ url, categoriaLink: "aula" }} /> Aula
                     </button>
 
                     <button
@@ -543,7 +544,7 @@ export default function CentroMateriais() {
                         )
                       }
                     >
-                      📝 Questões
+                      <IconeEstudo tipo="questoes" /> Questões
                     </button>
 
                     <button
@@ -559,7 +560,7 @@ export default function CentroMateriais() {
                         )
                       }
                     >
-                      ✏️ Personalizado
+                      <IconeEstudo tipo="links" /> Personalizado
                     </button>
                   </div>
 
@@ -852,7 +853,7 @@ export default function CentroMateriais() {
                                     className="material-card"
                                   >
                                     <div className="material-icone">
-                                      {iconeMaterial(material)}
+                                      <IconeRecurso recurso={material} />
                                     </div>
 
                                     <div className="material-info">
@@ -931,31 +932,6 @@ function Campo({
       {children}
     </div>
   );
-}
-
-function iconeMaterial(material: MaterialEstudo) {
-  if (material.tipo === "link") {
-    return "🔗";
-  }
-
-  const tipo = material.mimeType ?? "";
-
-  if (tipo.includes("pdf")) {
-    return "📕";
-  }
-
-  if (tipo.includes("image")) {
-    return "🖼️";
-  }
-
-  if (
-    tipo.includes("word") ||
-    tipo.includes("document")
-  ) {
-    return "📘";
-  }
-
-  return "📄";
 }
 
 function formatarTamanho(bytes: number) {

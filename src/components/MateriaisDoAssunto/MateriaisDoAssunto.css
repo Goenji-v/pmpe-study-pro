@@ -128,8 +128,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 39px;
-  height: 39px;
+  width: 40px;
+  height: 40px;
   background: var(--spn-panel,#1e293b);
   border-radius: 8px;
   font-size: 20px;
@@ -189,7 +189,7 @@
 
   .materiais-assunto-card {
     grid-template-columns:
-      39px minmax(0, 1fr);
+      40px minmax(0, 1fr);
   }
 
   .materiais-assunto-card > button {

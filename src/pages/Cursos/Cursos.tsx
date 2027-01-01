@@ -1,3 +1,4 @@
+import { IconeEstudo } from "../../components/StudyProIcons/IconeEstudo";
 import { dataLocalIso } from "../../utils/dataLocalIso";
 import {
   useState,
@@ -682,7 +683,7 @@ export default function Cursos() {
 
       <section className="cursos-salvos">
         <header>
-          <div><span>BIBLIOTECA</span><h2>Seus cursos</h2></div>
+          <div><span>BIBLIOTECA</span><h2 className="titulo-meus-cursos"><IconeEstudo tipo="curso" /> Seus cursos</h2></div>
           <small>Ative um ou mais cursos para usá-los em Conteúdos e como material do Plano Tático.</small>
         </header>
 

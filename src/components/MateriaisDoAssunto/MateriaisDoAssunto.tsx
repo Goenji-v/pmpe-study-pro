@@ -1,3 +1,4 @@
+import { IconeRecurso } from "../StudyProIcons/IconeEstudo";
 import { apoioDoGrupo } from "../../utils/bibliotecaHistorica";
 import { buscarReferencias } from "../../utils/distribuirMateriais";
 import { useApp } from "../../context/AppContext";
@@ -244,9 +245,7 @@ export default function MateriaisDoAssunto({
                 className="materiais-assunto-card"
               >
                 <div className="materiais-assunto-icone">
-                  {iconeMaterial(
-                    material
-                  )}
+                  <IconeRecurso recurso={material} />
                 </div>
 
                 <div className="materiais-assunto-info">
@@ -294,7 +293,7 @@ export default function MateriaisDoAssunto({
           <div className="materiais-assunto-lista">
             {materiaisCurso.map((material) => (
               <article className="materiais-assunto-card" key={material.id}>
-                <div className="materiais-assunto-icone">{material.tipo === "pdf" ? "📕" : "🔗"}</div>
+                <div className="materiais-assunto-icone"><IconeRecurso recurso={material} /></div>
                 <div className="materiais-assunto-info">
                   <strong>{material.nome}</strong>
                   <span>Material já associado ao conteúdo do curso</span>
@@ -324,38 +323,4 @@ export default function MateriaisDoAssunto({
 
     </section>
   );
-}
-
-function iconeMaterial(
-  material: MaterialEstudo
-) {
-  if (
-    material.tipo === "link"
-  ) {
-    return "🔗";
-  }
-
-  const tipo =
-    material.mimeType ?? "";
-
-  if (
-    tipo.includes("pdf")
-  ) {
-    return "📕";
-  }
-
-  if (
-    tipo.includes("image")
-  ) {
-    return "🖼️";
-  }
-
-  if (
-    tipo.includes("word") ||
-    tipo.includes("document")
-  ) {
-    return "📘";
-  }
-
-  return "📄";
 }

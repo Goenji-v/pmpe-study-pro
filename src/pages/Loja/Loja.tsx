@@ -7,11 +7,7 @@ import { useNavigate } from "react-router-dom";
 
 import "./Loja.css";
 
-import {
-  DashboardIcon,
-  QuestionsIcon,
-  ReviewsIcon,
-} from "../../components/StudyProIcons/StudyProIcons";
+import { IconeEstudo, iconesEstudo } from "../../components/StudyProIcons/IconeEstudo";
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import {
@@ -108,7 +104,7 @@ export default function Loja() {
           <h1>Loja & Inventário</h1>
           <p>
             Estude, acumule moedas e desbloqueie visuais especiais para o Study Pro.
-            Agora você também pode trocar a cor de todos os ícones com uma única compra.
+            O branco é grátis. Cada cor comprada vale para o conjunto inteiro de ícones.
           </p>
         </div>
 
@@ -129,7 +125,7 @@ export default function Loja() {
         <ResumoEquipado rotulo="Fundo do perfil" item={encontrarItemLoja(economia.fundoPerfilEquipado)} fallback="Fundo padrão" />
         <ResumoEquipado rotulo="Moldura" item={moldura} fallback="Moldura padrão" />
         <ResumoEquipado rotulo="Tema" item={tema} fallback={`Grátis: ${nomeTemaBasico(temaBasico)}`} />
-        <ResumoEquipado rotulo="Cores dos ícones" item={corIcones} fallback="⚪ Prata Tática" />
+        <ResumoEquipado rotulo="Cores dos ícones" item={corIcones} fallback="⚪ Branco" />
       </section>
 
       <div className="loja-controles">
@@ -211,9 +207,9 @@ export default function Loja() {
                   ) : (
                     <>
                       <div className="loja-posse">
-                        {equipado ? "✓ Equipado" : possui ? "✓ No inventário" : ""}
+                        {equipado && item.id === "icones-prata-tatica" ? "✓ Branco padrão · Grátis" : equipado ? "✓ Equipado" : possui ? "✓ No inventário" : ""}
                       </div>
-                      {possui && (
+                      {possui && !(equipado && item.id === "icones-prata-tatica") && (
                         <button
                           type="button"
                           className={equipado ? "loja-botao-secundario" : "loja-botao-primario"}
@@ -261,11 +257,9 @@ function PreviewItem({ item }: { item: ItemLoja }) {
 
   if (item.tipo === "icone") {
     return (
-      <div className={`loja-preview loja-preview-icones icones-${item.valorVisual}`}>
-        <DashboardIcon size={23} />
-        <QuestionsIcon size={23} />
-        <ReviewsIcon size={23} />
-        <span>Todos os ícones</span>
+      <div className="loja-preview loja-preview-icones" data-study-icon-theme={item.valorVisual}
+        role="img" aria-label={`Ícones de YouTube, curso, questões, PDFs, aula e links em ${item.nome}`}>
+        {iconesEstudo.map(tipo => <IconeEstudo key={tipo} tipo={tipo} />)}
       </div>
     );
   }

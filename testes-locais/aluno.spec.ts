@@ -1639,3 +1639,51 @@ test("Fonologia agrupa as aulas da Rota sem mudar revisões nem esconder o curso
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   expect(nuvem.ler()?.revisoes).toEqual(revisoes);
 });
+
+test("ícones de estudo em 40 px usam branco grátis e uma única compra persistente", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  estado.configuracoes.economia = {moedas:600,recompensasRecebidas:[]};
+  estado.syncRevision++;
+  const recompensa = page.getByRole("button", { name: "Fechar recompensa de login" });
+  await page.addLocatorHandler(recompensa, () => recompensa.click());
+  const filtrar = () => page.getByRole("button", {name:"Cores dos ícones",exact:true}).click();
+  const card = (nome:string) => page.locator(".loja-card").filter({has:page.getByRole("heading",{name:nome,exact:true})});
+  const branco = card("Branco");
+  const azul = card("Azul Elétrico");
+  const salvo = () => nuvem.ler()?.configuracoes.economia as { iconeEquipado?:string; compras?:unknown[] };
+  await page.goto("/loja");
+  await filtrar();
+  await expect(branco).toContainText("Grátis");
+  await expect(branco.locator(".icone-estudo")).toHaveCount(6);
+  await expect(branco.locator(".icone-estudo").first()).toHaveCSS("color","rgb(255, 255, 255)");
+  await expect(azul.locator(".icone-estudo").first()).toHaveCSS("color","rgb(104, 183, 255)");
+  expect(await page.locator(".loja-preview-icones").evaluateAll(cards => cards.every(card =>
+    card.scrollWidth <= card.clientWidth + 1 && [...card.querySelectorAll("svg")].every(svg =>
+      svg.getBoundingClientRect().width === 40 && svg.getBoundingClientRect().height === 40)))).toBeTruthy();
+  await azul.getByRole("button",{name:"Comprar"}).click();
+  await azul.getByRole("button",{name:"Equipar",exact:true}).click();
+  await expect.poll(() => salvo()?.iconeEquipado).toBe("icones-azul-eletrico");
+  await page.goto("/materiais");
+  await page.locator(".materiais-modos button").filter({hasText:"Link"}).click();
+  await page.locator(".materiais-nome-opcoes button").filter({hasText:"Aula"}).click();
+  await page.getByPlaceholder("https://...", {exact:true}).fill("https://youtu.be/exemplo");
+  const youtube = page.locator(".materiais-nome-opcoes .icone-estudo-youtube");
+  await expect(youtube).toHaveCSS("color","rgb(104, 183, 255)");
+  await expect(youtube).toHaveCSS("width","40px");
+  await page.getByPlaceholder("https://...", {exact:true}).fill("https://youtube.com.example.org/video");
+  await expect(page.locator(".materiais-nome-opcoes .icone-estudo-aula_curso")).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  await page.goto("/loja");
+  await filtrar();
+  await branco.getByRole("button",{name:"Equipar",exact:true}).click();
+  await expect.poll(() => salvo()?.iconeEquipado).toBe("icones-prata-tatica");
+  await expect(azul.getByRole("button",{name:"Equipar",exact:true})).toBeVisible();
+  expect(salvo()?.compras).toHaveLength(1);
+  await page.goto("/central-estudos");
+  await expect(page.locator(".central-estudos-tipos .icone-estudo-questoes")).toHaveCSS("color","rgb(255, 255, 255)");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});

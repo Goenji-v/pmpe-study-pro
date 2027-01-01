@@ -1,3 +1,4 @@
+import { IconeRecurso } from "../../components/StudyProIcons/IconeEstudo";
 import { OrigemAula } from "../../components/OrigemAula";
 import { origemDaAula } from "../../utils/origemAula";
 import { progressoAnterior } from "../../utils/lixeira";
@@ -839,7 +840,7 @@ export default function Estudos() {
                                         </span>
                                         <OrigemAula aula={aula}/>
                                       </label>
-                                      {aula.url && <button type="button" onClick={() => window.open(aula.url, "_blank", "noopener,noreferrer")}>Abrir aula</button>}
+                                      {aula.url && <button type="button" onClick={() => window.open(aula.url, "_blank", "noopener,noreferrer")}><IconeRecurso recurso={{url: aula.url, categoriaLink: "aula"}} /> Abrir aula</button>}
                                     </div>
                                   ))}
                                 </section>
@@ -1150,7 +1151,7 @@ function EditorAssuntoModal({
           {materiais.map((material) => (
             <article key={material.id}>
               <a href={material.url.startsWith("https://") || material.url.startsWith("http://") ? encodeURI(material.url).replace(/%25/g, "%") : undefined} target="_blank" rel="noopener noreferrer" onClick={e => { if (!material.url.startsWith("https://") && !material.url.startsWith("http://")) { e.preventDefault(); return; } if (material.tipo === "pdf" || ehLinkPdf(material.url)) { e.preventDefault(); abrirPdfInterno({id:material.id,nome:material.nome,url:material.url}); } }}>
-                {material.nome}
+                <IconeRecurso recurso={material} /> {material.nome}
               </a>
               <button
                 type="button"

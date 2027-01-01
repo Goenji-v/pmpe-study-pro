@@ -6,7 +6,7 @@ export type StudyProIconProps = {
   className?: string;
 };
 
-function IconBase({
+export function IconBase({
   size = 20,
   strokeWidth = 1.8,
   className,

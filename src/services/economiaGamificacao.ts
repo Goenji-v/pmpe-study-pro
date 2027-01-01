@@ -100,10 +100,10 @@ export function obterEstadoEconomia(
   const inventarioNormalizado = inventarioSalvo.filter(
     (itemId) => itemId !== "icones-vermelho-operacional" || vermelhoFoiComprado
   );
-  const iconeSalvo =
-    economia?.iconeEquipado === "icones-vermelho-operacional" && !vermelhoFoiComprado
-      ? "icones-prata-tatica"
-      : economia?.iconeEquipado;
+  // Preserva o identificador histórico da opção gratuita ao exibi-la em branco.
+  const iconeSalvo = economia?.iconeEquipado && inventarioNormalizado.includes(economia.iconeEquipado)
+    ? economia.iconeEquipado
+    : "icones-prata-tatica";
 
   return {
     moedas: Math.max(0, Math.floor(Number(economia?.moedas) || 0)),
@@ -121,7 +121,7 @@ export function obterEstadoEconomia(
     molduraEquipada: economia?.molduraEquipada,
     temaEquipado: economia?.temaEquipado,
     fundoPerfilEquipado: economia?.fundoPerfilEquipado,
-    iconeEquipado: iconeSalvo ?? "icones-prata-tatica",
+    iconeEquipado: iconeSalvo,
     atualizadoEm: economia?.atualizadoEm,
   };
 }
