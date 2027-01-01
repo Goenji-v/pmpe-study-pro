@@ -6,7 +6,8 @@ import { useLixeira, useDesfazerConclusao } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
 import { criarIdUnico, moduloPessoal, normalizarTexto, novoAssuntoManual } from "../../utils/materiaPessoal";
 import NovaMateria from "./NovaMateria";
-import { fonteCadastro, modulosCadastro } from "../../utils/modulosCadastro";
+import { ModuloAutomatico } from "../../components/FonteEstudo/ModuloAutomatico";
+import { cadastroUnico, fonteCadastro, modulosCadastro } from "../../utils/modulosCadastro";
 import PerfilAssunto from "../../components/PerfilAssunto/PerfilAssunto";
 import { calcularMetricasDoAssunto } from "../../utils/metricasAssunto";
 import { abrirPdfInterno, ehLinkPdf } from "../../services/leitorMaterial";
@@ -130,9 +131,17 @@ export default function Estudos() {
   );
 
   const materiasCadastro = useMemo(
-    () => modulosCadastro(materias, fonteCadastro(configuracoes)),
+    () => modulosCadastro(materias, fonteCadastro(configuracoes), configuracoes),
     [materias, configuracoes]
   );
+  const materiaDestino = materiasCadastro.find(m => m.id === materiaNovoAssunto);
+  const modulosDestino = materiaDestino?.modulos ?? [];
+  const fonteAssunto = cadastroUnico(modulosDestino).principal;
+  // Respeita o atalho de um módulo recém-criado. Uma visão de curso não é gravável.
+  const moduloDestino = modulosDestino.find(m => m.id === moduloNovoAssunto)
+    ?? (fonteAssunto && moduloGerenciadoPorCurso(fonteAssunto)
+      ? modulosDestino.find(m => !moduloGerenciadoPorCurso(m)) ?? fonteAssunto
+      : fonteAssunto);
   const fonte = fonteEstudoAtiva(configuracoes);
   const trilhaRdcAtiva = !fonte && ehGradeSoldadoPMPE(configuracoes);
   const visiveis = useMemo(() => materiasVisiveisNosEstudos(materias, configuracoes), [materias, configuracoes]);
@@ -345,14 +354,14 @@ export default function Estudos() {
   }
 
   function adicionarAssunto() {
-    const materia = materiasCadastro.find((m) => m.id === materiaNovoAssunto);
-    const modulo = materia?.modulos?.find((m) => m.id === moduloNovoAssunto);
+    const materia = materiaDestino;
+    const modulo = moduloDestino;
     const nome = nomeAssunto.trim();
     if (!materia) return avisar("assunto", "Selecione uma matéria.");
     if (normalizarTexto(materia.nome) === "portugues") {
       return avisar("assunto", "Português usa a trilha oficial do curso e não aceita aulas extras.");
     }
-    if (!modulo) return avisar("assunto", materia.modulos?.length ? "Selecione um módulo." :
+    if (!modulo) return avisar("assunto",
       "Sem módulos nessa fonte. Ajuste as opções em Configurações → Planejamento.");
     if (moduloGerenciadoPorCurso(modulo)) {
       return avisar("assunto", "Esse módulo é gerenciado pelo curso importado. Use Meus Cursos para alterar a estrutura.");
@@ -640,17 +649,12 @@ export default function Estudos() {
           <div className="conteudos-grid-form conteudos-grid-form-assunto">
             <select value={materiaNovoAssunto} onChange={(e) => {
               setMateriaNovoAssunto(e.target.value);
-              const mat = materiasCadastro.find((m) => m.id === e.target.value);
-              setModuloNovoAssunto(mat?.modulos?.[0]?.id ?? "");
+              setModuloNovoAssunto("");
             }}>
               <option value="">Matéria</option>
               {materiasCadastro.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
             </select>
-            <select value={materiasCadastro.find(m => m.id === materiaNovoAssunto)?.modulos?.some(m => m.id === moduloNovoAssunto) ? moduloNovoAssunto : ""} onChange={(e) => setModuloNovoAssunto(e.target.value)}>
-              <option value="">Módulo</option>
-              {materiasCadastro.find((m) => m.id === materiaNovoAssunto)?.modulos?.map((mod) =>
-                <option key={mod.id} value={mod.id}>{mod.nome}</option>)}
-            </select>
+            <ModuloAutomatico materia={materiaNovoAssunto} modulo={moduloDestino} />
             <input ref={campoAssunto} aria-label="Nome do novo assunto" value={nomeAssunto} onChange={(e) => setNomeAssunto(e.target.value)} placeholder="Ex.: Artigo 5º" />
             <select value={prioridadeAssunto} onChange={(e) => setPrioridadeAssunto(e.target.value as Prioridade)}>
               <option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option>

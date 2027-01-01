@@ -1,3 +1,4 @@
+import { ModuloAutomatico } from "../../components/FonteEstudo/ModuloAutomatico";
 import { validarRegistroQuestoes } from "../../utils/validarRegistroQuestoes";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import { useEffect, useState } from "react";
@@ -6,11 +7,10 @@ import "./Questoes.css";
 import { useApp } from "../../context/AppContext";
 import { useToast } from "../../context/ToastContext";
 import { tituloDaAula } from "../../utils/aulaDaSessao";
-import { modulosDeQuestoes } from "../../utils/modulosCadastro";
+import { cadastroUnico, localizarOpcao, modulosDeQuestoes } from "../../utils/modulosCadastro";
 import { encontrarAssunto } from "../../services/conteudos/navegarConteudos";
 import { BANCAS_CONCURSO } from "../../utils/bancasConcurso";
 import type {
-  Assunto,
   Materia,
   RegistroQuestao,
 } from "../../types";
@@ -25,7 +25,8 @@ export default function Questoes() {
 
   const [materia, setMateria] = useState("");
   const [moduloEscolhido, setModulo] = useState("");
-  const [assunto, setAssunto] = useState("");
+  const [assuntoInicial, setAssunto] = useState("");
+  const [chave, setChave] = useState("");
   const [aulaId, setAulaId] = useState("");
   const [banca, setBanca] = useState("Instituto AOCP");
   const [certas, setCertas] = useState(0);
@@ -54,15 +55,13 @@ export default function Questoes() {
     ? modulosDeQuestoes(materiaSelecionada, configuracoes)
     : [];
 
-  const modulo = modulosDisponiveis.length === 1 ? modulosDisponiveis[0].nome :
-    modulosDisponiveis.some(m => m.nome === moduloEscolhido) ? moduloEscolhido : "";
-  const moduloSelecionado = modulosDisponiveis.find(
-    (item) => item.nome === modulo
-  );
-
-  const assuntoSelecionado = moduloSelecionado?.assuntos.find(
-    (item) => item.nome === assunto
-  );
+  const { principal, opcoes } = cadastroUnico(modulosDisponiveis);
+  const opcao = chave ? opcoes.find(item => item.chave === chave)
+    : localizarOpcao(opcoes, { assunto: assuntoInicial, modulo: moduloEscolhido });
+  const moduloSelecionado = opcao?.modulo;
+  const modulo = moduloSelecionado?.nome;
+  const assuntoSelecionado = opcao?.assunto;
+  const assunto = assuntoSelecionado?.nome;
 
   const bloco = materiaSelecionada && assuntoSelecionado
     ? encontrarAssunto(materiaSelecionada,assuntoSelecionado.id,moduloSelecionado?.id)?.assunto
@@ -76,12 +75,12 @@ export default function Questoes() {
       return;
     }
 
-    if (!modulo) {
-      showToast("Selecione um módulo.", "warning");
+    if (!principal) {
+      showToast("Confira a fonte em Configurações → Planejamento.", "warning");
       return;
     }
 
-    if (!assuntoSelecionado) {
+    if (!assuntoSelecionado || !modulo || !assunto) {
       showToast("Selecione um assunto.", "warning");
       return;
     }
@@ -126,6 +125,7 @@ export default function Questoes() {
     setMateria("");
     setModulo("");
     setAssunto("");
+    setChave("");
     setAulaId("");
     setBanca("Instituto AOCP");
     setCertas(0);
@@ -183,6 +183,7 @@ export default function Questoes() {
                 setMateria(evento.target.value);
                 setModulo("");
                 setAssunto("");
+                setChave("");
                 setAulaId("");
               }}
             >
@@ -202,61 +203,22 @@ export default function Questoes() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="modulo">Módulo</label>
-
-            <select
-              id="modulo"
-              value={modulo}
-              onChange={(evento) => {
-                setModulo(evento.target.value);
-                setAssunto("");
-                setAulaId("");
-              }}
-              disabled={!materia || !modulosDisponiveis.length}
-            >
-              <option value="">
-                {materia
-                  ? "Selecione um módulo"
-                  : "Selecione primeiro uma matéria"}
-              </option>
-
-              {modulosDisponiveis.map((item) => (
-                <option key={item.id} value={item.nome}>
-                  {item.nome}
-                </option>
-              ))}
-            </select>
-            {materia && !modulosDisponiveis.length && <p role="status">Sem módulos nessa fonte. Confira Configurações → Planejamento.</p>}
+            <label htmlFor="modulo">Módulo automático</label>
+            <ModuloAutomatico id="modulo" materia={materia} modulo={principal} />
+            {materia && !principal && <p role="status">Sem módulos nessa fonte. Confira Configurações → Planejamento.</p>}
           </div>
 
           <div className="form-group">
             <label htmlFor="assunto">Assunto</label>
-
-            <select
-              id="assunto"
-              value={assunto}
-              onChange={(evento) => {
-                setAssunto(evento.target.value);
+            <select id="assunto" disabled={!principal} value={opcao?.chave ?? ""}
+              onChange={evento => {
+                setChave(evento.target.value);
+                setAssunto("");
+                setModulo("");
                 setAulaId("");
-              }}
-              disabled={!modulo}
-            >
-              <option value="">
-                {modulo
-                  ? "Selecione um assunto"
-                  : "Selecione primeiro um módulo"}
-              </option>
-
-              {moduloSelecionado?.assuntos.map(
-                (item: Assunto) => (
-                  <option
-                    key={item.id}
-                    value={item.nome}
-                  >
-                    {item.nome}
-                  </option>
-                )
-              )}
+              }}>
+              <option value="">{principal ? "Selecione um assunto" : "Selecione a matéria"}</option>
+              {opcoes.map(item => <option key={item.chave} value={item.chave}>{item.rotulo}</option>)}
             </select>
           </div>
 

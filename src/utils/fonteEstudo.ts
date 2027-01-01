@@ -15,7 +15,7 @@ export function fonteEstudoAtiva(config: ConfiguracoesApp): FonteEstudo | undefi
   if (fonte?.tipo === "curso" && cursosDisponiveis(config).some(c => c.id === fonte.cursoId)) return fonte;
   return undefined;
 }
-function cursoDoModulo(id: string): string | undefined {
+export function cursoDoModulo(id: string): string | undefined {
   if (id.startsWith("curso-visao:")) {
     try { return decodeURIComponent(id.slice("curso-visao:".length).split("::")[0]); } catch { return undefined; }
   }

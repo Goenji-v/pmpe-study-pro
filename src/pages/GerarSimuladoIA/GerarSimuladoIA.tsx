@@ -27,7 +27,7 @@ import {
   type EtapaGeracaoIA,
 } from "../../services/geracaoIAAtividadeService";
 
-import { modulosDeQuestoes } from "../../utils/modulosCadastro";
+import { cadastroUnico, modulosDeQuestoes } from "../../utils/modulosCadastro";
 
 import {
   listarSemanasDoPlano,
@@ -221,18 +221,15 @@ export default function GerarSimuladoIA() {
     [materiaAtual, configuracoes]
   );
 
+  const { principal, opcoes } = useMemo(() => cadastroUnico(modulosDisponiveis), [modulosDisponiveis]);
   const opcoesAssuntos = useMemo<AssuntoSelecionavel[]>(
-    () =>
-      modulosDisponiveis.flatMap((modulo) =>
-        modulo.assuntos.map((assunto) => ({
-          chave: `${modulo.id}::${assunto.id}`,
-          modulo: modulo.nome,
-          moduloId: modulo.id,
-          assunto: assunto.nome,
-          assuntoId: assunto.id,
-        }))
-      ),
-    [modulosDisponiveis]
+    () => opcoes.map(({modulo, assunto}) => ({
+      chave: `${modulo.id}::${assunto.id}`,
+      modulo: modulo.nome,
+      moduloId: modulo.id,
+      assunto: assunto.nome,
+      assuntoId: assunto.id,
+    })), [opcoes]
   );
 
   useEffect(() => {
@@ -1119,11 +1116,10 @@ export default function GerarSimuladoIA() {
                 </p>
               ) : (
                 <div className="gerar-ia-modulos-assuntos">
-                  {modulosDisponiveis.map((modulo) => (
-                    <article key={modulo.id}>
-                      <strong>{modulo.nome}</strong>
+                  <article>
+                      <strong>{principal?.nome}</strong>
                       <div className="gerar-ia-assuntos-grid">
-                        {modulo.assuntos.map((assunto) => {
+                        {opcoes.map(({modulo, assunto, rotulo}) => {
                           const chave = `${modulo.id}::${assunto.id}`;
                           const marcado = assuntosSelecionados.includes(chave);
 
@@ -1142,13 +1138,12 @@ export default function GerarSimuladoIA() {
                                 onChange={() => alternarAssunto(chave)}
                                 disabled={gerando}
                               />
-                              <span>{assunto.nome}</span>
+                              <span>{rotulo}</span>
                             </label>
                           );
                         })}
                       </div>
-                    </article>
-                  ))}
+                  </article>
                 </div>
               )}
 

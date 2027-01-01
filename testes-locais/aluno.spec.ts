@@ -235,7 +235,7 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
     const selecoes = cadastro.locator("select");
     await expect(selecoes.nth(0)).toContainText("HISTÓRIA DE PERNAMBUCO");
     await selecoes.nth(0).selectOption({label:"HISTÓRIA DE PERNAMBUCO"});
-    await selecoes.nth(1).selectOption({index:1});
+    await expect(selecoes.nth(1)).toBeDisabled();
     await selecoes.nth(2).selectOption({index:1});
   }
   await preencher();
@@ -541,7 +541,7 @@ test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincro
   expect(assuntoId).toBeTruthy();
   await page.goto("/registrar-questoes");
   await page.locator("#materia").selectOption({ label: "DIREITO CONSTITUCIONAL" });
-  await page.locator("#modulo").selectOption({ index: 1 });
+  await expect(page.locator("#modulo")).toBeDisabled();
   await page.locator("#assunto").selectOption({ label: "NACIONALIDADE" });
   await page.locator("#certas").fill("1.5");
   await page.locator("#erradas").fill("7");
@@ -1241,7 +1241,7 @@ test("missão de reforço abre o gerador com a matéria e o assunto selecionados
   await expect.poll(() => nuvem.ler()?.materias?.length).toBe(1);
   await page.goto("/registrar-questoes");
   await page.locator("#materia").selectOption({index:1});
-  await page.locator("#modulo").selectOption({index:1});
+  await expect(page.locator("#modulo")).toBeDisabled();
   await page.locator("#assunto").selectOption({index:1});
   await page.locator("#certas").fill("3");
   await page.locator("#erradas").fill("7");
@@ -1686,4 +1686,57 @@ test("ícones de estudo em 40 px usam branco grátis e uma única compra persist
   await page.goto("/central-estudos");
   await expect(page.locator(".central-estudos-tipos .icone-estudo-questoes")).toHaveCSS("color","rgb(255, 255, 255)");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});
+
+test("módulo automático de Português mantém os vínculos pessoais e importados", async ({page,context})=>{
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const modulos = ["Geral","Meus assuntos","Curso importado","Aulas do RDC"].map((nome,i) => ({
+    id:["modulo-geral-pt","modulo-pessoal-pt","curso-visao:rdc::pt","rdc"][i],nome,ordem:i,
+    assuntos:[{id:"ass-"+i,nome:["Redação","Sílaba","Acentuação","Ortografia"][i],prioridade:"media",concluido:false,origemConteudo:"manual"}],
+  }));
+  estado.materias=[{id:"pt",nome:"Língua Portuguesa",assuntos:modulos.flatMap(m=>m.assuntos),modulos}];
+  estado.configuracoes.fontesModulos = {curso:true,edital:false};
+  estado.syncRevision++;
+  const premio = page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click();});
+  const lista: {dados:unknown}[] = [];
+  await page.route("https://estudo-local.invalid/rest/v1/materiais**", async rota => {
+    const req = rota.request();
+    if (req.method() === "GET") return rota.fulfill({json:lista});
+    const registro = req.postDataJSON();
+    lista.push(registro);
+    return rota.fulfill({status:201,json:registro});
+  });
+  await page.goto("/materiais");
+  const cadastro = page.locator(".materiais-cadastro");
+  await cadastro.locator(".materiais-modos button").filter({hasText:"Link"}).click();
+  await cadastro.locator(".materiais-nome-opcoes button").filter({hasText:"Aula"}).click();
+  await cadastro.locator("select").first().selectOption({label:"Língua Portuguesa"});
+  const modulo = cadastro.getByLabel("Módulo automático");
+  await expect(modulo).toBeDisabled();
+  await expect(modulo.locator("option")).toHaveText(["Aulas do RDC"]);
+  const assuntos = cadastro.getByLabel("Assunto do material");
+  await expect(assuntos).toContainText("Acentuação");
+  await expect(assuntos).toContainText("Ortografia");
+  await expect(assuntos).not.toContainText("Redação");
+  await assuntos.selectOption({label:"Sílaba"});
+  await cadastro.getByPlaceholder("https://...",{exact:true}).fill("https://example.invalid/silaba");
+  await cadastro.locator(".materiais-salvar").click();
+  await expect.poll(()=>lista[0]?.dados).toMatchObject({assuntoId:"ass-1",moduloId:"modulo-pessoal-pt"});
+
+  await page.goto("/configuracoes#config-planejamento");
+  await page.locator("#fonte-edital").check();
+  await page.locator(".configuracoes-salvar").click();
+  await expect.poll(()=>nuvem.ler()?.configuracoes.fontesModulos).toEqual({curso:false,edital:true});
+  await page.goto("/materiais");
+  await cadastro.locator("select").first().selectOption({label:"Língua Portuguesa"});
+  await expect(modulo.locator("option")).toHaveText(["Geral"]);
+  await expect(assuntos).toContainText("Redação");
+  await expect(assuntos).toContainText("Sílaba");
+  await expect(assuntos).not.toContainText("Acentuação");
+  await expect(assuntos).not.toContainText("Ortografia");
 });

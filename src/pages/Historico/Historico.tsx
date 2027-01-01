@@ -1,9 +1,10 @@
+import { ModuloAutomatico } from "../../components/FonteEstudo/ModuloAutomatico";
 import { validarRegistroQuestoes } from "../../utils/validarRegistroQuestoes";
 import { useLixeira } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
 import { useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { modulosDeQuestoes } from "../../utils/modulosCadastro";
+import { cadastroUnico, localizarOpcao, modulosDeQuestoes } from "../../utils/modulosCadastro";
 import { BANCAS_CONCURSO, normalizarBancaConcurso } from "../../utils/bancasConcurso";
 import type { RegistroQuestao } from "../../types";
 
@@ -120,11 +121,8 @@ export default function Historico() {
     ? modulosDeQuestoes(materiaSelecionada, configuracoes)
     : [];
 
-  const moduloSelecionado = modulosDisponiveis.find(
-    (modulo) =>
-      modulo.id === registroEditado?.moduloId ||
-      modulo.nome === registroEditado?.modulo
-  );
+  const { principal, opcoes } = cadastroUnico(modulosDisponiveis);
+  const opcaoAtual = registroEditado && localizarOpcao(opcoes, registroEditado);
 
   return (
     <section className="historico-questoes">
@@ -212,65 +210,24 @@ export default function Historico() {
                     </div>
 
                     <div style={formGroupStyle}>
-                      <label style={labelStyle}>Módulo</label>
-
-                      <select
-                        value={registroEditado.modulo || ""}
-                        onChange={(evento) => {
-                          const selecionado = modulosDisponiveis.find(
-                            (item) => item.nome === evento.target.value
-                          );
-
-                          setRegistroEditado({
-                            ...registroEditado,
-                            modulo: evento.target.value,
-                            moduloId: selecionado?.id,
-                            assunto: "",
-                            assuntoId: undefined,
-                          });
-                        }}
-                        style={inputStyle}
-                        disabled={!registroEditado.materia}
-                      >
-                        <option value="">Selecione</option>
-
-                        {modulosDisponiveis.map((modulo) => (
-                          <option key={modulo.id} value={modulo.nome}>
-                            {modulo.nome}
-                          </option>
-                        ))}
-                      </select>
+                      <label style={labelStyle}>Módulo automático</label>
+                      <ModuloAutomatico materia={registroEditado.materia} modulo={principal} />
                     </div>
-
                     <div style={formGroupStyle}>
                       <label style={labelStyle}>Assunto</label>
-
-                      <select
-                        value={registroEditado.assunto}
-                        onChange={(evento) =>
+                      <select value={opcaoAtual?.chave ?? ""} style={inputStyle} disabled={!principal}
+                        onChange={evento => {
+                          const item = opcoes.find(o => o.chave === evento.target.value);
                           setRegistroEditado({
                             ...registroEditado,
-                            assunto: evento.target.value,
-                            assuntoId: moduloSelecionado?.assuntos.find(
-                              (item) => item.nome === evento.target.value
-                            )?.id,
-                          })
-                        }
-                        style={inputStyle}
-                        disabled={!registroEditado.modulo}
-                      >
-                        <option value="">Selecione</option>
-
-                        {moduloSelecionado?.assuntos.map(
-                          (assunto) => (
-                            <option
-                              key={assunto.id}
-                              value={assunto.nome}
-                            >
-                              {assunto.nome}
-                            </option>
-                          )
-                        )}
+                            modulo: item?.modulo.nome ?? "",
+                            moduloId: item?.modulo.id,
+                            assunto: item?.assunto.nome ?? "",
+                            assuntoId: item?.assunto.id,
+                          });
+                        }}>
+                        <option value="">{!opcaoAtual && registroEditado.assunto ? registroEditado.assunto + " (histórico)" : "Selecione"}</option>
+                        {opcoes.map(item => <option key={item.chave} value={item.chave}>{item.rotulo}</option>)}
                       </select>
                     </div>
 

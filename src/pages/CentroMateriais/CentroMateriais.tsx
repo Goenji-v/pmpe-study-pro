@@ -1,3 +1,4 @@
+import { ModuloAutomatico } from "../../components/FonteEstudo/ModuloAutomatico";
 import { IconeEstudo, IconeRecurso } from "../../components/StudyProIcons/IconeEstudo";
 import { useToast } from "../../context/ToastContext";
 import { useLixeira } from "../../hooks/useLixeira";
@@ -5,7 +6,7 @@ import Lixeira from "../../components/Lixeira";
 import { useAuth } from "../../context/AuthContext";
 import { consultarUploadR2 } from "../../services/storageR2Service";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { fonteCadastro, modulosCadastro } from "../../utils/modulosCadastro";
+import { cadastroUnico, fonteCadastro, localizarOpcao, modulosCadastro } from "../../utils/modulosCadastro";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useEffect,
@@ -22,6 +23,7 @@ import type { ProgressoMaterial } from "../../services/progressoMaterial";
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
 import { disciplinaDoMaterial } from "../../utils/bibliotecaHistorica";
+import { normalizarTexto } from "../../utils/materiaPessoal";
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
 import { materiasVisiveisNosEstudos } from "../../utils/destinoMissaoVisivel";
 import { selecionarCadastroMaterial } from "../../utils/cadastroMaterialVisivel";
@@ -140,16 +142,16 @@ export default function CentroMateriais() {
   const materiasCadastro = useMemo(
     () => modulosCadastro(
       configuracoes.fontesModulos ? materias : materiasVisiveisNosEstudos(materias, configuracoes),
-      fonteCadastro(configuracoes)
+      fonteCadastro(configuracoes), configuracoes
     ),
     [materias, configuracoes]
   );
 
   const materiaAtual = selecionarCadastroMaterial(materiasCadastro, materiaId, materia, chaveDaMateria);
-  const modulosDisponiveis = materiaAtual?.modulos ?? [];
-  const moduloAtual = selecionarCadastroMaterial(modulosDisponiveis, moduloId, modulo);
-  const assuntosDisponiveis = moduloAtual?.assuntos ?? [];
-  const assuntoAtual = selecionarCadastroMaterial(assuntosDisponiveis, assuntoId, assunto);
+  const { principal, opcoes } = useMemo(() => cadastroUnico(materiaAtual?.modulos), [materiaAtual]);
+  const opcao = localizarOpcao(opcoes, { moduloId, modulo, assuntoId, assunto });
+  const assuntoAtual = opcao?.assunto;
+  const moduloAtual = opcao?.modulo ?? principal;
 
   const disciplinas = useMemo(() => new Map(materiais.map(material =>
     [material, disciplinaDoMaterial(material, materias)])), [materiais, materias]);
@@ -289,19 +291,15 @@ export default function CentroMateriais() {
   function alterarMateria(valor: string) {
     setMateriaId(valor);
     setMateria(materiasCadastro.find(item => item.id === valor)?.nome ?? "");
-    const opcoes = materiasCadastro.find(item => item.id === valor)?.modulos;
-    const unico = opcoes?.length === 1 ? opcoes[0] : undefined;
-    setModulo(unico?.nome ?? "");
-    setModuloId(unico?.id ?? "");
-    setAssunto("");
-    setAssuntoId("");
+    alterarAssunto("");
   }
 
-  function alterarModulo(valor: string) {
-    setModuloId(valor);
-    setModulo(modulosDisponiveis.find(item => item.id === valor)?.nome ?? "");
-    setAssunto("");
-    setAssuntoId("");
+  function alterarAssunto(chave: string, digitado = "") {
+    const item = opcoes.find(o => o.chave === chave);
+    setModuloId(item?.modulo.id ?? "");
+    setModulo(item?.modulo.nome ?? "");
+    setAssuntoId(item?.assunto.id ?? "");
+    setAssunto(item?.assunto.nome ?? digitado);
   }
 
   async function adicionarMaterial() {
@@ -324,8 +322,8 @@ export default function CentroMateriais() {
       return;
     }
 
-    if (!modulo.trim() || !moduloAtual) {
-      setErroCadastro(modulosDisponiveis.length ? "Selecione um módulo." : "Sem módulos nessa fonte. Confira as opções em Configurações → Planejamento.");
+    if (!moduloAtual) {
+      setErroCadastro("Sem módulos nessa fonte. Confira as opções em Configurações → Planejamento.");
       return;
     }
 
@@ -334,7 +332,7 @@ export default function CentroMateriais() {
       return;
     }
 
-    if ((assuntoId && !assuntoAtual) || (!assuntoAtual && assuntosDisponiveis.filter(item => item.nome === assunto).length > 1)) {
+    if (!assuntoAtual && (assuntoId || moduloId || modulo || opcoes.some(o => normalizarTexto(o.assunto.nome) === normalizarTexto(assunto)))) {
       setErroCadastro("Selecione o assunto correto da lista antes de salvar.");
       return;
     }
@@ -597,7 +595,7 @@ export default function CentroMateriais() {
             </Campo>
 
             {assuntoId && !assuntoAtual && <p role="alert">
-              Este assunto não está disponível na fonte atual. Confira a matéria e o módulo antes de salvar.
+              O assunto de origem não está nesta fonte. Selecione outro assunto ou troque a fonte nas configurações.
             </p>}
             <Campo label="Matéria">
               <select
@@ -621,66 +619,29 @@ export default function CentroMateriais() {
               </select>
             </Campo>
 
-            <Campo label="Módulo">
-              <select
-                value={moduloAtual?.id ?? ""}
-                onChange={(evento) =>
-                  alterarModulo(evento.target.value)
-                }
-                disabled={!materia}
-              >
-                <option value="">
-                  {materia
-                    ? "Selecione o módulo"
-                    : "Selecione primeiro a matéria"}
-                </option>
-
-                {modulosDisponiveis.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                  >
-                    {item.nome}
-                  </option>
-                ))}
-              </select>
-              {materiaAtual && !modulosDisponiveis.length && <small role="status">
-                Sem módulos para essa fonte. <Link to="/configuracoes#config-planejamento">Escolher fontes</Link>
+            <Campo label="Módulo automático">
+              <ModuloAutomatico materia={materia} modulo={principal} />
+              {materiaAtual && !principal && <small role="status">
+                Sem módulos para essa fonte. <Link to="/configuracoes#config-planejamento">Trocar fonte</Link>
               </small>}
             </Campo>
 
             <Campo label="Assunto">
               <select
-                value={assuntoAtual?.id ?? ""}
-                onChange={(evento) => {
-                  const id = evento.target.value;
-                  setAssuntoId(id);
-                  setAssunto(assuntosDisponiveis.find(item => item.id === id)?.nome ?? "");
-                }}
-                disabled={!modulo}
+                aria-label="Assunto do material"
+                value={opcao?.chave ?? ""}
+                onChange={evento => alterarAssunto(evento.target.value)}
+                disabled={!principal}
               >
-                <option value="">
-                  {modulo
-                    ? "Selecione o assunto"
-                    : "Selecione primeiro o módulo"}
-                </option>
-
-                {assuntosDisponiveis.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                  >
-                    {item.nome}
-                  </option>
+                <option value="">{principal ? "Selecione o assunto" : "Selecione a matéria"}</option>
+                {opcoes.map(item => (
+                  <option key={item.chave} value={item.chave}>{item.rotulo}</option>
                 ))}
               </select>
-
               <input
                 value={assunto}
-                onChange={(evento) => {
-                  setAssuntoId("");
-                  setAssunto(evento.target.value);
-                }}
+                onChange={evento => alterarAssunto("", evento.target.value)}
+                disabled={!principal}
                 placeholder="Ou digite um assunto"
               />
             </Campo>

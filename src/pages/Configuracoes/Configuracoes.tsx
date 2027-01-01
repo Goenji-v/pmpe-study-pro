@@ -480,7 +480,7 @@ export default function Configuracoes() {
               <>
         <div className="configuracoes-card configuracoes-fontes">
           <h2>Módulos nos cadastros</h2>
-          <p className="configuracoes-ajuda">Escolha uma fonte para assuntos, materiais e questões. Seus módulos pessoais e o histórico continuam disponíveis.</p>
+          <p className="configuracoes-ajuda">Escolha uma fonte. Ao selecionar a matéria, o módulo será preenchido automaticamente.</p>
           <div role="group" aria-label="Módulos nos cadastros">
             {(["curso", "edital"] as const).map(tipo => (
               <label key={tipo}>
@@ -491,7 +491,7 @@ export default function Configuracoes() {
             ))}
           </div>
 
-          <p className="configuracoes-ajuda">Módulos personalizados continuam disponíveis. Seu plano, histórico e arquivos ficam como estão.</p>
+          <p className="configuracoes-ajuda">Os assuntos pessoais aparecem na mesma lista e mantêm seus arquivos, histórico e revisões.</p>
         </div>
         <div className="configuracoes-card configuracoes-disponibilidade-card">
           <h2 id="config-rotina">Disponibilidade semanal</h2>
