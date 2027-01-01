@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import "./PWAInstallPrompt.css";
 
 type ResultadoInstalacao = {
@@ -24,11 +25,12 @@ function estaEmModoAplicativo() {
 }
 
 function foiDispensadoRecentemente() {
-  const valor = localStorage.getItem(CHAVE_DISPENSADO);
-  if (!valor) return false;
-
-  const quando = Number(valor);
-  return Number.isFinite(quando) && Date.now() - quando < SETE_DIAS;
+  try {
+    const quando = Number(localStorage.getItem(CHAVE_DISPENSADO));
+    return quando > 0 && Date.now() - quando < SETE_DIAS;
+  } catch {
+    return false;
+  }
 }
 
 export default function PWAInstallPrompt() {
@@ -37,6 +39,7 @@ export default function PWAInstallPrompt() {
   const [mostrarIOS, setMostrarIOS] = useState(false);
   const [mostrarAjudaIOS, setMostrarAjudaIOS] = useState(false);
   const [prontoParaMostrar, setProntoParaMostrar] = useState(false);
+  const [dispensado, setDispensado] = useState(foiDispensadoRecentemente);
 
   useEffect(() => {
     const timer = window.setTimeout(
@@ -48,23 +51,28 @@ export default function PWAInstallPrompt() {
   }, []);
 
   useEffect(() => {
-    if (estaEmModoAplicativo() || foiDispensadoRecentemente()) return;
+    if (estaEmModoAplicativo()) return;
 
     const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     if (ehIOS) {
+      if (dispensado) return;
       const timer = window.setTimeout(() => setMostrarIOS(true), 1800);
       return () => window.clearTimeout(timer);
     }
 
     function aoPoderInstalar(evento: Event) {
       evento.preventDefault();
-      setEventoInstalacao(evento as BeforeInstallPromptEvent);
+      if (!dispensado) setEventoInstalacao(evento as BeforeInstallPromptEvent);
     }
 
     function aoInstalar() {
       setEventoInstalacao(null);
       setMostrarIOS(false);
-      localStorage.removeItem(CHAVE_DISPENSADO);
+      try {
+        localStorage.removeItem(CHAVE_DISPENSADO);
+      } catch {
+        // O navegador pode bloquear o armazenamento local.
+      }
     }
 
     window.addEventListener("beforeinstallprompt", aoPoderInstalar);
@@ -74,12 +82,17 @@ export default function PWAInstallPrompt() {
       window.removeEventListener("beforeinstallprompt", aoPoderInstalar);
       window.removeEventListener("appinstalled", aoInstalar);
     };
-  }, []);
+  }, [dispensado]);
 
   function dispensar() {
-    localStorage.setItem(CHAVE_DISPENSADO, String(Date.now()));
+    setDispensado(true);
     setEventoInstalacao(null);
     setMostrarIOS(false);
+    try {
+      localStorage.setItem(CHAVE_DISPENSADO, String(Date.now()));
+    } catch {
+      // Ainda é possível fechar o aviso nesta página sem armazenamento.
+    }
   }
 
   async function instalar() {
@@ -97,7 +110,7 @@ export default function PWAInstallPrompt() {
   }
 
   if (
-    !prontoParaMostrar ||
+    dispensado || !prontoParaMostrar ||
     (!eventoInstalacao && !mostrarIOS)
   ) {
     return null;
@@ -105,15 +118,6 @@ export default function PWAInstallPrompt() {
 
   return (
     <aside className="pwa-install" role="dialog" aria-label="Instalar Studio Pro">
-      <button
-        type="button"
-        className="pwa-install-fechar"
-        aria-label="Fechar"
-        onClick={dispensar}
-      >
-        ×
-      </button>
-
       <img
         src="/assets/study-pro-sp-v7.png"
         alt=""
@@ -134,7 +138,7 @@ export default function PWAInstallPrompt() {
             )}
           </>
         ) : (
-          <span>Abra mais rápido, em tela própria e direto pelo ícone do celular.</span>
+          <span>Abra mais rápido pelo ícone do aplicativo no seu dispositivo.</span>
         )}
       </div>
 
@@ -155,6 +159,15 @@ export default function PWAInstallPrompt() {
           Instalar
         </button>
       )}
+      <button
+        type="button"
+        className="pwa-install-fechar"
+        aria-label="Fechar aviso de instalação"
+        title="Fechar aviso de instalação"
+        onClick={dispensar}
+      >
+        <X size={24} strokeWidth={2.25} aria-hidden="true" />
+      </button>
     </aside>
   );
 }
