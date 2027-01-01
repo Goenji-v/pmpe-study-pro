@@ -1,10 +1,12 @@
+import { ModuloAutomatico } from "../../components/FonteEstudo/ModuloAutomatico";
+import { IconeEstudo, IconeRecurso } from "../../components/StudyProIcons/IconeEstudo";
 import { useToast } from "../../context/ToastContext";
 import { useLixeira } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
 import { useAuth } from "../../context/AuthContext";
 import { consultarUploadR2 } from "../../services/storageR2Service";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { fonteCadastro, modulosCadastro } from "../../utils/modulosCadastro";
+import { cadastroUnico, fonteCadastro, localizarOpcao, modulosCadastro } from "../../utils/modulosCadastro";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
   useEffect,
@@ -20,6 +22,8 @@ import type { ProgressoMaterial } from "../../services/progressoMaterial";
 
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
+import { disciplinaDoMaterial } from "../../utils/bibliotecaHistorica";
+import { normalizarTexto } from "../../utils/materiaPessoal";
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
 import { materiasVisiveisNosEstudos } from "../../utils/destinoMissaoVisivel";
 import { selecionarCadastroMaterial } from "../../utils/cadastroMaterialVisivel";
@@ -125,9 +129,9 @@ export default function CentroMateriais() {
       setMateriaId(prefill.materiaId ?? "");
       setModuloId(prefill.moduloId ?? "");
       setAssuntoId(prefill.assuntoId ?? "");
-      if (prefill.materia) { setMateria(prefill.materia); setFiltroMateria(prefill.materia); }
-      if (prefill.modulo) { setModulo(prefill.modulo); setFiltroModulo(prefill.modulo); }
-      if (prefill.assunto) { setAssunto(prefill.assunto); setPesquisa(prefill.assunto); }
+      if (prefill.materia) { setMateria(prefill.materia); setFiltroMateria(prefill.materiaId ?? ""); }
+      if (prefill.modulo) { setModulo(prefill.modulo); }
+      if (prefill.assunto) { setAssunto(prefill.assunto); }
     } finally {
       sessionStorage.removeItem("pmpe:materiais:prefill");
     }
@@ -138,30 +142,33 @@ export default function CentroMateriais() {
   const materiasCadastro = useMemo(
     () => modulosCadastro(
       configuracoes.fontesModulos ? materias : materiasVisiveisNosEstudos(materias, configuracoes),
-      fonteCadastro(configuracoes)
+      fonteCadastro(configuracoes), configuracoes
     ),
     [materias, configuracoes]
   );
 
   const materiaAtual = selecionarCadastroMaterial(materiasCadastro, materiaId, materia, chaveDaMateria);
-  const modulosDisponiveis = materiaAtual?.modulos ?? [];
-  const moduloAtual = selecionarCadastroMaterial(modulosDisponiveis, moduloId, modulo);
-  const assuntosDisponiveis = moduloAtual?.assuntos ?? [];
-  const assuntoAtual = selecionarCadastroMaterial(assuntosDisponiveis, assuntoId, assunto);
+  const { principal, opcoes } = useMemo(() => cadastroUnico(materiaAtual?.modulos), [materiaAtual]);
+  const opcao = localizarOpcao(opcoes, { moduloId, modulo, assuntoId, assunto });
+  const assuntoAtual = opcao?.assunto;
+  const moduloAtual = opcao?.modulo ?? principal;
+
+  const disciplinas = useMemo(() => new Map(materiais.map(material =>
+    [material, disciplinaDoMaterial(material, materias)])), [materiais, materias]);
+  const modulosBiblioteca = useMemo(() => {
+    const selecionada = materias.find(m => m.id === filtroMateria);
+    if (!selecionada) return [];
+    const nomes = new Set(listarModulosDaMateria(selecionada).map(m => m.nome));
+    for (const material of materiais) {
+      if (disciplinas.get(material)?.id === filtroMateria) nomes.add(material.modulo || "Geral");
+    }
+    return [...nomes];
+  }, [disciplinas, filtroMateria, materias, materiais]);
 
   const materiaisFiltrados = useMemo(() => {
     const termo = normalizar(pesquisa);
-
     return materiais.filter((material) => {
-      const materiaSelecionada = materias.find(
-        (item) => chaveDaMateria(item.nome) === chaveDaMateria(filtroMateria)
-      );
-      const correspondeMateria =
-        !filtroMateria ||
-        (material.materiaId && materiaSelecionada?.id
-          ? material.materiaId === materiaSelecionada?.id
-          : chaveDaMateria(material.materia) === chaveDaMateria(filtroMateria));
-
+      const correspondeMateria = !filtroMateria || disciplinas.get(material)?.id === filtroMateria;
       const correspondeModulo =
         !filtroModulo ||
         material.modulo === filtroModulo ||
@@ -173,6 +180,7 @@ export default function CentroMateriais() {
           [
             material.nome,
             material.materia,
+            disciplinas.get(material)?.nome,
             material.modulo,
             material.assunto,
             material.observacao,
@@ -193,7 +201,7 @@ export default function CentroMateriais() {
     pesquisa,
     filtroMateria,
     filtroModulo,
-    materias,
+    disciplinas,
   ]);
 
   const grupos = useMemo(() => {
@@ -210,9 +218,7 @@ export default function CentroMateriais() {
         material.modulo || "Geral";
       // IDs estáveis identificam a matéria atual; grafias históricas conhecidas
       // aparecem no mesmo grupo, sem mesclar assuntos ou módulos diferentes.
-      const nomeMateria = materias.find((item) => item.id === material.materiaId)?.nome
-        ?? materias.find((item) => chaveDaMateria(item.nome) === chaveDaMateria(material.materia))?.nome
-        ?? material.materia;
+      const nomeMateria = disciplinas.get(material)?.nome ?? material.materia;
 
       if (!mapa.has(nomeMateria)) {
         mapa.set(nomeMateria, new Map());
@@ -244,7 +250,7 @@ export default function CentroMateriais() {
     return Array.from(mapa.entries()).sort(([a], [b]) =>
       a.localeCompare(b, "pt-BR")
     );
-  }, [materiaisFiltrados, materias]);
+  }, [materiaisFiltrados, disciplinas]);
 
   useEffect(() => {
     carregarMateriais();
@@ -285,19 +291,15 @@ export default function CentroMateriais() {
   function alterarMateria(valor: string) {
     setMateriaId(valor);
     setMateria(materiasCadastro.find(item => item.id === valor)?.nome ?? "");
-    const opcoes = materiasCadastro.find(item => item.id === valor)?.modulos;
-    const unico = opcoes?.length === 1 ? opcoes[0] : undefined;
-    setModulo(unico?.nome ?? "");
-    setModuloId(unico?.id ?? "");
-    setAssunto("");
-    setAssuntoId("");
+    alterarAssunto("");
   }
 
-  function alterarModulo(valor: string) {
-    setModuloId(valor);
-    setModulo(modulosDisponiveis.find(item => item.id === valor)?.nome ?? "");
-    setAssunto("");
-    setAssuntoId("");
+  function alterarAssunto(chave: string, digitado = "") {
+    const item = opcoes.find(o => o.chave === chave);
+    setModuloId(item?.modulo.id ?? "");
+    setModulo(item?.modulo.nome ?? "");
+    setAssuntoId(item?.assunto.id ?? "");
+    setAssunto(item?.assunto.nome ?? digitado);
   }
 
   async function adicionarMaterial() {
@@ -320,8 +322,8 @@ export default function CentroMateriais() {
       return;
     }
 
-    if (!modulo.trim() || !moduloAtual) {
-      setErroCadastro(modulosDisponiveis.length ? "Selecione um módulo." : "Sem módulos nessa fonte. Confira as opções em Configurações → Planejamento.");
+    if (!moduloAtual) {
+      setErroCadastro("Sem módulos nessa fonte. Confira as opções em Configurações → Planejamento.");
       return;
     }
 
@@ -330,7 +332,7 @@ export default function CentroMateriais() {
       return;
     }
 
-    if ((assuntoId && !assuntoAtual) || (!assuntoAtual && assuntosDisponiveis.filter(item => item.nome === assunto).length > 1)) {
+    if (!assuntoAtual && (assuntoId || moduloId || modulo || opcoes.some(o => normalizarTexto(o.assunto.nome) === normalizarTexto(assunto)))) {
       setErroCadastro("Selecione o assunto correto da lista antes de salvar.");
       return;
     }
@@ -490,7 +492,7 @@ export default function CentroMateriais() {
               className={modo === "arquivo" ? "ativo" : ""}
               onClick={() => alterarModoCadastro("arquivo")}
             >
-              📄 Arquivo
+              <IconeEstudo tipo="pdfs" /> Arquivo
             </button>
 
             <button
@@ -498,7 +500,7 @@ export default function CentroMateriais() {
               className={modo === "link" ? "ativo" : ""}
               onClick={() => alterarModoCadastro("link")}
             >
-              🔗 Link
+              <IconeEstudo tipo="links" /> Link
             </button>
           </div>
 
@@ -524,7 +526,7 @@ export default function CentroMateriais() {
                         )
                       }
                     >
-                      🎬 Aula
+                      <IconeRecurso recurso={{ url, categoriaLink: "aula" }} /> Aula
                     </button>
 
                     <button
@@ -540,7 +542,7 @@ export default function CentroMateriais() {
                         )
                       }
                     >
-                      📝 Questões
+                      <IconeEstudo tipo="questoes" /> Questões
                     </button>
 
                     <button
@@ -556,7 +558,7 @@ export default function CentroMateriais() {
                         )
                       }
                     >
-                      ✏️ Personalizado
+                      <IconeEstudo tipo="links" /> Personalizado
                     </button>
                   </div>
 
@@ -593,7 +595,7 @@ export default function CentroMateriais() {
             </Campo>
 
             {assuntoId && !assuntoAtual && <p role="alert">
-              Este assunto não está disponível na fonte atual. Confira a matéria e o módulo antes de salvar.
+              O assunto de origem não está nesta fonte. Selecione outro assunto ou troque a fonte nas configurações.
             </p>}
             <Campo label="Matéria">
               <select
@@ -617,66 +619,29 @@ export default function CentroMateriais() {
               </select>
             </Campo>
 
-            <Campo label="Módulo">
-              <select
-                value={moduloAtual?.id ?? ""}
-                onChange={(evento) =>
-                  alterarModulo(evento.target.value)
-                }
-                disabled={!materia}
-              >
-                <option value="">
-                  {materia
-                    ? "Selecione o módulo"
-                    : "Selecione primeiro a matéria"}
-                </option>
-
-                {modulosDisponiveis.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                  >
-                    {item.nome}
-                  </option>
-                ))}
-              </select>
-              {materiaAtual && !modulosDisponiveis.length && <small role="status">
-                Sem módulos para essa fonte. <Link to="/configuracoes#config-planejamento">Escolher fontes</Link>
+            <Campo label="Módulo automático">
+              <ModuloAutomatico materia={materia} modulo={principal} />
+              {materiaAtual && !principal && <small role="status">
+                Sem módulos para essa fonte. <Link to="/configuracoes#config-planejamento">Trocar fonte</Link>
               </small>}
             </Campo>
 
             <Campo label="Assunto">
               <select
-                value={assuntoAtual?.id ?? ""}
-                onChange={(evento) => {
-                  const id = evento.target.value;
-                  setAssuntoId(id);
-                  setAssunto(assuntosDisponiveis.find(item => item.id === id)?.nome ?? "");
-                }}
-                disabled={!modulo}
+                aria-label="Assunto do material"
+                value={opcao?.chave ?? ""}
+                onChange={evento => alterarAssunto(evento.target.value)}
+                disabled={!principal}
               >
-                <option value="">
-                  {modulo
-                    ? "Selecione o assunto"
-                    : "Selecione primeiro o módulo"}
-                </option>
-
-                {assuntosDisponiveis.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                  >
-                    {item.nome}
-                  </option>
+                <option value="">{principal ? "Selecione o assunto" : "Selecione a matéria"}</option>
+                {opcoes.map(item => (
+                  <option key={item.chave} value={item.chave}>{item.rotulo}</option>
                 ))}
               </select>
-
               <input
                 value={assunto}
-                onChange={(evento) => {
-                  setAssuntoId("");
-                  setAssunto(evento.target.value);
-                }}
+                onChange={evento => alterarAssunto("", evento.target.value)}
+                disabled={!principal}
                 placeholder="Ou digite um assunto"
               />
             </Campo>
@@ -762,10 +727,12 @@ export default function CentroMateriais() {
             />
 
             <select
+              aria-label="Filtrar por matéria"
               value={filtroMateria}
-              onChange={(evento) =>
-                setFiltroMateria(evento.target.value)
-              }
+              onChange={(evento) => {
+                setFiltroMateria(evento.target.value);
+                setFiltroModulo("");
+              }}
             >
               <option value="">
                 Todas as matérias
@@ -774,7 +741,7 @@ export default function CentroMateriais() {
               {materias.map((item) => (
                 <option
                   key={item.id}
-                  value={item.nome}
+                  value={item.id}
                 >
                   {item.nome}
                 </option>
@@ -782,6 +749,7 @@ export default function CentroMateriais() {
             </select>
 
             <select
+              aria-label="Filtrar por módulo"
               value={filtroModulo}
               onChange={(evento) =>
                 setFiltroModulo(evento.target.value)
@@ -792,21 +760,7 @@ export default function CentroMateriais() {
                 Todos os módulos
               </option>
 
-              {materias
-                .find((item) => item.nome === filtroMateria)
-                ? listarModulosDaMateria(
-                    materias.find(
-                      (item) => item.nome === filtroMateria
-                    )!
-                  ).map((item) => (
-                    <option
-                      key={item.id}
-                      value={item.nome}
-                    >
-                      {item.nome}
-                    </option>
-                  ))
-                : null}
+              {modulosBiblioteca.map(nome => <option key={nome} value={nome}>{nome}</option>)}
             </select>
           </div>
 
@@ -860,7 +814,7 @@ export default function CentroMateriais() {
                                     className="material-card"
                                   >
                                     <div className="material-icone">
-                                      {iconeMaterial(material)}
+                                      <IconeRecurso recurso={material} />
                                     </div>
 
                                     <div className="material-info">
@@ -939,31 +893,6 @@ function Campo({
       {children}
     </div>
   );
-}
-
-function iconeMaterial(material: MaterialEstudo) {
-  if (material.tipo === "link") {
-    return "🔗";
-  }
-
-  const tipo = material.mimeType ?? "";
-
-  if (tipo.includes("pdf")) {
-    return "📕";
-  }
-
-  if (tipo.includes("image")) {
-    return "🖼️";
-  }
-
-  if (
-    tipo.includes("word") ||
-    tipo.includes("document")
-  ) {
-    return "📘";
-  }
-
-  return "📄";
 }
 
 function formatarTamanho(bytes: number) {

@@ -1,3 +1,4 @@
+import { useSituacaoBackup } from "../../hooks/useSituacaoBackup";
 import { fontesIniciais } from "../../utils/modulosCadastro";
 import { dataLocalIso } from "../../utils/dataLocalIso";
 import AlterarSenha from "./AlterarSenha";
@@ -55,6 +56,7 @@ function secaoConfiguracoesDaHash(hash: string): SecaoConfiguracoes {
 
 export default function Configuracoes() {
   const { configuracoes, setConfiguracoes, materias, statusNuvem, erroNuvem, alteracoesPendentes, ultimaSincronizacao } = useApp();
+  const copia = useSituacaoBackup();
   const abrirTutorial = useAbrirTutorial();
   const { showToast } = useToast();
   const configInicial = configuracoes as ConfiguracoesFormulario;
@@ -319,6 +321,7 @@ export default function Configuracoes() {
     statusNuvem === "erro" ? (erroNuvem || "Não foi possível sincronizar.") + " Tente novamente pela nuvem. Se continuar, fale com o suporte." : "";
   const retorno = falha || (alteracoesPendentes || statusNuvem !== "sincronizado"
     ? "Configurações aplicadas neste aparelho. Aguardando a sincronização…"
+    : copia === "pendente" ? "Dados salvos na nuvem. Backup pendente. Abra a nuvem para tentar novamente."
     : !salvo?.mudou ? "Nenhuma alteração pendente."
     : ultimaSincronizacao && ultimaSincronizacao !== salvo.anterior
     ? "Configurações salvas na nuvem." : "Configurações aplicadas neste aparelho.");
@@ -477,7 +480,7 @@ export default function Configuracoes() {
               <>
         <div className="configuracoes-card configuracoes-fontes">
           <h2>Módulos nos cadastros</h2>
-          <p className="configuracoes-ajuda">Escolha uma fonte para assuntos, materiais e questões. Seus módulos pessoais e o histórico continuam disponíveis.</p>
+          <p className="configuracoes-ajuda">Escolha uma fonte. Ao selecionar a matéria, o módulo será preenchido automaticamente.</p>
           <div role="group" aria-label="Módulos nos cadastros">
             {(["curso", "edital"] as const).map(tipo => (
               <label key={tipo}>
@@ -488,7 +491,7 @@ export default function Configuracoes() {
             ))}
           </div>
 
-          <p className="configuracoes-ajuda">Módulos personalizados continuam disponíveis. Seu plano, histórico e arquivos ficam como estão.</p>
+          <p className="configuracoes-ajuda">Os assuntos pessoais aparecem na mesma lista e mantêm seus arquivos, histórico e revisões.</p>
         </div>
         <div className="configuracoes-card configuracoes-disponibilidade-card">
           <h2 id="config-rotina">Disponibilidade semanal</h2>
@@ -759,7 +762,7 @@ Este é o padrão. Abaixo você pode escolher uma quantidade diferente para cada
             As alterações de perfil, planejamento, metas e tema são aplicadas ao salvar.
             As preferências de leitura de PDF são salvas automaticamente.
           </p>
-      {salvo && <p className="configuracoes-retorno" role={falha ? "alert" : "status"}>{retorno}</p>}
+      {salvo && <p className="configuracoes-retorno" role={falha || copia === "pendente" ? "alert" : "status"}>{retorno}</p>}
       <div className="configuracoes-acoes">
         <button className="configuracoes-salvar" onClick={salvarConfiguracoes}>
           Salvar configurações

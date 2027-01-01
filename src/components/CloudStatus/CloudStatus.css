@@ -238,3 +238,10 @@
 html[data-study-base-theme="claro"] .cloud-status-painel :is(.cloud-status-mensagem, .cloud-status-painel-cabecalho strong, .cloud-status-painel-cabecalho > div > span) {
   color: #334155;
 }
+
+.header .cloud-status.cloud-backup-pendente {
+  border-color: var(--spn-gold, #ffc629);
+}
+.header .cloud-status.cloud-backup-pendente .cloud-status-icon {
+  color: var(--spn-gold, #ffc629);
+}

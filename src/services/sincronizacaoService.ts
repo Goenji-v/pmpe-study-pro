@@ -13,9 +13,7 @@ import {
   garantirBackupAutomatico,
   type MotivoBackupAutomatico,
 } from "./seguranca/backupAutomaticoService";
-import {
-  registrarBackupIncrementalNuvem,
-} from "./seguranca/backupHistoricoService";
+import { agendarBackup } from "./seguranca/filaBackup";
 
 import {
   SCHEMA_VERSION_ATUAL,
@@ -337,7 +335,7 @@ export async function salvarEstadoComControleDeRevisao(
       p_expected_revision: revisaoEsperada,
       p_estado: estadoParaSalvar,
     }
-  );
+  ).abortSignal(AbortSignal.timeout(35_000));
 
   if (error) {
     throw new Error(
@@ -366,18 +364,7 @@ export async function salvarEstadoComControleDeRevisao(
     syncRevision: revisaoAtual,
   });
 
-  try {
-    await registrarBackupIncrementalNuvem(
-      userId,
-      salvo
-    );
-  } catch (erroBackup) {
-    console.warn(
-      "Estado sincronizado, mas o checkpoint incremental não pôde ser atualizado:",
-      erroBackup
-    );
-  }
-
+  agendarBackup(userId, salvo);
   return salvo;
 }
 

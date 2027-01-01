@@ -1,3 +1,4 @@
+import { ModuloAutomatico } from "../../components/FonteEstudo/ModuloAutomatico";
 import { materiasEquivalentes } from "../../utils/uniaoGradeEstudos";
 import { useEstadoNavegacao } from "../../hooks/useEstadoNavegacao";
 import { armazenamentoLocalDaConta as localStorage } from "../../services/armazenamentoConta";
@@ -13,10 +14,9 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { listarQuestoesPublicadas } from "../../services/catalogoQuestoesService";
 import { listarIdsRespondidos } from "../../services/catalogoQuestoesIAService";
-import { modulosDeQuestoes } from "../../utils/modulosCadastro";
+import { cadastroUnico, modulosDeQuestoes } from "../../utils/modulosCadastro";
 
 import type {
-  Assunto,
   Dificuldade,
   Materia,
   QuestaoBanco,
@@ -119,8 +119,7 @@ export default function BancoQuestoes() {
   const [quantidadeTreino, setQuantidadeTreino] = useEstadoNavegacao("banco:quantidadeTreino", 10);
 
   const [materiaId, setMateriaId] = useState("");
-  const [moduloId, setModuloId] = useState("");
-  const [assuntoId, setAssuntoId] = useState("");
+  const [chaveAssunto, setChaveAssunto] = useState("");
   const [materiaLivre, setMateriaLivre] = useState("");
   const [moduloLivre, setModuloLivre] = useState("");
   const [assuntoLivre, setAssuntoLivre] = useState("");
@@ -206,9 +205,9 @@ export default function BancoQuestoes() {
     ? modulosDeQuestoes(materiaSelecionada, configuracoes)
     : [];
 
-  const moduloSelecionado = modulosDisponiveis.find(
-    (modulo) => modulo.id === moduloId
-  );
+  const { principal, opcoes } = cadastroUnico(modulosDisponiveis);
+  const opcao = opcoes.find(item => item.chave === chaveAssunto);
+  const moduloSelecionado = opcao?.modulo;
 
   const cadastroLivre = materias.length === 0;
 
@@ -335,12 +334,9 @@ export default function BancoQuestoes() {
   ]);
 
   function salvarQuestao() {
-    const assuntoSelecionado = moduloSelecionado?.assuntos.find(
-      (assunto: Assunto) => assunto.id === assuntoId
-    );
-
+    const assuntoSelecionado = opcao?.assunto;
     const materiaNome = cadastroLivre ? materiaLivre.trim() : materiaSelecionada?.nome ?? "";
-    const moduloNome = cadastroLivre ? moduloLivre.trim() : moduloSelecionado?.nome ?? "";
+    const moduloNome = cadastroLivre ? moduloLivre.trim() : (moduloSelecionado ?? principal)?.nome ?? "";
     const assuntoNome = cadastroLivre ? assuntoLivre.trim() : assuntoSelecionado?.nome ?? "";
 
     if (!materiaNome) {
@@ -348,7 +344,7 @@ export default function BancoQuestoes() {
       return;
     }
     if (!moduloNome) {
-      showToast(cadastroLivre ? "Informe o módulo." : "Selecione um módulo.", "warning");
+      showToast(cadastroLivre ? "Informe o módulo." : "Confira a fonte em Configurações → Planejamento.", "warning");
       return;
     }
     if (!assuntoNome) {
@@ -486,8 +482,7 @@ export default function BancoQuestoes() {
 
   function limparFormulario() {
     setMateriaId("");
-    setModuloId("");
-    setAssuntoId("");
+    setChaveAssunto("");
     setMateriaLivre("");
     setModuloLivre("");
     setAssuntoLivre("");
@@ -778,8 +773,7 @@ export default function BancoQuestoes() {
                   value={materiaId}
                   onChange={(evento) => {
                     setMateriaId(evento.target.value);
-                    setModuloId("");
-                    setAssuntoId("");
+                    setChaveAssunto("");
                   }}
                 >
                   <option value="">Selecione uma matéria</option>
@@ -790,33 +784,16 @@ export default function BancoQuestoes() {
               </div>
 
               <div className="banco-form-group">
-                <label>Módulo</label>
-                <select
-                  value={moduloId}
-                  onChange={(evento) => {
-                    setModuloId(evento.target.value);
-                    setAssuntoId("");
-                  }}
-                  disabled={!materiaId}
-                >
-                  <option value="">Selecione um módulo</option>
-                  {modulosDisponiveis.map((modulo) => (
-                    <option key={modulo.id} value={modulo.id}>{modulo.nome}</option>
-                  ))}
-                </select>
+                <label>Módulo automático</label>
+                <ModuloAutomatico materia={materiaId} modulo={principal} />
+                {materiaId && !principal && <p role="status">Sem módulos nessa fonte. Confira Configurações → Planejamento.</p>}
               </div>
-
               <div className="banco-form-group">
                 <label>Assunto</label>
-                <select
-                  value={assuntoId}
-                  onChange={(evento) => setAssuntoId(evento.target.value)}
-                  disabled={!moduloId}
-                >
+                <select value={opcao?.chave ?? ""} aria-label="Assunto da questão"
+                  onChange={evento => setChaveAssunto(evento.target.value)} disabled={!principal}>
                   <option value="">Selecione um assunto</option>
-                  {moduloSelecionado?.assuntos.map((assunto: Assunto) => (
-                    <option key={assunto.id} value={assunto.id}>{assunto.nome}</option>
-                  ))}
+                  {opcoes.map(item => <option key={item.chave} value={item.chave}>{item.rotulo}</option>)}
                 </select>
               </div>
             </>

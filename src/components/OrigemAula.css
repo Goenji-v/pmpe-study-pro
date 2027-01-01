@@ -1,0 +1,19 @@
+:is(.central-topicos,.central-assunto-escolhido,.conteudos-container,.perfil-assunto-links) .sp-origem-aula.sp-origem-aula {
+  display: inline-block;
+  vertical-align: middle;
+  flex: 0 1 auto;
+  margin: 3px 5px;
+  padding: 3px 8px;
+  max-width: calc(100% - 10px);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font: 600 0.8rem/1.35 system-ui, sans-serif;
+  color: var(--study-text, inherit);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 7px;
+}
+.sp-origem-aula[data-rota] {
+  box-shadow: inset 3px 0 #e5ac19;
+}
+.conteudos-check-aula:has(.sp-origem-aula) { flex-wrap: wrap; }

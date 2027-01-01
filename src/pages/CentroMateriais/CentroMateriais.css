@@ -686,3 +686,16 @@ html[data-study-base-theme="claro"] .materiais-percentual-final {
   border: 1px solid #ef5361 !important;
   overflow-wrap: anywhere;
 }
+
+.materiais-modos button, .materiais-nome-opcoes button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.materiais-nome-opcoes button { flex-direction: column; }
+@media (max-width: 520px) {
+  .materiais-nome-opcoes button { flex-direction: row; }
+}

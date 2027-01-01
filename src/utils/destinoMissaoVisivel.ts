@@ -16,10 +16,26 @@ export function materiasVisiveisNosEstudos(materias: Materia[], config: Configur
   });
   if (!fonte) return exibirTrilhaRdcEmConteudos(base, config);
   // A coleção pessoal aparece em Conteúdos e Materiais, sem alterar o plano da fonte.
-  const visiveis = new Set(base.map(m => m.id));
+
   for (const materia of materias) {
     const pessoal = moduloPessoal(materia);
-    if (!pessoal || visiveis.has(materia.id)) continue;
+    if (!pessoal) continue;
+    const existente = base.find(m => m.id === materia.id);
+    if (existente) {
+      // Uma disciplina do curso também pode ter um módulo pessoal.
+      // Completar apenas a visão, sem substituir a fonte ou incluir aulas de outro curso.
+      const ids = new Set(existente.assuntos.map(a => a.id));
+      const faltantes = pessoal.assuntos.filter(a => !ids.has(a.id) && a.origemConteudo === "manual" &&
+        !a.aulas?.some(l => l.origemCurso));
+      if (faltantes.length) {
+        const atuais = existente.modulos ?? [];
+        existente.modulos = atuais.some(m => m.id === pessoal.id)
+          ? atuais.map(m => m.id === pessoal.id ? {...m, assuntos:[...m.assuntos,...faltantes]} : m)
+          : [...atuais,{...pessoal, assuntos:faltantes}];
+        existente.assuntos = existente.modulos.flatMap(m => m.assuntos);
+      }
+      continue;
+    }
     const modulos = listarModulosDaMateria(materia).filter(m =>
       m.id === pessoal.id || (!m.id.startsWith("curso") && m.assuntos.every(a => a.origemConteudo === "manual")));
     base.push({ ...materia, modulos, assuntos: modulos.flatMap(m => m.assuntos) });

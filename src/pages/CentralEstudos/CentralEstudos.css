@@ -762,3 +762,19 @@ html[data-study-base-theme="claro"] .central-topico-feito { color:#116338; }
   margin-bottom: 8px;
 }
 .materiais-assunto-box[data-apoio] .materiais-assunto-topo button { min-height: 44px; }
+
+.central-estudos-tipos .central-tipo {
+  flex-direction: column;
+  min-width: 0;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+.central-estudos-acoes :is(.central-botao-aula,.central-botao-questoes) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: auto;
+  padding-block: 7px;
+}
+.central-topicos li > a:has(.icone-estudo) { padding: 5px 9px; }

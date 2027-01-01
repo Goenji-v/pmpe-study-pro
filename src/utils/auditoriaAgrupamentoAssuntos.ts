@@ -1,3 +1,4 @@
+import { identificarConteudoCatalogo } from "./catalogoAssuntosCentral";
 import type { Materia, Assunto } from "../types";
 
 /**
@@ -78,6 +79,15 @@ export type GrupoAssuntosVisual = {
   assuntos: Assunto[];
 };
 
+// Ordem didática apenas na tela. O curso, os IDs e os ciclos de revisão são independentes.
+const ordemFonologia = ["pt.fonemas", "pt.encontro-vocalico", "pt.digrafos", "pt.encontro-consonantal", "pt.silaba"];
+
+export function posicaoFonologia(materia: string, nome: string) {
+  const chave = (identificarParte(nome)?.titulo ?? nome).replace(/\bs[ií]labas\b/gi,"Sílaba");
+  const item = identificarConteudoCatalogo(materia, chave);
+  return item.familiaId === "portugues.fonologia" ? ordemFonologia.indexOf(item.idsSubassuntos[0]) : -1;
+}
+
 /**
  * Agrupa apenas na apresentação. Os Assunto originais continuam inalterados,
  * com seus próprios IDs para checkbox, estudo, aula, questão e histórico.
@@ -86,9 +96,13 @@ export function agruparAssuntosParaExibicao(
   materia: string,
   moduloId: string,
   assuntos: readonly Assunto[],
+  somenteFonologia = false,
 ): GrupoAssuntosVisual[] {
   const contagem = new Map<string, number>();
   const descritores = assuntos.map((assunto) => {
+    if (posicaoFonologia(materia, assunto.nome) >= 0)
+      return { chave:"tema:Fonologia", titulo:"Fonologia", tipo:"tema" as const };
+    if (somenteFonologia) return { chave:"unico:" + assunto.id, titulo:assunto.nome, tipo:"unico" as const };
     const parte = identificarParte(assunto.nome);
     if (parte) {
       const nomeBase = parte.titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -113,5 +127,7 @@ export function agruparAssuntosParaExibicao(
     grupo.assuntos.push(assunto);
     grupos.set(chave, grupo);
   });
+  grupos.get("tema:Fonologia")?.assuntos.sort((a,b) =>
+    posicaoFonologia(materia,a.nome) - posicaoFonologia(materia,b.nome));
   return [...grupos.values()];
 }

@@ -1,0 +1,7 @@
+select.modulo-automatico:disabled {
+  appearance: none;
+  background-image: none;
+  opacity: 1;
+  cursor: default;
+  -webkit-text-fill-color: currentColor;
+}

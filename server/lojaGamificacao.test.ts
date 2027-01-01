@@ -89,11 +89,12 @@ test("cor premium dos ícones desconta moedas e pode ser equipada", () => {
   assert.equal(estado.iconeEquipado, "icones-prata-tatica");
 });
 
-test("Prata Tática é padrão grátis e Vermelho Operacional custa 500 moedas", () => {
+test("Branco é padrão grátis e Vermelho Operacional custa 500 moedas", () => {
   const prata = CATALOGO_LOJA.find((item) => item.id === "icones-prata-tatica");
   const vermelho = CATALOGO_LOJA.find((item) => item.id === "icones-vermelho-operacional");
 
   assert.equal(prata?.preco, 0);
+  assert.equal(prata?.nome, "Branco");
   assert.equal(vermelho?.preco, 500);
 
   const semSaldo = comprarItemLoja(economiaComMoedas(499), "icones-vermelho-operacional");
@@ -213,4 +214,27 @@ test("novos visuais podem ser comprados e equipados, os exclusivos dependem da c
     assert.ok(estado.inventario?.includes(id));
     assert.equal(equiparItemLoja(estado,id).estado.fundoPerfilEquipado,id);
   }
+});
+
+test("cor adquirida continua disponível ao voltar ao branco e não é cobrada de novo", () => {
+  const cores = CATALOGO_LOJA.filter(item => item.tipo === "icone");
+  assert.deepEqual(cores.filter(c => c.preco === 0).map(c => c.nome), ["Branco"]);
+  for (const cor of cores.filter(c => c.preco > 0)) {
+    const compra = comprarItemLoja(economiaComMoedas(1000), cor.id);
+    assert.equal(compra.erro, undefined);
+    const equipada = equiparItemLoja(compra.estado, cor.id).estado;
+    const restaurada = obterEstadoEconomia({ economia: equipada } as ConfiguracoesApp);
+    assert.equal(restaurada.iconeEquipado, cor.id);
+    const branca = desequiparTipoLoja(restaurada, "icone");
+    assert.equal(branca.iconeEquipado, "icones-prata-tatica");
+    assert.equal(equiparItemLoja(branca, cor.id).estado.moedas, 1000 - cor.preco);
+    assert.equal(comprarItemLoja(branca, cor.id).estado.moedas, branca.moedas);
+  }
+});
+
+test("preferência antiga sem item no inventário usa o branco gratuito", () => {
+  const economia = {...economiaComMoedas(50), iconeEquipado: "icones-azul-eletrico"};
+  const estado = obterEstadoEconomia({ economia } as ConfiguracoesApp);
+  assert.equal(estado.iconeEquipado, "icones-prata-tatica");
+  assert.equal(estado.moedas, 50);
 });

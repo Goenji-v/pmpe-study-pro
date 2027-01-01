@@ -1,3 +1,5 @@
+import { useSituacaoBackup } from "../../hooks/useSituacaoBackup";
+import { agendarBackup } from "../../services/seguranca/filaBackup";
 import { Link } from "react-router-dom";
 import { prepararBackup } from "../rotasConta";
 import {
@@ -45,6 +47,18 @@ export default function CloudStatus() {
   } = useApp();
   const { usuario } = useAuth();
   const usuarioId = usuario?.id;
+  const copia = useSituacaoBackup();
+  const retomada = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!usuarioId || statusNuvem !== "sincronizado" || !ultimaSincronizacao) return;
+    if (retomada.current !== usuarioId) {
+      retomada.current = usuarioId;
+      agendarBackup(usuarioId);
+    }
+    const aoConectar = () => agendarBackup(usuarioId);
+    window.addEventListener("online", aoConectar);
+    return () => window.removeEventListener("online", aoConectar);
+  }, [usuarioId, statusNuvem, ultimaSincronizacao]);
 
   const [executando, setExecutando] = useState(false);
   const [painelAberto, setPainelAberto] = useState(false);
@@ -79,7 +93,7 @@ export default function CloudStatus() {
 
   const [backupNuvem, setBackupNuvem] = useState<{ usuarioId: string; data: string | null; status: "carregando" | "ok" | "erro" } | null>(null);
   useEffect(() => {
-    if (!painelAberto || !usuarioId) return;
+    if (!painelAberto || !usuarioId || copia === "copiando") return;
     let ativo = true;
     setBackupNuvem({ usuarioId, data: null, status: "carregando" });
     void consultarUltimoBackupNuvem(usuarioId).then(data => {
@@ -90,7 +104,7 @@ export default function CloudStatus() {
     return () => { ativo = false; };
     // A abertura do painel, a sincronização e o evento de backup atualizam a consulta.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [painelAberto, usuarioId, ultimaSincronizacao, versaoBackup]);
+  }, [painelAberto, usuarioId, ultimaSincronizacao, versaoBackup, copia]);
 
   const backupLocal = useMemo(() => {
     if (!painelAberto || !usuarioId) return { manual: null, automatico: null };
@@ -139,7 +153,8 @@ export default function CloudStatus() {
   const confirmado = statusNuvem === "sincronizado" && alteracoesPendentes === 0 && Boolean(ultimaSincronizacao);
   const statusVisual = statusNuvem === "sincronizado" && !confirmado
     ? (alteracoesPendentes ? "salvando" : "verificando") : statusNuvem;
-  const curto = {
+  const alertaCopia = confirmado && copia === "pendente";
+  const curto = alertaCopia ? "Backup!" : {
     sincronizado: "Salvo", salvando: "Salvando", verificando: "Conferindo",
     carregando: "Abrindo", erro: "Erro", offline: "Offline", conflito: "Conflito",
   }[statusVisual];
@@ -159,9 +174,9 @@ export default function CloudStatus() {
             ? "Conflito de dados"
             : statusVisual === "erro"
               ? "Erro na nuvem"
-              : "Salvo na nuvem";
+              : alertaCopia ? "Backup pendente" : "Salvo na nuvem";
 
-  const IconeStatus = {
+  const IconeStatus = alertaCopia ? CloudAlert : {
     sincronizado: CloudCheck,
     salvando: CloudUpload,
     carregando: RefreshCw,
@@ -173,6 +188,8 @@ export default function CloudStatus() {
 
   const detalheStatus =
     erroNuvem ||
+    (alertaCopia && "Seus dados estão salvos na nuvem. Não foi possível confirmar a cópia de segurança.") ||
+    (confirmado && copia === "copiando" && "Dados salvos. Criando a cópia de segurança…") ||
     (statusVisual === "sincronizado"
       ? `Último salvamento confirmado em ${formatarDataHora(ultimaSincronizacao)}.`
       : statusVisual === "verificando"
@@ -187,7 +204,7 @@ export default function CloudStatus() {
     <div ref={container} className="cloud-status-wrap">
       <button
         type="button"
-        className={`cloud-status cloud-status-${statusVisual}`}
+        className={`cloud-status cloud-status-${statusVisual}${alertaCopia ? " cloud-backup-pendente" : ""}`}
         onClick={() => setPainelAberto((aberto) => !aberto)}
         aria-expanded={painelAberto}
         title={`${texto} — ${detalheStatus}`}
@@ -238,6 +255,9 @@ export default function CloudStatus() {
           <p className="cloud-status-mensagem">{detalheStatus}</p>
 
           <div className="cloud-status-painel-acoes">
+            {alertaCopia && usuarioId && (
+              <button type="button" onClick={() => agendarBackup(usuarioId)}>Tentar backup novamente</button>
+            )}
             {(statusNuvem === "erro" || statusNuvem === "offline") && (
               <button
                 type="button"

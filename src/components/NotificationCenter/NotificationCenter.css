@@ -378,3 +378,24 @@
     pointer-events: none;
   }
 }
+
+.notificacoes-falha {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--spn-gold, #fbbf24);
+  border-radius: 12px;
+  color: var(--spn-text, #fafafa);
+  line-height: 1.5;
+}
+.notificacoes-falha button {
+  justify-self: start;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 0;
+  color: #16130b;
+  background: #ffc629;
+  font-weight: 700;
+  cursor: pointer;
+}

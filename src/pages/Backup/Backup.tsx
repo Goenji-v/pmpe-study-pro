@@ -1,3 +1,5 @@
+import { useSituacaoBackup } from "../../hooks/useSituacaoBackup";
+import { agendarBackup } from "../../services/seguranca/filaBackup";
 import {
   useEffect,
   useMemo,
@@ -61,6 +63,7 @@ export default function Backup() {
 
   const { usuario } = useAuth();
   const usuarioId = usuario?.id;
+  const copia = useSituacaoBackup();
   const { showToast } = useToast();
   const inputArquivoRef = useRef<HTMLInputElement | null>(null);
   const [importando, setImportando] = useState(false);
@@ -90,6 +93,7 @@ export default function Backup() {
   useEffect(() => {
     setErroHistorico(false);
     setBackupsHistorico([]);
+    if (copia === "copiando") { setCarregandoHistorico(true); return; }
     if (!usuarioId) {
       setCarregandoHistorico(false);
       return;
@@ -113,7 +117,7 @@ export default function Backup() {
     return () => {
       ativo = false;
     };
-  }, [usuarioId, tentativaHistorico, ultimaSincronizacao]);
+  }, [usuarioId, tentativaHistorico, ultimaSincronizacao, copia]);
 
   const gruposHistorico = useMemo(
     () => agruparHistoricoPorSemana(backupsHistorico),
@@ -343,6 +347,13 @@ export default function Backup() {
   return (
     <section className="backup-container">
       <h1 className="backup-title">💾 Backup e segurança</h1>
+      {copia === "copiando" && <p role="status">Atualizando a cópia de segurança…</p>}
+      {copia === "pendente" && usuarioId && (
+        <div className="backup-empty" role="alert">
+          Não foi possível confirmar o último backup automático.
+          <button type="button" onClick={() => agendarBackup(usuarioId)}>Tentar backup novamente</button>
+        </div>
+      )}
 
       <p className="backup-subtitle">
         Exporte, restaure e proteja o estado completo do Study Pro.

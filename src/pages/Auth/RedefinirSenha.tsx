@@ -1,3 +1,4 @@
+import { dicaSenhaNova, erroSenhaNova, minimoSenhaNova } from "../../utils/senhaNova";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
@@ -5,6 +6,7 @@ import AuthHero from "./AuthHero";
 import "./Auth.css";
 
 export default function RedefinirSenha() {
+  const [email, setEmail] = useState("");
   const [autorizado, setAutorizado] = useState(false);
   const [verificando, setVerificando] = useState(true);
   const [senha, setSenha] = useState("");
@@ -18,6 +20,7 @@ export default function RedefinirSenha() {
     const { data: assinatura } = supabase.auth.onAuthStateChange((evento, sessao) => {
       if (!ativo) return;
       if (evento === "PASSWORD_RECOVERY") {
+        setEmail(sessao?.user.email ?? "");
         setAutorizado(Boolean(sessao));
         setVerificando(false);
       }
@@ -30,6 +33,7 @@ export default function RedefinirSenha() {
         const { data, error } = await supabase.auth.getSession();
         if (!ativo) return;
         if (error) throw error;
+        setEmail(data.session?.user.email ?? "");
         setAutorizado(Boolean(data.session));
       } catch {
         if (ativo) setErro("Não foi possível verificar o link de recuperação.");
@@ -44,8 +48,9 @@ export default function RedefinirSenha() {
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setErro("");
-    if (senha.length < 8) {
-      setErro("A nova senha deve ter pelo menos 8 caracteres.");
+    const problema = erroSenhaNova(senha, email);
+    if (problema) {
+      setErro(problema);
       return;
     }
     if (senha !== confirmacao) {
@@ -93,13 +98,14 @@ export default function RedefinirSenha() {
             <form onSubmit={enviar} className="auth-formulario">
               <div className="auth-campo">
                 <label htmlFor="nova-senha">Nova senha</label>
+                <small>{dicaSenhaNova}</small>
                 <input id="nova-senha" type="password" autoComplete="new-password"
-                  minLength={8} required value={senha} onChange={e => setSenha(e.target.value)} />
+                  minLength={minimoSenhaNova} required value={senha} onChange={e => setSenha(e.target.value)} />
               </div>
               <div className="auth-campo">
                 <label htmlFor="confirmar-nova-senha">Confirmar nova senha</label>
                 <input id="confirmar-nova-senha" type="password" autoComplete="new-password"
-                  minLength={8} required value={confirmacao} onChange={e => setConfirmacao(e.target.value)} />
+                  minLength={minimoSenhaNova} required value={confirmacao} onChange={e => setConfirmacao(e.target.value)} />
               </div>
               {erro && <div className="auth-erro" role="alert">{erro}</div>}
               <button className="auth-submit" disabled={salvando} type="submit">

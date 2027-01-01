@@ -48,7 +48,7 @@ const tiposHistorico: TipoBackupHistorico[] = [
 export async function carregarBackupHistorico(usuarioId: string, id: string) {
   const { data, error } = await supabase.from("backups")
     .select("id,nome,dados,created_at")
-    .eq("user_id", usuarioId).eq("id", id).single();
+    .eq("user_id", usuarioId).eq("id", id).abortSignal(AbortSignal.timeout(25_000)).single();
   if (error) throw new Error("Não foi possível abrir o backup: " + error.message);
   const backup = normalizarLinha(data as LinhaBackup);
   if (!backup) throw new Error("O conteúdo deste backup está indisponível.");
@@ -69,11 +69,11 @@ export async function registrarBackupIncrementalNuvem(
 
   const { data: recentes, error: erroConsulta } = await supabase
     .from("backups")
-    .select("id,resumo:dados->resumo")
+    .select("id,nome,created_at,resumo:dados->resumo,revisao:dados->>syncRevision")
     .eq("user_id", usuarioId)
     .in("dados->>tipo", tiposHistorico)
     .order("created_at", { ascending: false })
-    .limit(1);
+    .limit(1).abortSignal(AbortSignal.timeout(20_000));
 
   if (erroConsulta) {
     throw new Error(
@@ -82,6 +82,9 @@ export async function registrarBackupIncrementalNuvem(
   }
 
   const anterior = recentes?.[0];
+  const revisao = obterRevisao(estado);
+  // Uma cópia atrasada de outro aparelho não pode substituir uma mais nova.
+  if (Number(anterior?.revisao) >= revisao) return;
   let resumoAnterior = anterior?.resumo as ResumoEstadoBackup | undefined;
   if (anterior && !resumoAnterior) {
     resumoAnterior = (await carregarBackupHistorico(usuarioId, anterior.id)).resumo;
@@ -89,35 +92,34 @@ export async function registrarBackupIncrementalNuvem(
   const alteracoes = calcularAlteracoes(resumoAnterior, resumo);
 
   const criadoEm = agora.toISOString();
-  const { error } = await supabase
-    .from("backups")
-    .upsert(
-      {
-        user_id: usuarioId,
-        nome,
-        versao: 18,
-        created_at: criadoEm,
-        dados: {
-          tipo: "backup_incremental",
-          diaLocal: local.dia,
-          janela,
-          criadoEm,
-          syncRevision: obterRevisao(estado),
-          estado,
-          resumo,
-          alteracoes,
-        },
-      },
-      {
-        onConflict: "user_id,nome",
-      }
-    );
+  const linha = {
+    user_id: usuarioId, nome, versao: 18, created_at: criadoEm,
+    dados: {
+      tipo: "backup_incremental", diaLocal: local.dia, janela, criadoEm,
+      syncRevision: revisao, estado, resumo, alteracoes,
+    },
+  };
 
-  if (error) {
-    throw new Error(
-      `Não foi possível registrar o backup incremental: ${error.message}`
-    );
+  let alvo: { id: string; created_at: string; revisao: unknown } | null = anterior?.nome === nome ? anterior : null;
+  if (!alvo) {
+    const { error } = await supabase.from("backups").insert(linha)
+      .abortSignal(AbortSignal.timeout(25_000));
+    if (!error) return;
+    if (error.code !== "23505") throw new Error("Falha ao criar a cópia automática.");
+    // Um fechamento oficial ou uma gravação simultânea pode ocultar a janela atual.
+    const consulta = await supabase.from("backups").select("id,created_at,revisao:dados->>syncRevision")
+      .eq("user_id", usuarioId).eq("nome", nome).eq("dados->>tipo","backup_incremental")
+      .abortSignal(AbortSignal.timeout(20_000)).single();
+    if (consulta.error || !consulta.data) throw new Error("Não foi possível conferir a cópia anterior.");
+    alvo = consulta.data;
   }
+  if (!alvo) throw new Error("Cópia não localizada.");
+  if (Number(alvo.revisao) >= revisao) return;
+  const atualizacao = await supabase.from("backups").update(linha)
+    .eq("user_id", usuarioId).eq("id", alvo.id).eq("created_at", alvo.created_at)
+    .eq("dados->>tipo", "backup_incremental")
+    .select("id").abortSignal(AbortSignal.timeout(25_000)).single();
+  if (atualizacao.error || !atualizacao.data) throw new Error("Falha ao confirmar a cópia automática.");
 }
 
 /** Consulta apenas metadados da última cópia da conta; não baixa o estado. */

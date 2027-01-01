@@ -10,6 +10,7 @@ test.describe("segurança do formulário de autenticação", () => {
     await expect(email).toHaveAttribute("type", "email");
     await expect(email).toHaveAttribute("autocomplete", "email");
     await expect(senha).toHaveAttribute("type", "password");
+    await expect(senha).not.toHaveAttribute("minlength", /.+/);
     await expect(senha).toHaveAttribute("autocomplete", "current-password");
 
     const segredoTeste = "nao-deve-ser-persistido-928374";
@@ -41,6 +42,7 @@ test.describe("segurança do formulário de autenticação", () => {
 
     await page.getByRole("button", { name: "Ocultar senha" }).click();
     await expect(senha).toHaveAttribute("type", "password");
+    await expect(senha).not.toHaveAttribute("minlength", /.+/);
   });
 
   test("cadastro marca as duas senhas como novas", async ({ page }) => {
@@ -53,9 +55,9 @@ test.describe("segurança do formulário de autenticação", () => {
     const confirmarSenha = page.locator('input[placeholder="Repita a senha"]');
 
     await expect(senha).toHaveAttribute("autocomplete", "new-password");
-    await expect(senha).toHaveAttribute("minlength", "8");
+    await expect(senha).toHaveAttribute("minlength", "15");
     await expect(confirmarSenha).toHaveAttribute("autocomplete", "new-password");
-    await expect(confirmarSenha).toHaveAttribute("minlength", "8");
+    await expect(confirmarSenha).toHaveAttribute("minlength", "15");
   });
 
   test("recuperação não exibe campo de senha", async ({ page }) => {

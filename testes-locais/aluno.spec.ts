@@ -53,7 +53,10 @@ const origemLocal = "http://127.0.0.1:4187";
 const nuvemBotao = (page: Page) => page.locator(".header .cloud-status");
 
 async function alterarConcurso(page: Page, novo: string) {
+  // O formulário pode estar montado, mas ainda inerte sob a tela de abertura.
+  await expect(page.locator(".sp-abertura-capa")).toHaveCount(0);
   await page.locator("#concurso").fill(novo);
+  await expect(page.locator("#concurso")).toHaveValue(novo.toUpperCase());
   await page.getByRole("button", { name: "Salvar configurações", exact: true }).click();
 }
 
@@ -72,6 +75,10 @@ test("cadastro, primeira sessão, cabeçalho, salvamento e reabertura", async ({
   expect(await nomeCadastro.evaluate((e: HTMLInputElement) => e.selectionStart)).toBe(2);
   await page.getByRole("button", { name: "Mostrar senha", exact: true }).click();
   await page.getByLabel("E-mail", { exact: true }).fill("aluno@example.invalid");
+  await page.locator("#auth-senha").fill("1234567890123456");
+  await page.locator("#auth-confirmar-senha").fill("1234567890123456");
+  await page.getByRole("button",{name:"Criar conta",exact:true}).click();
+  await expect(page.getByRole("alert")).toContainText("fácil de adivinhar");
   await page.locator("#auth-senha").fill("Somente-teste-2026");
   await page.locator("#auth-confirmar-senha").fill("Somente-teste-2026");
   await expect(page.locator("#auth-senha")).toHaveValue("Somente-teste-2026");
@@ -228,7 +235,7 @@ test("materiais exibe o nome completo e só conclui após confirmar a biblioteca
     const selecoes = cadastro.locator("select");
     await expect(selecoes.nth(0)).toContainText("HISTÓRIA DE PERNAMBUCO");
     await selecoes.nth(0).selectOption({label:"HISTÓRIA DE PERNAMBUCO"});
-    await selecoes.nth(1).selectOption({index:1});
+    await expect(selecoes.nth(1)).toBeDisabled();
     await selecoes.nth(2).selectOption({index:1});
   }
   await preencher();
@@ -534,7 +541,7 @@ test("treino avulso registra 8 de 15 sem alterar a revisão da aula após sincro
   expect(assuntoId).toBeTruthy();
   await page.goto("/registrar-questoes");
   await page.locator("#materia").selectOption({ label: "DIREITO CONSTITUCIONAL" });
-  await page.locator("#modulo").selectOption({ index: 1 });
+  await expect(page.locator("#modulo")).toBeDisabled();
   await page.locator("#assunto").selectOption({ label: "NACIONALIDADE" });
   await page.locator("#certas").fill("1.5");
   await page.locator("#erradas").fill("7");
@@ -1234,7 +1241,7 @@ test("missão de reforço abre o gerador com a matéria e o assunto selecionados
   await expect.poll(() => nuvem.ler()?.materias?.length).toBe(1);
   await page.goto("/registrar-questoes");
   await page.locator("#materia").selectOption({index:1});
-  await page.locator("#modulo").selectOption({index:1});
+  await expect(page.locator("#modulo")).toBeDisabled();
   await page.locator("#assunto").selectOption({index:1});
   await page.locator("#certas").fill("3");
   await page.locator("#erradas").fill("7");
@@ -1434,4 +1441,302 @@ test("Central mostra seleção e progresso também na revisão com uma única au
     await expect(lista.getByText(i === 0 ? "Vista" : "Ainda não vista",{exact:true})).toBeVisible();
     expect(await lista.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   }
+});
+
+test("salvamento confirmado não espera o backup e a falha permite repetir só a cópia", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await page.goto("/configuracoes");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  let liberar!: () => void;
+  const espera = new Promise<void>(resolver => { liberar = resolver; });
+  let copias = 0;
+  await page.route("https://estudo-local.invalid/rest/v1/backups**", async rota => {
+    if (rota.request().method() !== "POST") return rota.fallback();
+    if (++copias === 1) {
+      await espera;
+      return rota.fulfill({status:500,json:{message:"cópia indisponível"}});
+    }
+    return rota.fulfill({status:201,json:[]});
+  });
+  await alterarConcurso(page, "PMPE RECUPERACAO");
+  try {
+    await expect.poll(() => copias).toBe(1);
+    await expect(nuvemBotao(page)).toHaveAccessibleName(/Salvo na nuvem/);
+    expect(nuvem.ler()?.configuracoes.concurso).toBe("PMPE RECUPERACAO");
+  } finally { liberar(); }
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Backup pendente/);
+  await expect(page.locator(".configuracoes-retorno")).toContainText("Backup pendente");
+  const total = nuvem.total();
+  await nuvemBotao(page).click();
+  await page.getByRole("button",{name:"Tentar backup novamente",exact:true}).click();
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Salvo na nuvem/);
+  await expect.poll(() => copias).toBe(2);
+  await expect(page.locator(".cloud-status-mensagem")).toContainText("Último salvamento confirmado");
+  expect(nuvem.total()).toBe(total);
+});
+
+test("sino diferencia falha de lista vazia e permite tentar de novo", async ({ page, context }) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  let indisponivel = true;
+  await page.route("https://estudo-local.invalid/rest/v1/notificacoes**", async rota =>
+    indisponivel ? rota.fulfill({ status:503,json:{ message:"teste" } }) : rota.fulfill({ json:[] }));
+  await entrar(page);
+  await page.locator('.header button[aria-label="Notificações"]').click();
+  const painel = page.locator(".notificacoes-painel");
+  await expect(painel.getByRole("alert")).toContainText("Não foi possível atualizar");
+  await expect(painel.getByText(/Nenhuma outra notificação/)).toHaveCount(0);
+  indisponivel = false;
+  await painel.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(painel.getByText(/Nenhuma outra notificação/)).toBeVisible();
+  await expect(painel.getByRole("alert")).toHaveCount(0);
+});
+
+test("retoma a cópia incompleta após recarregar sem duplicar o salvamento", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await page.goto("/configuracoes");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  let copias = 0;
+  await page.route("https://estudo-local.invalid/rest/v1/backups**",async rota => {
+    if (rota.request().method() !== "POST") return rota.fallback();
+    copias++;
+    return rota.fulfill({status:copias === 1 ? 500 : 201, json:[]});
+  });
+  await alterarConcurso(page, "PMPE CONTINUAR");
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Backup pendente/);
+  const total = nuvem.total();
+  await page.reload();
+  await expect.poll(() => copias).toBe(2);
+  await expect(page.locator("#concurso")).toHaveValue("PMPE CONTINUAR");
+  await expect(nuvemBotao(page)).toHaveAccessibleName(/Salvo na nuvem/);
+  expect(nuvem.total()).toBe(total);
+});
+
+test("segunda alteração atualiza a janela existente e respeita a versão de outro aparelho",async({page,context})=>{
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await page.goto("/configuracoes");
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  let anterior: {id:string; nome:string; created_at:string; revisao:string; resumo:unknown} | undefined;
+  const metodos: string[] = [];
+  await page.route("https://estudo-local.invalid/rest/v1/backups**",async rota=>{
+    const req = rota.request();
+    if(req.method()==="GET") return rota.fulfill({json:anterior ? [anterior] : []});
+    metodos.push(req.method());
+    const registro = req.postDataJSON();
+    if(req.method()==="PATCH"){
+      const filtros = new URL(req.url()).searchParams;
+      expect(filtros.get("id")).toBe("eq.copia");
+      expect(filtros.get("created_at")).toBe("eq."+anterior?.created_at);
+    }
+    anterior = {id:"copia",nome:registro.nome,created_at:registro.created_at,
+      revisao:String(registro.dados.syncRevision),resumo:registro.dados.resumo};
+    return rota.fulfill({json:{id:"copia"}});
+  });
+  for (const valor of ["PRIMEIRA","SEGUNDA","TERCEIRA"]) {
+    if (valor === "TERCEIRA") anterior!.revisao = String(nuvem.ler()!.syncRevision + 2);
+    await alterarConcurso(page,valor);
+    await expect.poll(()=>nuvem.ler()?.configuracoes.concurso).toBe(valor);
+    await nuvemBotao(page).click();
+    await expect(page.locator(".cloud-status-mensagem")).toContainText("Último salvamento confirmado");
+    await nuvemBotao(page).click();
+  }
+  expect(metodos).toEqual(["POST","PATCH"]);
+});
+
+test("biblioteca após mudança de grade mantém os links, o módulo pessoal e o filtro da matéria", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const assunto = {id:"individual:historico-portugues-silaba",nome:"Sílaba",idsLegados:["portugues-silaba"],
+    origemConteudo:"manual",prioridade:"media",concluido:true,
+    aulas:[1,2].map(n=>({id:"pt-"+n,nome:"Parte "+n,ordem:n,concluida:true}))};
+  estado.materias = [{id:"curso-pt",nome:"Língua Portuguesa",idsLegados:["portugues"],assuntos:[assunto],
+    modulos:[{id:"modulo-pessoal-curso-pt",nome:"Meus assuntos",ordem:0,assuntos:[assunto]}]},
+    {id:"outra",nome:"Outra matéria",assuntos:[]}];
+  estado.syncRevision++;
+  await page.route("https://estudo-local.invalid/rest/v1/materiais**", rota=>rota.fulfill({json:[
+    {id:"link-antigo",tipo:"link",nome:"Questões",materia:"Português",assunto:"Sílaba",
+      dados:{materiaId:"portugues",assuntoId:"portugues-silaba",modulo:"Fonologia"},
+      url_externa:"https://example.invalid/questoes",created_at:"2026-01-01"},
+    {id:"outro-link",tipo:"link",nome:"Outra lista",materia:"Outra matéria",assunto:"Outro",
+      dados:{materiaId:"outra",modulo:"Geral"},url_externa:"https://example.invalid/outro",created_at:"2026-01-02"}
+  ]}));
+  const premio = page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click();});
+  await page.goto("/central-estudos");
+  await page.locator(".central-estudos-tipos button").filter({hasText:"Revisão"}).click();
+  const campos = page.locator(".central-estudos-formulario select");
+  await campos.first().selectOption({label:"Língua Portuguesa"});
+  await campos.nth(1).selectOption({label:"Sílaba"});
+  await expect(page.locator(".central-topicos summary")).toContainText("2 de 2 vistas");
+  await expect(page.locator(".materiais-assunto-info strong")).toHaveText("Questões");
+  await page.goto("/estudos");
+  await page.getByPlaceholder("Pesquisar matéria, módulo ou assunto").fill("SÍLABAS");
+  await page.getByRole("button",{name:"Ver perfil",exact:true}).click();
+  await expect(page.locator(".materiais-assunto-info strong")).toHaveText("Questões");
+  await page.goto("/materiais");
+  const filtro = page.getByLabel("Filtrar por matéria",{exact:true});
+  await filtro.selectOption({label:"Língua Portuguesa"});
+  const modulo = page.getByLabel("Filtrar por módulo",{exact:true});
+  await modulo.selectOption({label:"Fonologia"});
+  await expect(page.locator(".material-info strong")).toHaveText("Questões");
+  await filtro.selectOption({label:"Outra matéria"});
+  await expect(modulo).toHaveValue("");
+  await expect(page.locator(".material-info strong")).toHaveText("Outra lista");
+});
+
+test("Fonologia agrupa as aulas da Rota sem mudar revisões nem esconder o curso RDC", async ({page,context})=>{
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const nomes = ["Sílaba","Fonemas, letras e sons da fala","Dígrafo e encontro consonantal","Encontros vocálicos"];
+  const assuntos = [...nomes,"Verbos"].map((nome,i)=>({
+    nome, id:"individual:historico-"+i, prioridade:"media", concluido:i<4, origemConteudo:"manual",
+    aulas:[1,2].map(n=>({id:"aula-"+i+"-"+n,nome:"Parte "+n,ordem:n,concluida:i<4,
+      url:"https://"+(i<4?"rotapolicial.curseduca.pro":"app.resumodoconcurseiro.com.br")+"/m/"+i+"/"+n}))
+  }));
+  estado.materias=[{id:"pt",nome:"Língua Portuguesa",assuntos,
+    modulos:[{id:"modulo-pessoal-pt",nome:"Meus assuntos",ordem:1,assuntos}]}];
+  estado.syncRevision++;
+  const revisoes = structuredClone(estado.revisoes);
+  const premio = page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click()});
+  await page.goto("/estudos");
+  const busca = page.getByPlaceholder("Pesquisar matéria, módulo ou assunto");
+  await busca.fill("Fonologia");
+  const grupo = page.locator(".conteudos-grupo-agregado");
+  await expect(grupo.locator(".conteudos-grupo-progresso")).toContainText("4 assuntos · 8 de 8 aulas vistas");
+  await expect(grupo.locator(".sp-nome")).toHaveCount(4);
+  await busca.fill("Rota do Policial");
+  await expect(grupo.locator(".sp-nome")).toHaveCount(4);
+  const silaba = grupo.locator(".sp-assunto").filter({hasText:"Sílaba"});
+  await silaba.getByRole("button",{name:/Ver 2 aulas/}).click();
+  await expect(silaba.locator(".sp-origem-aula")).toHaveText(["Rota do Policial","Rota do Policial"]);
+  await silaba.getByRole("button",{name:"Ver perfil",exact:true}).click();
+  await expect(page.locator(".perfil-assunto-links .sp-origem-aula")).toHaveCount(2);
+  await page.goto("/central-estudos");
+  await page.locator(".central-estudos-tipos button").filter({hasText:"Revisão"}).click();
+  const campos = page.locator(".central-estudos-formulario select");
+  await campos.first().selectOption({label:"Língua Portuguesa"});
+  await expect(campos.nth(1).locator('optgroup[label="Fonologia"] option')).toHaveCount(4);
+  for (const nome of [...nomes,"Verbos"]) {
+    await campos.nth(1).selectOption({label:nome});
+    const origem = nome==="Verbos"?"RDC":"Rota do Policial";
+    await expect(page.locator(".central-topicos .sp-origem-aula")).toHaveText([origem,origem]);
+    await page.locator(".central-topicos").getByRole("radio").last().check();
+    await expect(page.locator(".central-assunto-escolhido .sp-origem-aula")).toHaveText(origem);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  expect(nuvem.ler()?.revisoes).toEqual(revisoes);
+});
+
+test("ícones de estudo em 40 px usam branco grátis e uma única compra persistente", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  estado.configuracoes.economia = {moedas:600,recompensasRecebidas:[]};
+  estado.syncRevision++;
+  const recompensa = page.getByRole("button", { name: "Fechar recompensa de login" });
+  await page.addLocatorHandler(recompensa, () => recompensa.click());
+  const filtrar = () => page.getByRole("button", {name:"Cores dos ícones",exact:true}).click();
+  const card = (nome:string) => page.locator(".loja-card").filter({has:page.getByRole("heading",{name:nome,exact:true})});
+  const branco = card("Branco");
+  const azul = card("Azul Elétrico");
+  const salvo = () => nuvem.ler()?.configuracoes.economia as { iconeEquipado?:string; compras?:unknown[] };
+  await page.goto("/loja");
+  await filtrar();
+  await expect(branco).toContainText("Grátis");
+  await expect(branco.locator(".icone-estudo")).toHaveCount(6);
+  await expect(branco.locator(".icone-estudo").first()).toHaveCSS("color","rgb(255, 255, 255)");
+  await expect(azul.locator(".icone-estudo").first()).toHaveCSS("color","rgb(104, 183, 255)");
+  expect(await page.locator(".loja-preview-icones").evaluateAll(cards => cards.every(card =>
+    card.scrollWidth <= card.clientWidth + 1 && [...card.querySelectorAll("svg")].every(svg =>
+      getComputedStyle(svg).width === "40px" && getComputedStyle(svg).height === "40px")))).toBeTruthy();
+  await azul.getByRole("button",{name:"Comprar"}).click();
+  await azul.getByRole("button",{name:"Equipar",exact:true}).click();
+  await expect.poll(() => salvo()?.iconeEquipado).toBe("icones-azul-eletrico");
+  await page.goto("/materiais");
+  await page.locator(".materiais-modos button").filter({hasText:"Link"}).click();
+  await page.locator(".materiais-nome-opcoes button").filter({hasText:"Aula"}).click();
+  await page.getByPlaceholder("https://...", {exact:true}).fill("https://youtu.be/exemplo");
+  const youtube = page.locator(".materiais-nome-opcoes .icone-estudo-youtube");
+  await expect(youtube).toHaveCSS("color","rgb(104, 183, 255)");
+  await expect(youtube).toHaveCSS("width","40px");
+  await page.getByPlaceholder("https://...", {exact:true}).fill("https://youtube.com.example.org/video");
+  await expect(page.locator(".materiais-nome-opcoes .icone-estudo-aula_curso")).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  await page.goto("/loja");
+  await filtrar();
+  await branco.getByRole("button",{name:"Equipar",exact:true}).click();
+  await expect.poll(() => salvo()?.iconeEquipado).toBe("icones-prata-tatica");
+  await expect(azul.getByRole("button",{name:"Equipar",exact:true})).toBeVisible();
+  expect(salvo()?.compras).toHaveLength(1);
+  await page.goto("/central-estudos");
+  await expect(page.locator(".central-estudos-tipos .icone-estudo-questoes")).toHaveCSS("color","rgb(255, 255, 255)");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});
+
+test("módulo automático de Português mantém os vínculos pessoais e importados", async ({page,context})=>{
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const modulos = ["Geral","Meus assuntos","Curso importado","Aulas do RDC"].map((nome,i) => ({
+    id:["modulo-geral-pt","modulo-pessoal-pt","curso-visao:rdc::pt","rdc"][i],nome,ordem:i,
+    assuntos:[{id:"ass-"+i,nome:["Redação","Sílaba","Acentuação","Ortografia"][i],prioridade:"media",concluido:false,origemConteudo:"manual"}],
+  }));
+  estado.materias=[{id:"pt",nome:"Língua Portuguesa",assuntos:modulos.flatMap(m=>m.assuntos),modulos}];
+  estado.configuracoes.fontesModulos = {curso:true,edital:false};
+  estado.syncRevision++;
+  const premio = page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click();});
+  const lista: {dados:unknown}[] = [];
+  await page.route("https://estudo-local.invalid/rest/v1/materiais**", async rota => {
+    const req = rota.request();
+    if (req.method() === "GET") return rota.fulfill({json:lista});
+    const registro = req.postDataJSON();
+    lista.push(registro);
+    return rota.fulfill({status:201,json:registro});
+  });
+  await page.goto("/materiais");
+  const cadastro = page.locator(".materiais-cadastro");
+  await cadastro.locator(".materiais-modos button").filter({hasText:"Link"}).click();
+  await cadastro.locator(".materiais-nome-opcoes button").filter({hasText:"Aula"}).click();
+  await cadastro.locator("select").first().selectOption({label:"Língua Portuguesa"});
+  const modulo = cadastro.getByLabel("Módulo automático");
+  await expect(modulo).toBeDisabled();
+  await expect(modulo.locator("option")).toHaveText(["Aulas do RDC"]);
+  const assuntos = cadastro.getByLabel("Assunto do material");
+  await expect(assuntos).toContainText("Acentuação");
+  await expect(assuntos).toContainText("Ortografia");
+  await expect(assuntos).not.toContainText("Redação");
+  await assuntos.selectOption({label:"Sílaba"});
+  await cadastro.getByPlaceholder("https://...",{exact:true}).fill("https://example.invalid/silaba");
+  await cadastro.locator(".materiais-salvar").click();
+  await expect.poll(()=>lista[0]?.dados).toMatchObject({assuntoId:"ass-1",moduloId:"modulo-pessoal-pt"});
+
+  await page.goto("/configuracoes#config-planejamento");
+  await page.locator("#fonte-edital").check();
+  await page.locator(".configuracoes-salvar").click();
+  await expect.poll(()=>nuvem.ler()?.configuracoes.fontesModulos).toEqual({curso:false,edital:true});
+  await page.goto("/materiais");
+  await cadastro.locator("select").first().selectOption({label:"Língua Portuguesa"});
+  await expect(modulo.locator("option")).toHaveText(["Geral"]);
+  await expect(assuntos).toContainText("Redação");
+  await expect(assuntos).toContainText("Sílaba");
+  await expect(assuntos).not.toContainText("Acentuação");
+  await expect(assuntos).not.toContainText("Ortografia");
 });

@@ -1,5 +1,8 @@
+import { IconeEstudo, IconeRecurso } from "../../components/StudyProIcons/IconeEstudo";
+import { OrigemAula } from "../../components/OrigemAula";
+import { agruparAssuntosParaExibicao } from "../../utils/auditoriaAgrupamentoAssuntos";
 import { useTutorialAtivo } from "../../components/Tutorial/useAbrirTutorial";
-import { Maximize2, Minimize2, ChevronDown, ExternalLink, Check } from "lucide-react";
+import { Maximize2, Minimize2, ChevronDown, RefreshCw, PenLine, Check } from "lucide-react";
 import { assuntoDaTrilhaRdc, ehGradeSoldadoPMPE } from "../../utils/completarConteudosSoldadoPMPE";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
 import {
@@ -63,10 +66,10 @@ type EstadoNavegacaoCentral = {
 };
 
 const TIPOS_ATIVIDADE_CENTRAL = [
-  { tipo: "aula", icone: "🎥", texto: "Aula" },
-  { tipo: "questoes", icone: "📝", texto: "Questões" },
-  { tipo: "revisao", icone: "🔁", texto: "Revisão" },
-  { tipo: "redacao", icone: "✍️", texto: "Redação" },
+  { tipo: "aula", icone: <IconeEstudo tipo="aula_curso" />, texto: "Aula" },
+  { tipo: "questoes", icone: <IconeEstudo tipo="questoes" />, texto: "Questões" },
+  { tipo: "revisao", icone: <RefreshCw size={40} strokeWidth={1.8} className="icone-estudo study-pro-icon" aria-hidden="true" />, texto: "Revisão" },
+  { tipo: "redacao", icone: <PenLine size={40} strokeWidth={1.8} className="icone-estudo study-pro-icon" aria-hidden="true" />, texto: "Redação" },
 ] as const;
 
 export default function CentralEstudos() {
@@ -419,10 +422,17 @@ const [
     [materiaSelecionada]
   );
 
-  const assuntosDisponiveis = useMemo(
-    () => assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status !== "revisar").map(({ assunto }) => assunto),
-    [assuntosComModulo]
-  );
+  const opcoesDeAssunto = useMemo(() => {
+    const grupos = agruparAssuntosParaExibicao(materiaSelecionada?.nome ?? "", "central",
+      assuntosComModulo.map(item => item.assunto), true);
+    const fonologia = grupos.find(g => g.tipo === "tema");
+    const demais = grupos.filter(g => g !== fonologia).flatMap(g => g.assuntos);
+    return {
+      fonologia: fonologia?.assuntos ?? [],
+      comuns: demais.filter(a => a.identidadeConteudo?.status !== "revisar"),
+      separados: demais.filter(a => a.identidadeConteudo?.status === "revisar"),
+    };
+  }, [materiaSelecionada, assuntosComModulo]);
 
   const selecaoAssunto = useMemo(() => {
     const porAlias = assuntosComModulo.find(({assunto}) => assunto.id === estado.assuntoId ||
@@ -1263,26 +1273,15 @@ const [
                         : "Selecione primeiro a matéria"}
                     </option>
 
-                    {assuntosDisponiveis.map(
-                      (assunto) => (
-                        <option
-                          key={
-                            assunto.id
-                          }
-                          value={
-                            assunto.id
-                          }
-                        >
-                          {
-                            assunto.nome
-                          }
-                        </option>
-                      )
+                    {opcoesDeAssunto.fonologia.length > 0 && (
+                      <optgroup label="Fonologia">
+                        {opcoesDeAssunto.fonologia.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                      </optgroup>
                     )}
-                    {assuntosComModulo.some(({assunto}) => assunto.identidadeConteudo?.status === "revisar") && (
+                    {opcoesDeAssunto.comuns.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                    {opcoesDeAssunto.separados.length > 0 && (
                       <optgroup label="Assuntos separados">
-                        {assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status === "revisar")
-                          .map(({assunto}) => <option key={assunto.id} value={assunto.id}>{assunto.nome}</option>)}
+                        {opcoesDeAssunto.separados.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
                       </optgroup>
                     )}
                   </select>
@@ -1290,6 +1289,7 @@ const [
                   {assuntoComAula ? (
                     <div className="central-assunto-escolhido">
                       <output aria-label="Assunto e aula">{assuntoComAula}</output>
+                      {aulaSelecionada && <OrigemAula aula={aulaSelecionada}/>}
                       {aulaSelecionada && !mostrarAulas && aulaVista(aulaSelecionada) &&
                         <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
                       {!estado.ativo && <button type="button" onClick={() => {
@@ -1333,7 +1333,7 @@ const [
                         <input type="radio" name="aula-da-sessao" value={aula.id}
                           checked={aulaSelecionada?.id === aula.id}
                           onChange={() => selecionarAula(aula.id)}/>
-                        <span>{titulo}
+                        <span>{titulo} <OrigemAula aula={aula}/>
                           {vista && <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
                           {!vista && <small>{aula.progresso?.status === "em_andamento" ? "Em andamento" : "Ainda não vista"}</small>}
                           {!url && <small>Sem link de aula</small>}
@@ -1341,7 +1341,7 @@ const [
                       </label>
                       {url && <a href={url} target="_blank" rel="noopener noreferrer"
                         aria-label={"Selecionar e abrir " + titulo} onClick={() => selecionarAula(aula.id)}>
-                        <ExternalLink size={18} aria-hidden="true" />
+                        <IconeRecurso recurso={{ url, categoriaLink: "aula" }} />
                       </a>}
                     </li>;
                   })}
@@ -1634,7 +1634,8 @@ const [
                   )
                 }
               >
-                {nomeAula ? "Abrir " + nomeAula : "🎥 Aula"}
+                <IconeRecurso recurso={{ url: urlAulaPrincipal, categoriaLink: "aula" }} />
+                {nomeAula ? "Abrir " + nomeAula : "Aula"}
               </button>
             )}
 
@@ -1650,7 +1651,8 @@ const [
                   )
                 }
               >
-                {variasAulas ? "Questões do assunto" : "📝 Questões"}
+                <IconeEstudo tipo="questoes" />
+                {variasAulas ? "Questões do assunto" : "Questões"}
               </button>
             )}
 
@@ -2232,7 +2234,7 @@ function BotaoTipo({
   onClick,
 }: {
   ativo: boolean;
-  icone: string;
+  icone: React.ReactNode;
   texto: string;
   onClick: () => void;
 }) {
@@ -2246,7 +2248,7 @@ function BotaoTipo({
       }
       onClick={onClick}
     >
-      <span>{icone}</span>
+      {icone}
       <strong>{texto}</strong>
     </button>
   );
