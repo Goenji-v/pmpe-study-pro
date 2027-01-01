@@ -1,3 +1,4 @@
+import { pendentesUnicasPorAssunto } from "./revisoesAssuntoPrincipal";
 import type { AulaAssunto, Materia, Revisao, SessaoEstudo } from "../types";
 import type { CronogramaGeradoIA, PeriodoCronogramaIA, TarefaCronogramaIA } from "../services/cronogramaIAService";
 
@@ -61,8 +62,7 @@ export function montarTaticoSoldadoPMPE({
     ? []
     : [dias[0], dias[Math.floor((dias.length - 1) / 2)], dias[dias.length - 1]]);
   const limite = Math.max(20, Math.min(600, Math.floor(minutos)));
-  const filaRevisoes = revisoes.filter((revisao) =>
-    !revisao.concluida && !revisao.integradaEmId && !ehRedacaoNoTatico(revisao.materia))
+  const filaRevisoes = pendentesUnicasPorAssunto(revisoes).filter(revisao => !ehRedacaoNoTatico(revisao.materia))
     .sort((a, b) => a.dataPrevista.localeCompare(b.dataPrevista));
   const tarefas: TarefaCronogramaIA[] = [];
   const aulasAlocadas = new Set<string>();

@@ -691,3 +691,17 @@ html[data-study-base-theme="claro"][data-study-theme="padrao"] .revisoes-histori
 html[data-study-base-theme="claro"][data-study-theme="padrao"] .revisoes-historico-integracao-lista strong { color: #1c304d; }
 html[data-study-base-theme="claro"][data-study-theme="padrao"] .revisoes-historico-integracao-lista > div { background: #e1ebf8; }
 html[data-study-base-theme="claro"][data-study-theme="padrao"] .revisoes-historico-integracao-lista span { color: #536780; }
+
+.revisao-card .revisao-topicos {
+  margin: 8px 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--spn-gold, #ffc518);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.revisao-card .revisao-topicos strong { font-size: 14px; }
+.revisao-card .revisao-topicos ul {
+  margin: 3px 0 0;
+  padding-inline-start: 18px;
+  font-size: 14px;
+}

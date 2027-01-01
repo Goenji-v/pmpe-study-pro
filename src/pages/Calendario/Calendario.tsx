@@ -1,3 +1,4 @@
+import { pendentesUnicasPorAssunto, tituloDoCiclo } from "../../utils/revisoesAssuntoPrincipal";
 import { agruparEventosCalendario } from "../../utils/agruparEventosCalendario";
 import { useNavigate } from "react-router-dom";
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
@@ -74,11 +75,15 @@ export default function Calendario() {
   const {
     questoes,
     sessoes,
-    revisoes,
+    revisoes: registrosRevisao,
     simulados,
     configuracoes,
     missoesConcluidas,
   } = useApp();
+  const revisoes = useMemo(() => [
+    ...registrosRevisao.filter(r => r.concluida),
+    ...pendentesUnicasPorAssunto(registrosRevisao).map(r => ({...r, assunto: tituloDoCiclo(r, registrosRevisao)})),
+  ], [registrosRevisao]);
   const programacao = useMemo(() => indexarPlanoPorData(planoAtivo, configuracoes.dataInicioPlano), [planoAtivo, configuracoes.dataInicioPlano]);
   const datasPlano = [...programacao.keys()].sort();
   const horizonte = horizonteDepoisDaProva(planoAtivo, configuracoes.dataInicioPlano, configuracoes.dataProva, missoesConcluidas);

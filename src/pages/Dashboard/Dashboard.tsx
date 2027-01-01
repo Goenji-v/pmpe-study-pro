@@ -1,5 +1,5 @@
 import PermissaoNotificacoes from "../../components/NotificationCenter/PermissaoNotificacoes";
-import { pendentesUnicasPorAssunto } from "../../utils/revisoesAssuntoPrincipal";
+import { pendentesUnicasPorAssunto, tituloDoCiclo } from "../../utils/revisoesAssuntoPrincipal";
 import AvisoContinuidadeRevisoes from "../../components/AvisoContinuidadeRevisoes";
 import { usePlanoAtivo } from "../../hooks/usePlanoAtivo";
 import { armazenamentoSessaoDaConta as sessionStorage } from "../../services/armazenamentoConta";
@@ -658,7 +658,7 @@ function iniciarProximaAulaPortugues() {
               <button type="button" key={revisao.id} onClick={() => navigate("/revisoes")}>
                 <span className="dashboard-pro-review-calendar" aria-hidden="true">▣</span>
                 <small className={`dashboard-pro-review-status ${status.classe}`}>{status.texto}</small>
-                <b className="dashboard-pro-review-title">{revisao.assunto}</b>
+                <b className="dashboard-pro-review-title">{tituloDoCiclo(revisao, revisoes)}</b>
                 {rotuloOrigemRevisaoSimulado(revisao, nomesSimulados) && (
                   <small className="dashboard-pro-review-origin">
                     {rotuloOrigemRevisaoSimulado(revisao, nomesSimulados)}

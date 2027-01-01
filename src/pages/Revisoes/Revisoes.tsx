@@ -21,6 +21,7 @@ import { materiasEquivalentes } from "../../utils/uniaoGradeEstudos";
 import { planejarRevisaoPendente } from "../../utils/revisaoAdaptativa";
 import { montarHistoricoRevisaoIntegrado } from "../../utils/historicoRevisoesIntegrado";
 import {
+  assuntosDoCiclo, etapaDoCiclo, tituloDoCiclo,
   pendentesUnicasPorAssunto,
   revisoesDoMesmoAssunto,
   tituloAssuntoPrincipal,
@@ -173,7 +174,7 @@ export default function Revisoes() {
         revisaoId: revisao.id,
         tipo: "revisao",
         formatoRevisao: plano.formatoInicial,
-        objetivo: `Revisar ${dados.assunto}`,
+        objetivo: "Revisar " + (assuntosDoCiclo(revisao, revisoes).join(" · ") || dados.assunto),
         observacao: `Revisão etapa ${revisao.etapa} · ${plano.titulo}`,
       })
     );
@@ -192,7 +193,7 @@ export default function Revisoes() {
       JSON.stringify({
         materia: dados.materia,
         modulo: dados.modulo,
-        assunto: tituloAssuntoPrincipal(revisao),
+        assunto: assuntosDoCiclo(revisao, revisoes).join(" · ") || tituloAssuntoPrincipal(revisao),
         quantidade,
         origemRevisao: {
           ...dados,
@@ -208,8 +209,9 @@ export default function Revisoes() {
 
   function concluirRevisao(revisao: Revisao, desempenho: DesempenhoRevisao) {
     const relacionadas = revisoesDoMesmoAssunto(revisoes, revisao);
+    const assunto = tituloDoCiclo(revisao, revisoes, tituloAssuntoPrincipal(revisao));
     if (relacionadas.length > 1 && !window.confirm(
-      "Concluir a revisão única de " + tituloAssuntoPrincipal(revisao) +
+      "Concluir a revisão única de " + assunto +
       "? Os " + relacionadas.length + " registros pendentes serão vinculados ao mesmo ciclo " +
       "sem apagar datas, etapas ou registros anteriores. Será agendado apenas um próximo retorno."
     )) return;
@@ -232,9 +234,10 @@ export default function Revisoes() {
   }
 
   function reagendar(revisao: Revisao, dias: number) {
-    setRevisoes((anteriores) =>
-      anteriores.map((item) => (item.id === revisao.id ? reagendarRevisao(item, dias) : item))
-    );
+    setRevisoes((anteriores) => {
+      const ids = new Set(revisoesDoMesmoAssunto(anteriores, revisao).map(item => item.id));
+      return anteriores.map(item => ids.has(item.id) ? reagendarRevisao(item, dias) : item);
+    });
     showToast(`Revisão reagendada para daqui a ${dias} dia(s).`, "success");
   }
 
@@ -435,7 +438,7 @@ function GrupoRevisoes({
       (item.dataConclusao && new Date(item.dataConclusao).toDateString() === hoje));
     return new Map(revisoes.map((revisao) => {
       const relacionadas = revisoesDoMesmoAssunto(revisoesBase, revisao);
-      const etapaEfetiva = Math.min(revisao.etapa, ...relacionadas.map((item) => item.etapa));
+      const etapaEfetiva = etapaDoCiclo(revisao, relacionadas);
       const idsRelacionados = new Set(relacionadas.map((item) => item.id));
       const revisoesParaPrevisao = relacionadas.length > 1
         ? revisoesDaAgenda.filter((item) => !idsRelacionados.has(item.id) || item.id === revisao.id)
@@ -479,7 +482,8 @@ function GrupoRevisoes({
           const mostrandoOpcoes = opcoesId === revisao.id;
           const plano = planejarRevisaoPendente(revisao);
           const {relacionadas, etapaEfetiva, previsaoDificil, previsaoMedia, previsaoFacil} = previsoesPorRevisao.get(revisao.id)!;
-          const assuntoPrincipal = tituloAssuntoPrincipal(revisao);
+          const topicos = assuntosDoCiclo(revisao, revisoesBase);
+          const assuntoPrincipal = tituloDoCiclo(revisao, revisoesBase, tituloAssuntoPrincipal(revisao));
           const quando =
             diferenca < 0
               ? `Atrasada há ${Math.abs(diferenca)} dia(s)`
@@ -496,7 +500,12 @@ function GrupoRevisoes({
                 <strong>{revisao.materia}</strong>
                 {revisao.modulo && <small className="revisao-caminho">{revisao.modulo}</small>}
                 <p>{assuntoPrincipal}</p>
-                {relacionadas.length > 1 && (
+                {topicos.length > 1 ? (
+                  <div className="revisao-topicos">
+                    <strong>Revisão única · {topicos.length} assuntos</strong>
+                    <ul>{topicos.map(nome => <li key={nome}>{nome}</li>)}</ul>
+                  </div>
+                ) : relacionadas.length > 1 && (
                   <small className="revisao-assunto-principal-nota">
                     {relacionadas.length} registros do mesmo assunto · uma revisão e um próximo retorno
                   </small>
@@ -743,11 +752,11 @@ function HistoricoRevisao({
       <div className="revisao-historico-cabecalho">
         <div>
           <strong>📋 Histórico integrado deste assunto</strong>
-          <span>{tituloAssuntoPrincipal(revisaoAtual)}</span>
+          <span>{tituloDoCiclo(revisaoAtual, revisoes, tituloAssuntoPrincipal(revisaoAtual))}</span>
         </div>
         <small>
           {itens.length} registro(s) · {itens.filter((item) => item.revisao.concluida).length} concluída(s)
-          {" · "}{itens.filter((item) => !item.revisao.concluida && !item.revisao.integradaEmId).length} pendente(s)
+          {" · "}{pendentesUnicasPorAssunto(itens.map(item => item.revisao)).length} pendente(s)
         </small>
       </div>
 

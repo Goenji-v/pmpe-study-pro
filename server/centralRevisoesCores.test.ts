@@ -21,7 +21,7 @@ test("grupos recebem cores distintas, com rótulos acessíveis por texto", () =>
 
 test("identificação separa matéria, assunto, data, módulo e origem do simulado", () => {
   assert.match(central, /central-estudos-revisao-materia/);
-  assert.match(central, /\{revisao\.assunto\}/);
+  assert.match(central, /\{tituloDoCiclo\(revisao, revisoes\)\}/);
   assert.match(central, /<time className="central-estudos-revisao-etiqueta"/);
   assert.match(central, /rotuloOrigemRevisaoSimulado\(revisao, nomesSimulados\)/);
   assert.match(css, /central-estudos-revisao-etiquetas/);
