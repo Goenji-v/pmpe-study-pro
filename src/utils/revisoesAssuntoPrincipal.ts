@@ -6,7 +6,20 @@ import { idBlocoRdc, identificarBlocoConteudo, topicoSeguranca } from "./blocosC
 import { identidadeDaDisciplina } from "./identidadeConteudo";
 
 type Referencia = Pick<Revisao, "materia" | "assunto"> &
-  Partial<Pick<Revisao, "assuntoId" | "escopoGrupo" | "revisaoIndividualDoAssunto" | "origemSimulado" | "id" | "integradaEmId">>;
+  Partial<Pick<Revisao, "assuntoId" | "moduloId" | "modulo" | "escopoGrupo" | "revisaoIndividualDoAssunto" | "origemSimulado" | "id" | "integradaEmId">>;
+
+const cicloFonologia = "portugues:fonologia";
+
+// A restauração usou IDs individuais para preservar as aulas da Rota.
+// Só esta lista explícita compartilha um retorno. A grade e as aulas não mudam.
+function blocoPortuguesRecuperado(ref: Referencia) {
+  const recuperado = ref.assuntoId?.startsWith("individual:historico-");
+  if (ref.assuntoId?.startsWith("individual:") && !recuperado) return false;
+  if (chaveDaMateria(ref.materia) !== "portugues") return false;
+  if (!recuperado && !ref.moduloId?.startsWith("modulo-pessoal-") &&
+      normalizarTopicoIntegrado(ref.modulo ?? "") !== "meus assuntos") return false;
+  return /^(?:fonologia(?: e silabas?)?|silabas?|formacao (?:d[ae]s? )?silabas?|silaba e divisao silabica|fundamentos d[ae] morfologia|fonemas letras e sons da fala|encontros vocalicos|digrafo e encontro consonantal)$/.test(normalizarTopicoIntegrado(ref.assunto));
+}
 
 /**
  * Chave estável do ASSUNTO principal, e não da aula ou do ID do conteúdo.
@@ -15,13 +28,13 @@ type Referencia = Pick<Revisao, "materia" | "assunto"> &
  * independentes quando não fizerem parte destas famílias.
  */
 export function chaveAssuntoPrincipal(revisao: Referencia): string | null {
+  if (revisao.escopoGrupo || revisao.origemSimulado || revisao.integradaEmId || revisao.id?.startsWith("ia-")) return null;
+  if (blocoPortuguesRecuperado(revisao)) return cicloFonologia;
   if (revisao.assuntoId?.startsWith("individual:")) return null;
-  if (!revisao.escopoGrupo && !revisao.origemSimulado && !revisao.integradaEmId && !revisao.id?.startsWith("ia-") &&
-      identidadeDaDisciplina(revisao.materia) === "legislacao") {
+  if (identidadeDaDisciplina(revisao.materia) === "legislacao") {
     const identidade = identificarBlocoConteudo(revisao.materia,revisao.assunto);
     if (identidade.status === "identificado") return identidade.id;
   }
-  if (revisao.escopoGrupo || revisao.origemSimulado || revisao.integradaEmId || revisao.id?.startsWith("ia-")) return null;
   // A grade RDC marca o bloco como individual. Ele ainda corresponde às aulas antigas.
   if (chaveDaMateria(revisao.materia) === "informatica" &&
       (revisao.assuntoId === idBlocoRdc ||
@@ -92,6 +105,38 @@ export function revisoesDoMesmoAssunto(
   );
 }
 
+/** Inclui os títulos das pendências vinculadas nas próximas rodadas, sem
+ * usar o texto de exibição como ID de uma aula ou destino de materiais. */
+export function referenciasDoCiclo(revisao: Revisao, revisoes: readonly Revisao[]): Revisao[] {
+  if (chaveAssuntoPrincipal(revisao) !== cicloFonologia) return [];
+  const referencias = new Map<string, Revisao>();
+  for (const item of revisoes) {
+    if (item.concluida && !item.integradaEmId) continue;
+    if (chaveAssuntoPrincipal(item.integradaEmId ? {...item, integradaEmId:undefined} : item) !== cicloFonologia) continue;
+    const chave = normalizarTopicoIntegrado(item.assunto);
+    if (!item.integradaEmId || !referencias.has(chave)) referencias.set(chave,item);
+  }
+  return referencias.size > 1 ? [...referencias.values()] : [];
+}
+
+export function assuntosDoCiclo(revisao: Revisao, revisoes: readonly Revisao[]) {
+  return referenciasDoCiclo(revisao, revisoes).map(item => item.assunto);
+}
+
+export function tituloDoCiclo(revisao: Revisao, revisoes: readonly Revisao[], padrao = revisao.assunto) {
+  const nomes = assuntosDoCiclo(revisao,revisoes);
+  if (!nomes.length) return padrao;
+  return nomes.some(nome => /morfologia/.test(normalizarTopicoIntegrado(nome)))
+    ? "Fonologia, sílaba e fundamentos da morfologia" : "Fonologia e Sílaba";
+}
+
+export function etapaDoCiclo(principal: Revisao, relacionadas: readonly Revisao[]) {
+  // Recuperar pendências antigas não reinicia a manutenção já alcançada.
+  if (chaveAssuntoPrincipal(principal) === cicloFonologia &&
+      (principal.manutencao || relacionadas.some(r => r.manutencao))) return 5;
+  return relacionadas.reduce((menor, r) => r.etapa < menor ? r.etapa : menor, principal.etapa);
+}
+
 function prioridade(revisao: Revisao): number {
   const instante = new Date(revisao.dataPrevista).getTime();
   return Number.isFinite(instante) ? instante : Number.POSITIVE_INFINITY;
@@ -107,11 +152,19 @@ export function pendentesUnicasPorAssunto(revisoes: readonly Revisao[]): Revisao
     (a, b) => prioridade(a) - prioridade(b) || a.etapa - b.etapa || a.id.localeCompare(b.id)
   );
   const exibidas: Revisao[] = [];
-  const vistos = new Set<string>();
+  const vistos = new Map<string,number>();
   for (const revisao of ordenadas) {
     const chave = chaveAssuntoPrincipal(revisao);
-    if (chave && vistos.has(chave)) continue;
-    if (chave) vistos.add(chave);
+    const indice = chave ? vistos.get(chave) : undefined;
+    if (indice !== undefined) {
+      const atual = exibidas[indice];
+      if (chave === cicloFonologia && revisao.manutencao && !atual.manutencao) {
+        // A agenda usa a primeira data devida e o cartão com a nota de manutenção.
+        exibidas[indice] = { ...revisao, dataPrevista: atual.dataPrevista };
+      }
+      continue;
+    }
+    if (chave) vistos.set(chave,exibidas.length);
     exibidas.push(revisao);
   }
   return exibidas;
@@ -129,10 +182,7 @@ export function integrarPendenciasNaConclusao(params: {
 }): { revisoes: Revisao[]; etapaMaisConservadora: Revisao["etapa"]; quantidadeIntegradas: number } {
   const { revisoes, revisaoPrincipal, agora } = params;
   const grupo = revisoesDoMesmoAssunto(revisoes, revisaoPrincipal);
-  const etapaMaisConservadora = grupo.reduce(
-    (menor, revisao) => (revisao.etapa < menor ? revisao.etapa : menor),
-    revisaoPrincipal.etapa
-  );
+  const etapaMaisConservadora = etapaDoCiclo(revisaoPrincipal, grupo);
   const idsIntegradas = new Set(
     grupo.filter((r) => r.id !== revisaoPrincipal.id).map((r) => r.id)
   );

@@ -29,6 +29,7 @@ import "./CentralEstudosModal.css";
 
 import MateriaisDoAssunto from "../../components/MateriaisDoAssunto/MateriaisDoAssunto";
 import { formatarDataRevisao } from "../../utils/revisoes";
+import { assuntosDoCiclo, referenciasDoCiclo, tituloDoCiclo } from "../../utils/revisoesAssuntoPrincipal";
 import { resumoRevisoesDaCentral } from "../../utils/revisoesCentral";
 import { localizarReferenciaCanonica } from "../../services/conteudos/sincronizacaoCanonica";
 import { rotuloOrigemRevisaoSimulado, useNomesSimuladosDeRevisoes } from "../../utils/origemRevisaoSimulado";
@@ -455,6 +456,17 @@ const [
   }, [assuntosComModulo, materiaSelecionada, estado.moduloId, estado.assunto, estado.assuntoId, estado.revisaoId]);
 
   const assuntoSelecionado = selecaoAssunto?.assunto;
+  const outrosDoCiclo = useMemo(() => {
+    if (estado.tipo !== "revisao" || !estado.revisaoId || !materiaSelecionada) return [];
+    const atual = revisoes.find(r => r.id === estado.revisaoId);
+    if (!atual) return [];
+    const ids = new Set(referenciasDoCiclo(atual, revisoes).map(r => r.assuntoId));
+    return assuntosComModulo.filter(({assunto}) => assunto.id !== assuntoSelecionado?.id &&
+      (ids.has(assunto.id) || assunto.idsLegados?.some(id => ids.has(id))));
+  }, [estado.revisaoId, estado.tipo, materiaSelecionada, revisoes, assuntosComModulo, assuntoSelecionado]);
+  const [consulta, setConsulta] = useState<{revisaoId?:string; assuntoId:string}>();
+  const apoio = consulta && consulta.revisaoId === estado.revisaoId
+    ? outrosDoCiclo.find(item => item.assunto.id === consulta.assuntoId) : undefined;
 
   const aulasDisponiveis = useMemo(
     () =>
@@ -560,7 +572,7 @@ const [
       assuntoId: revisao.assuntoId,
       tipo: "revisao", revisaoId: revisao.id,
       formatoRevisao: plano.formatoInicial,
-      objetivo: "Revisar " + revisao.assunto,
+      objetivo: "Revisar " + (assuntosDoCiclo(revisao, revisoes).join(" · ") || revisao.assunto),
       observacao: "Revisão etapa " + revisao.etapa + " · " + plano.titulo,
     });
     setMostrarRevisoes(false);
@@ -1433,7 +1445,7 @@ const [
                               <strong className="central-estudos-revisao-titulo">
                                 <span className="central-estudos-revisao-materia">{revisao.materia}</span>
                                 <span aria-hidden="true"> · </span>
-                                {revisao.assunto}
+                                {tituloDoCiclo(revisao, revisoes)}
                               </strong>
                               <div className="central-estudos-revisao-etiquetas">
                                 {revisao.modulo && (
@@ -1616,6 +1628,33 @@ const [
             pdfDoConteudo={assuntoSelecionado?.pdf}
             onAtalhosCarregados={setAtalhosMateriais}
           />
+
+          {materiaSelecionada && outrosDoCiclo.length > 0 && (
+            <section className="central-apoio-ciclo" aria-label="Outros materiais desta revisão">
+              <strong>Consultar outros assuntos da revisão</strong>
+              {outrosDoCiclo.map(({assunto}) => (
+                <button key={assunto.id} type="button" aria-expanded={apoio?.assunto.id === assunto.id}
+                  onClick={() => setConsulta(apoio?.assunto.id === assunto.id ? undefined
+                    : {revisaoId:estado.revisaoId, assuntoId:assunto.id})}>
+                  {assunto.nome}
+                </button>
+              ))}
+              {apoio && <MateriaisDoAssunto key={apoio.assunto.id}
+                materia={materiaSelecionada.nome} materiaId={materiaSelecionada.id}
+                materiaIdsLegados={materiaSelecionada.idsLegados}
+                modulo={apoio.modulo.nome} moduloId={apoio.modulo.id}
+                assunto={apoio.assunto.nome} assuntoId={apoio.assunto.id}
+                assuntoIdsLegados={apoio.assunto.idsLegados}
+                assuntoNomesAlternativos={apoio.assunto.nomesAlternativos}
+                identidadeConteudoId={apoio.assunto.identidadeConteudo?.id}
+                materiaisDoConteudo={[...(apoio.assunto.materiais ?? []),
+                  ...(apoio.assunto.aulas ?? []).flatMap(aula => aula.url ? [{
+                    id:aula.id, tipo:"link" as const, nome:aula.nome, url:aula.url, criadoEm:""
+                  }] : [])]}
+                pdfDoConteudo={apoio.assunto.pdf}
+              />}
+            </section>
+          )}
 
           {emFoco && <label className="central-foco-notas">Anotações da sessão
             <textarea value={estado.observacao??""} rows={6} placeholder="Anote o que você quer lembrar…"

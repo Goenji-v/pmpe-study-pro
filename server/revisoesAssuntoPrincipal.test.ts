@@ -2,13 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Revisao } from "../src/types/index.ts";
 import {
+  assuntosDoCiclo, etapaDoCiclo, tituloDoCiclo,
   chaveAssuntoPrincipal,
   integrarPendenciasNaConclusao,
   pendentesUnicasPorAssunto,
   revisoesDoMesmoAssunto,
   tituloAssuntoPrincipal,
 } from "../src/utils/revisoesAssuntoPrincipal.ts";
-import { concluirRevisaoNaLista, criarProximaRevisao } from "../src/utils/revisoes.ts";
+import { montarHistoricoRevisaoIntegrado } from "../src/utils/historicoRevisoesIntegrado";
+import { existeHistoricoDoAssunto } from "../src/utils/historicoAssuntoEquivalente";
+import { auditarContinuidadeRevisoes } from "../src/utils/continuidadeRevisoes";
+import { resumoRevisoesDaCentral } from "../src/utils/revisoesCentral";
+import { redistribuirRevisoesPendentes, concluirRevisaoNaLista, criarProximaRevisao } from "../src/utils/revisoes.ts";
 
 const dia = "2026-11-17T15:00:00.000Z";
 const diaFuturo = "2026-12-10T15:00:00.000Z";
@@ -121,4 +126,64 @@ test("duplicatas exatas de Como estudar História têm um próximo retorno sem a
   assert.equal(resultado.revisoes.find(x=>x.id===b.id)?.integradaEmId,a.id);
   assert.equal(resultado.revisoes.find(x=>x.id===b.id)?.dataPrevista,b.dataPrevista);
   assert.equal(resultado.revisoes.find(x=>x.id===b.id)?.concluida,false);
+});
+
+function portuguesRecuperado() {
+  return ["Fonologia e Sílaba", "Fundamentos da morfologia", "Sílaba"].map((nome,i) => ({
+    ...nova("pt"+i, "Língua Portuguesa", nome, i===2 ? 5 : 2),
+    materiaId:"pt", moduloId:"modulo-pessoal-pt", modulo:"Meus assuntos",
+    assuntoId:"individual:historico-portugues-"+i, revisaoIndividualDoAssunto:true,
+    ...(i===2 ? {manutencao:true, certas:4, erradas:6} : {}),
+  }));
+}
+
+test("três retornos de Português formam uma revisão em manutenção e um único próximo retorno", () => {
+  const lista=portuguesRecuperado();
+  const original=structuredClone(lista);
+  const [atual] = pendentesUnicasPorAssunto(lista);
+  assert.equal(atual.id,"pt2");
+  assert.equal(atual.certas,4);
+  assert.equal(resumoRevisoesDaCentral(lista,hoje).totalPendentes,1);
+  assert.equal(etapaDoCiclo(atual,lista),5);
+  assert.equal(tituloDoCiclo(atual,lista),"Fonologia, sílaba e fundamentos da morfologia");
+  assert.deepEqual(assuntosDoCiclo(atual,lista),lista.map(r=>r.assunto));
+  assert.equal(existeHistoricoDoAssunto([atual],lista[1],true),true);
+  for(const [desempenho,dias] of [["dificil",10],["facil",15]] as const) {
+    const resultado=concluirRevisaoNaLista({revisoes:lista,revisaoId:atual.id,desempenho,limiteDiario:1,agora:hoje,proximaId:"volta"});
+    assert.equal(resultado.filter(r=>r.concluida).length,1);
+    assert.equal(resultado.filter(r=>r.integradaEmId===atual.id).length,2);
+    assert.equal(resultado.filter(r=>!r.concluida&&!r.integradaEmId).length,1);
+    const [proxima]=pendentesUnicasPorAssunto(resultado);
+    assert.equal(proxima.id,"volta");
+    assert.equal(proxima.manutencao,true);
+    assert.equal(proxima.etapa,5);
+    const retorno=new Date(hoje);
+    retorno.setDate(retorno.getDate()+dias);
+    assert.equal(new Date(proxima.dataPrevista).toDateString(),retorno.toDateString());
+    assert.equal(montarHistoricoRevisaoIntegrado(proxima,resultado,[]).length,4);
+    assert.equal(assuntosDoCiclo(proxima,resultado).length,3);
+    const assuntos=lista.map(r=>({id:r.assuntoId,nome:r.assunto,concluido:true, prioridade:"media" as const}));
+    assert.equal(auditarContinuidadeRevisoes({materias:[{id:"pt",nome:"Português",assuntos}],revisoes:resultado,sessoes:[]}).lacunas.length,0);
+  }
+  assert.deepEqual(lista,original);
+});
+
+test("a data mais próxima aparece sem alterar as datas de origem ou antecipar a manutenção gravada",()=>{
+  const lista=portuguesRecuperado();
+  lista[2].dataPrevista=diaFuturo;
+  const [cartao]=pendentesUnicasPorAssunto(lista);
+  assert.equal(cartao.dataPrevista,dia);
+  assert.equal(cartao.manutencao,true);
+  assert.equal(redistribuirRevisoesPendentes(lista,3).find(r=>r.id==="pt2")?.dataPrevista,diaFuturo);
+  assert.equal(lista[2].dataPrevista,diaFuturo);
+});
+
+test("o ciclo pessoal aceita formação de sílabas, mas protege outro curso, divisões explícitas, simulados e outros temas",()=>{
+  const [a,b,c]=portuguesRecuperado();
+  assert.equal(chaveAssuntoPrincipal({...c,assunto:"Formação de sílabas"}),chaveAssuntoPrincipal(a));
+  for(const fora of [{...a,assunto:"Substantivo"},{...c,assunto:"Ortografia"},{...b,assunto:"Análise morfológica"},
+    {...c,assuntoId:"individual:separado"},{...c,materia:"História"},{...c,id:"ia-teste"},
+    {...b,assuntoId:"curso:outro",moduloId:"m2",modulo:"Classes de palavras"}]) {
+    assert.equal(chaveAssuntoPrincipal(fora),null);
+  }
 });

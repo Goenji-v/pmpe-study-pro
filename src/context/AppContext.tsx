@@ -2514,6 +2514,7 @@ function EstadoDaConta({
           materia: materia.nome,
           materiaId: materia.id,
           assunto: escopoRevisao.assunto,
+          moduloId: localizacao.modulo.id,
           assuntoId: escopoRevisao.assuntoId,
           escopoGrupo: escopoRevisao.escopoGrupo,
           revisaoIndividualDoAssunto,

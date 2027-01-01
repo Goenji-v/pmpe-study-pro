@@ -778,3 +778,27 @@ html[data-study-base-theme="claro"] .central-topico-feito { color:#116338; }
   padding-block: 7px;
 }
 .central-topicos li > a:has(.icone-estudo) { padding: 5px 9px; }
+
+.central-apoio-ciclo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin: 12px 0;
+  text-align: left;
+}
+.central-apoio-ciclo > strong, .central-apoio-ciclo > section { width: 100%; }
+.central-apoio-ciclo > button {
+  min-height: 44px;
+  border: 1px solid var(--spn-line, #535353);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.central-apoio-ciclo > button[aria-expanded="true"] {
+  color: #171717;
+  background: var(--spn-gold, #ffc518);
+}

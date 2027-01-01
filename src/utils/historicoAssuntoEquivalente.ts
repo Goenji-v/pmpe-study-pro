@@ -5,7 +5,7 @@ import { revisaoOriginadaDeSimulado } from "./revisoesRegulares";
 import { textoIdentidadeCurso } from "./classificacaoCurso";
 
 type Referencia = Pick<Revisao, "materia" | "assunto"> &
-  Partial<Pick<Revisao, "materiaId" | "assuntoId" | "escopoGrupo" | "revisaoIndividualDoAssunto">>;
+  Partial<Pick<Revisao, "materiaId" | "moduloId" | "assuntoId" | "escopoGrupo" | "revisaoIndividualDoAssunto">>;
 
 // Identidades persistidas antes e depois da importação da grade Soldado PMPE.
 const aulasPorId = new Map<string, string>();
@@ -73,11 +73,11 @@ export function existeHistoricoDoAssunto(revisoes: readonly Revisao[], ref: Refe
   return revisoes.some(r => {
     if (revisaoOriginadaDeSimulado(r) || r.integradaEmId) return false;
     if (Boolean(r.escopoGrupo) !== Boolean(ref.escopoGrupo)) return false;
+    if (principal && chaveAssuntoPrincipal(r) === principal) return true;
     if (ref.assuntoId?.startsWith("individual:") || r.assuntoId?.startsWith("individual:")) {
       return r.assuntoId===ref.assuntoId && r.materiaId===ref.materiaId;
     }
     if (chave && chaveEquivalenciaRdc(r) === chave) return true;
-    if (principal && chaveAssuntoPrincipal(r) === principal) return true;
     if (!ref.materiaId || r.materiaId !== ref.materiaId) return false;
     if (ref.assuntoId && r.assuntoId === ref.assuntoId) return true;
     // IDs distintos com mesmo título exato dentro da matéria também são equivalentes.

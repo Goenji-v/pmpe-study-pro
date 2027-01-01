@@ -329,8 +329,7 @@ export function concluirRevisaoNaLista(params: {
   const atualizadas = revisoes.map((item) => item.id === revisaoId ? concluida : item);
   // Um registro confirmado encerra UMA revisão do assunto principal.
   // Os outros registros pendentes são vinculados, nunca falsamente concluídos.
-  // O ciclo seguinte usa a MENOR etapa pendente anterior para não antecipar
-  // indevidamente a conclusão do conjunto (ex.: etapas 5 + 3 -> etapa 4).
+  // O ciclo seguinte usa a mesma etapa efetiva mostrada na agenda.
   const integradas = integrarPendenciasNaConclusao({
     revisoes: atualizadas,
     revisaoPrincipal: concluida,
@@ -534,6 +533,7 @@ export function redistribuirRevisoesPendentes(
   const preservadas = revisoes.filter(
     (revisao) => !revisao.concluida && !idsAtivos.has(revisao.id)
   );
+  const originais = new Map(revisoes.map(r => [r.id, r]));
   const fixas = ativas.filter((revisao) => revisao.manutencao || revisao.retomada?.prioridadeHoje);
   const idsFixos = new Set(fixas.map((revisao) => revisao.id));
   const pendentes = ativas.filter((revisao) => !idsFixos.has(revisao.id))
@@ -582,7 +582,7 @@ export function redistribuirRevisoesPendentes(
     };
   });
 
-  return [...fixas, ...reorganizadas, ...preservadas, ...concluidas];
+  return [...fixas.map(r => originais.get(r.id)!), ...reorganizadas, ...preservadas, ...concluidas];
 }
 
 export function inicioDoDia(data: Date) {

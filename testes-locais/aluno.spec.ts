@@ -1740,3 +1740,51 @@ test("módulo automático de Português mantém os vínculos pessoais e importad
   await expect(assuntos).not.toContainText("Acentuação");
   await expect(assuntos).not.toContainText("Ortografia");
 });
+
+test("Português reúne três pendências em uma manutenção, inclusive após sincronizar", async ({page,context})=>{
+  const nuvem=nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado=nuvem.ler()!;
+  const nomes=["Fonologia e Sílaba","Fundamentos da morfologia","Sílaba"];
+  const assuntos=nomes.map((nome,i)=>({nome,id:"individual:historico-portugues-"+i,prioridade:"media",concluido:true,origemConteudo:"manual",
+    aulas:[{id:"aula"+i,nome:"Parte "+i,concluida:true,ordem:1,url:"https://example.invalid/"+i}]}));
+  const modulo={nome:"Meus assuntos",id:"modulo-pessoal-pt",ordem:1,assuntos};
+  estado.materias=[{id:"pt",nome:"Língua Portuguesa",assuntos,modulos:[modulo]}];
+  const data=new Date(Date.now()-86400000).toISOString();
+  estado.revisoes=assuntos.map((a,i)=>({
+    id:"pt-"+i,materiaId:"pt",materia:"Língua Portuguesa",assunto:a.nome,assuntoId:a.id,
+    modulo:modulo.nome,moduloId:modulo.id,etapa:i===2?5:2,dataCriacao:data,dataPrevista:data,
+    concluida:false,revisaoIndividualDoAssunto:true,...(i===2?{manutencao:true,certas:4,erradas:6}:{})
+  }));
+  estado.syncRevision++;
+  const premio=page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click()});
+  await page.goto("/revisoes");
+  const cartao=page.locator("article.revisao-card");
+  await expect(cartao).toHaveCount(1);
+  await expect(cartao.locator(".revisao-topicos li")).toHaveText(nomes);
+  await expect(cartao).toContainText("Manutenção após etapa 5");
+  await expect(cartao).toContainText("4 acerto(s) de 10 (40%)");
+  await cartao.locator(".revisao-historico-toggle").click();
+  await expect(cartao.locator(".revisao-historico-item")).toHaveCount(3);
+  await cartao.locator(".revisao-iniciar").click();
+  await expect(page).toHaveURL(/central-estudos/);
+  await expect(page.getByText(/Objetivo.*Fundamentos da morfologia/i)).toBeVisible();
+  const apoio=page.locator(".central-apoio-ciclo");
+  await apoio.getByRole("button",{name:"Fundamentos da morfologia"}).click();
+  await expect(apoio).toContainText("Parte 1");
+  await expect(apoio).not.toContainText("Parte 2");
+  await page.goto("/revisoes");
+  await cartao.locator(".revisao-concluir-toggle").click();
+  page.once("dialog",async d=>{await d.accept()});
+  await cartao.locator(".avaliacao-dificil").click();
+  await expect.poll(()=>nuvem.ler()?.revisoes.length).toBe(4);
+  await page.reload();
+  await expect(cartao).toHaveCount(1);
+  await expect(cartao.locator(".revisao-topicos li")).toHaveCount(3);
+  await expect(cartao).toContainText("Manutenção após etapa 5");
+  await expect(page.locator(".revisao-concluida")).toHaveCount(1);
+  await expect(page.locator(".revisoes-historico-integracao")).toContainText("vinculados (2)");
+});
