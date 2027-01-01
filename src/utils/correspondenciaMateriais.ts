@@ -49,6 +49,10 @@ export function materialCorrespondeAoAssunto(
     if (material.assuntoId?.startsWith("individual:") || (material.assuntoId && referencia.assuntoId?.startsWith("individual:"))) return false;
     const identidade = identificarBlocoConteudo(referencia.materia,material.assunto);
     if (identidade.status === "identificado" && identidade.id === referencia.identidadeConteudoId) return true;
+    // Alguns títulos do plano antigo resolvem primeiro para o nome do curso
+    // e só então para a identidade do catálogo (Word, Equivalências).
+    if (identidade.status === "identificado" && identidade.id.includes("/nome/") &&
+        identificarBlocoConteudo(referencia.materia, identidade.nome).id === referencia.identidadeConteudoId) return true;
     return [referencia.assunto,...(referencia.assuntoNomesAlternativos ?? [])]
       .some(nome => nomeExatoNormalizado(nome) === nomeExatoNormalizado(material.assunto));
   }
@@ -79,6 +83,9 @@ export function materialPertenceAMateria(
   referencia: Pick<ReferenciaAssuntoMaterial, "materia" | "materiaId" | "materiaIdsLegados">
 ): boolean {
   if (material.materiaId && referencia.materiaId) {
+    if (material.materiaId === "historia" && referencia.materiaIdsLegados?.includes("historia-pe") &&
+        nomeExatoNormalizado(material.materia) === "historia" &&
+        ["historia", "historia pe", "historia de pernambuco"].includes(nomeExatoNormalizado(referencia.materia))) return true;
     return [referencia.materiaId,...(referencia.materiaIdsLegados ?? [])].includes(material.materiaId);
   }
   return chaveDaMateria(material.materia) === chaveDaMateria(referencia.materia);

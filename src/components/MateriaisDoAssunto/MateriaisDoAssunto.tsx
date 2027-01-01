@@ -1,3 +1,4 @@
+import { apoioDoGrupo } from "../../utils/bibliotecaHistorica";
 import { buscarReferencias } from "../../utils/distribuirMateriais";
 import { useApp } from "../../context/AppContext";
 import {
@@ -60,6 +61,7 @@ export default function MateriaisDoAssunto({
   const {configuracoes,materias} = useApp();
   const referencias=useMemo(()=>buscarReferencias(materias,configuracoes.associacoesConteudo,
     materiaId,assuntoId,assuntoIdsLegados),[materias,configuracoes.associacoesConteudo,materiaId,assuntoId,assuntoIdsLegados]);
+  const [compartilhados, setCompartilhados] = useState<MaterialEstudo[]>([]);
   const [extras,setExtras]=useState<MaterialEstudo[]>([]);
   const [
     materiais,
@@ -87,6 +89,7 @@ export default function MateriaisDoAssunto({
   async function carregar() {
     const geracao = ++geracaoRequisicao.current;
     setExtras([]);
+    setCompartilhados([]);
     if (!materia.trim()) {
       setMateriais([]);
       setErro("");
@@ -113,13 +116,16 @@ export default function MateriaisDoAssunto({
 
       // Com assunto selecionado, exibir somente vínculos confirmados.
       // Materiais dos demais assuntos permanecem intactos no cadastro.
-      const { vinculados: lista } =
-        agruparMateriaisDaDisciplina(todos, {
+      const referencia = {
           materia, materiaId, modulo, moduloId,
           assunto, assuntoId, assuntoIdsLegados,
           assuntoNomesAlternativos,identidadeConteudoId,materiaIdsLegados,
-        });
-
+      };
+      const { vinculados: lista } = agruparMateriaisDaDisciplina(todos, referencia);
+      // O cadastro coletivo fica disponível para consulta, sem virar atalho de uma aula específica.
+      const diretos = new Set(lista.map(m => m.id));
+      setCompartilhados(todos.filter(m => !diretos.has(m.id) && !referencias.nuvem.has(m.id) &&
+        apoioDoGrupo(m, referencia)));
       setMateriais(lista);
       setExtras(todos.filter(m=>referencias.nuvem.has(m.id) && !lista.some(l=>l.id===m.id)));
 
@@ -170,7 +176,7 @@ export default function MateriaisDoAssunto({
   const apoioDaRevisao = aulasEmRevisao.length > 1;
   const assuntoSelecionado = Boolean(assunto.trim());
   const materiaisComuns = assuntoSelecionado
-    ? [...separarMateriaisPorUso(materiais).vinculados,...extras]
+    ? [...materiais, ...extras, ...compartilhados]
     : materiais;
   const materiaisCurso = assuntoSelecionado
     ? listarMateriaisDaEstrutura({
@@ -256,6 +262,9 @@ export default function MateriaisDoAssunto({
                       : material.url}
                   </span>
 
+                  {compartilhados.includes(material) && (
+                    <p>Material compartilhado · {material.assunto}</p>
+                  )}
                   {material.observacao && (
                     <p>
                       {

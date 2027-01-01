@@ -20,6 +20,7 @@ import type { ProgressoMaterial } from "../../services/progressoMaterial";
 
 import { useApp } from "../../context/AppContext";
 import { listarModulosDaMateria } from "../../services/conteudos/navegarConteudos";
+import { disciplinaDoMaterial } from "../../utils/bibliotecaHistorica";
 import { chaveDaMateria } from "../../utils/desempenhoMaterias";
 import { materiasVisiveisNosEstudos } from "../../utils/destinoMissaoVisivel";
 import { selecionarCadastroMaterial } from "../../utils/cadastroMaterialVisivel";
@@ -125,9 +126,9 @@ export default function CentroMateriais() {
       setMateriaId(prefill.materiaId ?? "");
       setModuloId(prefill.moduloId ?? "");
       setAssuntoId(prefill.assuntoId ?? "");
-      if (prefill.materia) { setMateria(prefill.materia); setFiltroMateria(prefill.materia); }
-      if (prefill.modulo) { setModulo(prefill.modulo); setFiltroModulo(prefill.modulo); }
-      if (prefill.assunto) { setAssunto(prefill.assunto); setPesquisa(prefill.assunto); }
+      if (prefill.materia) { setMateria(prefill.materia); setFiltroMateria(prefill.materiaId ?? ""); }
+      if (prefill.modulo) { setModulo(prefill.modulo); }
+      if (prefill.assunto) { setAssunto(prefill.assunto); }
     } finally {
       sessionStorage.removeItem("pmpe:materiais:prefill");
     }
@@ -149,19 +150,22 @@ export default function CentroMateriais() {
   const assuntosDisponiveis = moduloAtual?.assuntos ?? [];
   const assuntoAtual = selecionarCadastroMaterial(assuntosDisponiveis, assuntoId, assunto);
 
+  const disciplinas = useMemo(() => new Map(materiais.map(material =>
+    [material, disciplinaDoMaterial(material, materias)])), [materiais, materias]);
+  const modulosBiblioteca = useMemo(() => {
+    const selecionada = materias.find(m => m.id === filtroMateria);
+    if (!selecionada) return [];
+    const nomes = new Set(listarModulosDaMateria(selecionada).map(m => m.nome));
+    for (const material of materiais) {
+      if (disciplinas.get(material)?.id === filtroMateria) nomes.add(material.modulo || "Geral");
+    }
+    return [...nomes];
+  }, [disciplinas, filtroMateria, materias, materiais]);
+
   const materiaisFiltrados = useMemo(() => {
     const termo = normalizar(pesquisa);
-
     return materiais.filter((material) => {
-      const materiaSelecionada = materias.find(
-        (item) => chaveDaMateria(item.nome) === chaveDaMateria(filtroMateria)
-      );
-      const correspondeMateria =
-        !filtroMateria ||
-        (material.materiaId && materiaSelecionada?.id
-          ? material.materiaId === materiaSelecionada?.id
-          : chaveDaMateria(material.materia) === chaveDaMateria(filtroMateria));
-
+      const correspondeMateria = !filtroMateria || disciplinas.get(material)?.id === filtroMateria;
       const correspondeModulo =
         !filtroModulo ||
         material.modulo === filtroModulo ||
@@ -173,6 +177,7 @@ export default function CentroMateriais() {
           [
             material.nome,
             material.materia,
+            disciplinas.get(material)?.nome,
             material.modulo,
             material.assunto,
             material.observacao,
@@ -193,7 +198,7 @@ export default function CentroMateriais() {
     pesquisa,
     filtroMateria,
     filtroModulo,
-    materias,
+    disciplinas,
   ]);
 
   const grupos = useMemo(() => {
@@ -210,9 +215,7 @@ export default function CentroMateriais() {
         material.modulo || "Geral";
       // IDs estáveis identificam a matéria atual; grafias históricas conhecidas
       // aparecem no mesmo grupo, sem mesclar assuntos ou módulos diferentes.
-      const nomeMateria = materias.find((item) => item.id === material.materiaId)?.nome
-        ?? materias.find((item) => chaveDaMateria(item.nome) === chaveDaMateria(material.materia))?.nome
-        ?? material.materia;
+      const nomeMateria = disciplinas.get(material)?.nome ?? material.materia;
 
       if (!mapa.has(nomeMateria)) {
         mapa.set(nomeMateria, new Map());
@@ -244,7 +247,7 @@ export default function CentroMateriais() {
     return Array.from(mapa.entries()).sort(([a], [b]) =>
       a.localeCompare(b, "pt-BR")
     );
-  }, [materiaisFiltrados, materias]);
+  }, [materiaisFiltrados, disciplinas]);
 
   useEffect(() => {
     carregarMateriais();
@@ -762,10 +765,12 @@ export default function CentroMateriais() {
             />
 
             <select
+              aria-label="Filtrar por matéria"
               value={filtroMateria}
-              onChange={(evento) =>
-                setFiltroMateria(evento.target.value)
-              }
+              onChange={(evento) => {
+                setFiltroMateria(evento.target.value);
+                setFiltroModulo("");
+              }}
             >
               <option value="">
                 Todas as matérias
@@ -774,7 +779,7 @@ export default function CentroMateriais() {
               {materias.map((item) => (
                 <option
                   key={item.id}
-                  value={item.nome}
+                  value={item.id}
                 >
                   {item.nome}
                 </option>
@@ -782,6 +787,7 @@ export default function CentroMateriais() {
             </select>
 
             <select
+              aria-label="Filtrar por módulo"
               value={filtroModulo}
               onChange={(evento) =>
                 setFiltroModulo(evento.target.value)
@@ -792,21 +798,7 @@ export default function CentroMateriais() {
                 Todos os módulos
               </option>
 
-              {materias
-                .find((item) => item.nome === filtroMateria)
-                ? listarModulosDaMateria(
-                    materias.find(
-                      (item) => item.nome === filtroMateria
-                    )!
-                  ).map((item) => (
-                    <option
-                      key={item.id}
-                      value={item.nome}
-                    >
-                      {item.nome}
-                    </option>
-                  ))
-                : null}
+              {modulosBiblioteca.map(nome => <option key={nome} value={nome}>{nome}</option>)}
             </select>
           </div>
 

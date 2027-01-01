@@ -133,34 +133,23 @@ export default function Estudos() {
   const fonte = fonteEstudoAtiva(configuracoes);
   const trilhaRdcAtiva = !fonte && ehGradeSoldadoPMPE(configuracoes);
   const visiveis = useMemo(() => materiasVisiveisNosEstudos(materias, configuracoes), [materias, configuracoes]);
-  const materiasFiltradas = useMemo(() => {
-    const termo = normalizarTexto(busca);
-    if (!termo) return visiveis;
-
-    return visiveis
-      .map((materia) => ({
-        ...materia,
-        modulos: (materia.modulos ?? [])
-          .map((modulo) => ({
-            ...modulo,
-            assuntos: modulo.assuntos.filter(
-              (assunto) =>
-                normalizarTexto(materia.nome).includes(termo) ||
-                normalizarTexto(modulo.nome).includes(termo) ||
-                normalizarTexto(assunto.nome).includes(termo) ||
-                (assunto.aulas ?? []).some((aula) => normalizarTexto(aula.nome).includes(termo)) ||
-                (assunto.tarefas ?? []).some((tarefa) => normalizarTexto(tarefa.nome).includes(termo))
-            ),
-          }))
-          .filter(
-            (modulo) =>
-              modulo.assuntos.length > 0 ||
-              normalizarTexto(materia.nome).includes(termo) ||
-              normalizarTexto(modulo.nome).includes(termo)
-          ),
-      }))
-      .filter((materia) => (materia.modulos ?? []).length > 0);
-  }, [visiveis, busca]);
+  // A busca e os cartões devem usar as mesmas aulas, nomes anteriores e assuntos.
+  const termoBusca = normalizarTexto(busca).replace(/\bsilabas\b/g,"silaba");
+  const catalogo = useMemo(() => new Map(visiveis.map(materia => [
+    materia.id, listarAssuntosUnificadosComModulo(materias.find(m => m.id === materia.id) ?? materia)
+  ])), [materias, visiveis]);
+  const resultados = useMemo(() => {
+    if (!termoBusca) return catalogo;
+    const contem = (nome: string) => normalizarTexto(nome).includes(termoBusca);
+    return new Map(visiveis.map(materia => [materia.id, (catalogo.get(materia.id) ?? []).filter(
+      ({modulo, assunto}) => contem(materia.nome) || contem(modulo.nome) || contem(assunto.nome) ||
+        assunto.nomesAlternativos?.some(contem) || assunto.aulas?.some(aula => contem(aula.nome)) ||
+        assunto.tarefas?.some(tarefa => contem(tarefa.nome))
+    )]));
+  }, [catalogo, termoBusca, visiveis]);
+  const materiasFiltradas = useMemo(() => !termoBusca ? visiveis : visiveis.filter(m =>
+    resultados.get(m.id)?.length || normalizarTexto(m.nome).includes(termoBusca)
+  ), [visiveis, resultados, termoBusca]);
 
   const [avisoMissao, setAvisoMissao] = useState(false);
   const [focoMissao, setFocoMissao] = useState<string | null>(null);
@@ -204,9 +193,9 @@ export default function Estudos() {
 
 
   function alternarModulo(materiaId: string, moduloId: string) {
-    const chave = `${materiaId}:${moduloId}`;
+    const chave = (termoBusca ? "busca:" : "") + `${materiaId}:${moduloId}`;
     setModulosFechados((atual) => {
-      const fechadoAtual = atual[chave] ?? true;
+      const fechadoAtual = atual[chave] ?? !termoBusca;
       return { ...atual, [chave]: !fechadoAtual };
     });
   }
@@ -682,9 +671,9 @@ export default function Estudos() {
         const modulosOriginais = materia.modulos ?? [];
         const unificar = true;
         const modulosExibidos = modulosOriginais.length ? [{ ...modulosOriginais[0], nome: "Assuntos",
-          assuntos: listarAssuntosUnificadosComModulo(materias.find(m => m.id === materia.id) ?? materia)
+          assuntos: (resultados.get(materia.id) ?? [])
             .map(({assunto}) => assunto) }] : [];
-        const todos = modulosExibidos.flatMap((m) => m.assuntos);
+        const todos = (catalogo.get(materia.id) ?? []).map(({assunto}) => assunto);
         const concluidos = todos.filter(conteudoConcluido).length;
         const progresso = calcularProgressoAssuntos(todos).percentual;
         return (
@@ -709,8 +698,8 @@ export default function Estudos() {
                 const moduloCurso = moduloGerenciadoPorCurso(modulo);
                 const feitos = modulo.assuntos.filter(conteudoConcluido).length;
                 const pct = calcularProgressoAssuntos(modulo.assuntos).percentual;
-                const chaveModulo = `${materia.id}:${modulo.id}`;
-                const moduloFechado = modulosFechados[chaveModulo] ?? true;
+                const chaveModulo = (termoBusca ? "busca:" : "") + `${materia.id}:${modulo.id}`;
+                const moduloFechado = modulosFechados[chaveModulo] ?? !termoBusca;
                 return (
                   <section key={modulo.id} className={`conteudos-modulo-card${moduloFechado ? " fechado" : ""}`}>
                     <header className="conteudos-modulo-topo">

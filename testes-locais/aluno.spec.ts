@@ -1548,3 +1548,47 @@ test("segunda alteração atualiza a janela existente e respeita a versão de ou
   }
   expect(metodos).toEqual(["POST","PATCH"]);
 });
+
+test("biblioteca após mudança de grade mantém os links, o módulo pessoal e o filtro da matéria", async ({page,context}) => {
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context, origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const assunto = {id:"individual:historico-portugues-silaba",nome:"Sílaba",idsLegados:["portugues-silaba"],
+    origemConteudo:"manual",prioridade:"media",concluido:true,
+    aulas:[1,2].map(n=>({id:"pt-"+n,nome:"Parte "+n,ordem:n,concluida:true}))};
+  estado.materias = [{id:"curso-pt",nome:"Língua Portuguesa",idsLegados:["portugues"],assuntos:[assunto],
+    modulos:[{id:"modulo-pessoal-curso-pt",nome:"Meus assuntos",ordem:0,assuntos:[assunto]}]},
+    {id:"outra",nome:"Outra matéria",assuntos:[]}];
+  estado.syncRevision++;
+  await page.route("https://estudo-local.invalid/rest/v1/materiais**", rota=>rota.fulfill({json:[
+    {id:"link-antigo",tipo:"link",nome:"Questões",materia:"Português",assunto:"Sílaba",
+      dados:{materiaId:"portugues",assuntoId:"portugues-silaba",modulo:"Fonologia"},
+      url_externa:"https://example.invalid/questoes",created_at:"2026-01-01"},
+    {id:"outro-link",tipo:"link",nome:"Outra lista",materia:"Outra matéria",assunto:"Outro",
+      dados:{materiaId:"outra",modulo:"Geral"},url_externa:"https://example.invalid/outro",created_at:"2026-01-02"}
+  ]}));
+  const premio = page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click();});
+  await page.goto("/central-estudos");
+  await page.locator(".central-estudos-tipos button").filter({hasText:"Revisão"}).click();
+  const campos = page.locator(".central-estudos-formulario select");
+  await campos.first().selectOption({label:"Língua Portuguesa"});
+  await campos.nth(1).selectOption({label:"Sílaba"});
+  await expect(page.locator(".central-topicos summary")).toContainText("2 de 2 vistas");
+  await expect(page.locator(".materiais-assunto-info strong")).toHaveText("Questões");
+  await page.goto("/estudos");
+  await page.getByPlaceholder("Pesquisar matéria, módulo ou assunto").fill("SÍLABAS");
+  await page.getByRole("button",{name:"Ver perfil",exact:true}).click();
+  await expect(page.locator(".materiais-assunto-info strong")).toHaveText("Questões");
+  await page.goto("/materiais");
+  const filtro = page.getByLabel("Filtrar por matéria",{exact:true});
+  await filtro.selectOption({label:"Língua Portuguesa"});
+  const modulo = page.getByLabel("Filtrar por módulo",{exact:true});
+  await modulo.selectOption({label:"Fonologia"});
+  await expect(page.locator(".material-info strong")).toHaveText("Questões");
+  await filtro.selectOption({label:"Outra matéria"});
+  await expect(modulo).toHaveValue("");
+  await expect(page.locator(".material-info strong")).toHaveText("Outra lista");
+});
