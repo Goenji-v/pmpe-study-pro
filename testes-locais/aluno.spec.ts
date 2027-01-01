@@ -1592,3 +1592,50 @@ test("biblioteca após mudança de grade mantém os links, o módulo pessoal e o
   await expect(modulo).toHaveValue("");
   await expect(page.locator(".material-info strong")).toHaveText("Outra lista");
 });
+
+test("Fonologia agrupa as aulas da Rota sem mudar revisões nem esconder o curso RDC", async ({page,context})=>{
+  const nuvem = nuvemSimulada();
+  await nuvem.conectar(context,origemLocal);
+  await entrar(page);
+  await expect(nuvemBotao(page)).toHaveClass(/cloud-status-sincronizado/);
+  const estado = nuvem.ler()!;
+  const nomes = ["Sílaba","Fonemas, letras e sons da fala","Dígrafo e encontro consonantal","Encontros vocálicos"];
+  const assuntos = [...nomes,"Verbos"].map((nome,i)=>({
+    nome, id:"individual:historico-"+i, prioridade:"media", concluido:i<4, origemConteudo:"manual",
+    aulas:[1,2].map(n=>({id:"aula-"+i+"-"+n,nome:"Parte "+n,ordem:n,concluida:i<4,
+      url:"https://"+(i<4?"rotapolicial.curseduca.pro":"app.resumodoconcurseiro.com.br")+"/m/"+i+"/"+n}))
+  }));
+  estado.materias=[{id:"pt",nome:"Língua Portuguesa",assuntos,
+    modulos:[{id:"modulo-pessoal-pt",nome:"Meus assuntos",ordem:1,assuntos}]}];
+  estado.syncRevision++;
+  const revisoes = structuredClone(estado.revisoes);
+  const premio = page.getByRole("button",{name:"Fechar recompensa de login"});
+  await page.addLocatorHandler(premio,async()=>{await premio.click()});
+  await page.goto("/estudos");
+  const busca = page.getByPlaceholder("Pesquisar matéria, módulo ou assunto");
+  await busca.fill("Fonologia");
+  const grupo = page.locator(".conteudos-grupo-agregado");
+  await expect(grupo.locator(".conteudos-grupo-progresso")).toContainText("4 assuntos · 8 de 8 aulas vistas");
+  await expect(grupo.locator(".sp-nome")).toHaveCount(4);
+  await busca.fill("Rota do Policial");
+  await expect(grupo.locator(".sp-nome")).toHaveCount(4);
+  const silaba = grupo.locator(".sp-assunto").filter({hasText:"Sílaba"});
+  await silaba.getByRole("button",{name:/Ver 2 aulas/}).click();
+  await expect(silaba.locator(".sp-origem-aula")).toHaveText(["Rota do Policial","Rota do Policial"]);
+  await silaba.getByRole("button",{name:"Ver perfil",exact:true}).click();
+  await expect(page.locator(".perfil-assunto-links .sp-origem-aula")).toHaveCount(2);
+  await page.goto("/central-estudos");
+  await page.locator(".central-estudos-tipos button").filter({hasText:"Revisão"}).click();
+  const campos = page.locator(".central-estudos-formulario select");
+  await campos.first().selectOption({label:"Língua Portuguesa"});
+  await expect(campos.nth(1).locator('optgroup[label="Fonologia"] option')).toHaveCount(4);
+  for (const nome of [...nomes,"Verbos"]) {
+    await campos.nth(1).selectOption({label:nome});
+    const origem = nome==="Verbos"?"RDC":"Rota do Policial";
+    await expect(page.locator(".central-topicos .sp-origem-aula")).toHaveText([origem,origem]);
+    await page.locator(".central-topicos").getByRole("radio").last().check();
+    await expect(page.locator(".central-assunto-escolhido .sp-origem-aula")).toHaveText(origem);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  expect(nuvem.ler()?.revisoes).toEqual(revisoes);
+});

@@ -1,3 +1,5 @@
+import { OrigemAula } from "../../components/OrigemAula";
+import { origemDaAula } from "../../utils/origemAula";
 import { progressoAnterior } from "../../utils/lixeira";
 import { useLixeira, useDesfazerConclusao } from "../../hooks/useLixeira";
 import Lixeira from "../../components/Lixeira";
@@ -17,7 +19,7 @@ import { calcularProgressoAssuntos, conteudoConcluido } from "../../services/con
 import { ehGradeSoldadoPMPE } from "../../utils/completarConteudosSoldadoPMPE";
 import { localizarDestinoVisivel, materiasVisiveisNosEstudos } from "../../utils/destinoMissaoVisivel";
 import type { MissaoPlano } from "../../data/planoPMPE";
-import { agruparAssuntosParaExibicao } from "../../utils/auditoriaAgrupamentoAssuntos";
+import { agruparAssuntosParaExibicao, posicaoFonologia } from "../../utils/auditoriaAgrupamentoAssuntos";
 import {
   materiaTemCursoImportado,
   moduloGerenciadoPorCurso,
@@ -143,7 +145,8 @@ export default function Estudos() {
     const contem = (nome: string) => normalizarTexto(nome).includes(termoBusca);
     return new Map(visiveis.map(materia => [materia.id, (catalogo.get(materia.id) ?? []).filter(
       ({modulo, assunto}) => contem(materia.nome) || contem(modulo.nome) || contem(assunto.nome) ||
-        assunto.nomesAlternativos?.some(contem) || assunto.aulas?.some(aula => contem(aula.nome)) ||
+        (contem("Fonologia") && posicaoFonologia(materia.nome, assunto.nome) >= 0) ||
+        assunto.nomesAlternativos?.some(contem) || assunto.aulas?.some(aula => contem(aula.nome) || contem(origemDaAula(aula) ?? "")) ||
         assunto.tarefas?.some(tarefa => contem(tarefa.nome))
     )]));
   }, [catalogo, termoBusca, visiveis]);
@@ -165,15 +168,14 @@ export default function Estudos() {
     if (!destino) { setFocoMissao(null); return; }
     const { materia, modulo, assunto } = destino;
     const modulos = materia.modulos ?? [];
-    const unificado = trilhaRdcAtiva && modulos.some(m => m.nome === "Aulas do RDC");
-    const moduloExibido = unificado ? modulos[0] : modulo;
-    const assuntos = unificado ? modulos.flatMap(m => m.assuntos) : modulo.assuntos;
-    const grupos = agruparAssuntosParaExibicao(materia.nome, moduloExibido.id, assuntos);
+    const moduloExibido = modulos[0] ?? modulo;
+    const assuntos = (catalogo.get(materia.id) ?? []).map(item => item.assunto);
+    const grupos = agruparAssuntosParaExibicao(materia.nome, moduloExibido.id, assuntos, trilhaRdcAtiva);
     const grupo = grupos.find(g => g.assuntos.some(a => a.id === assunto.id));
     setModulosFechados(atual => ({ ...atual, [`${materia.id}:${moduloExibido.id}`]: false }));
     setAssuntosExpandidos(atual => ({ ...atual, [assunto.id]: true, ...(grupo ? { [grupo.chave]: true } : {}) }));
     setFocoMissao(assunto.id);
-  }, [estadoMissao, location.key, visiveis, trilhaRdcAtiva]);
+  }, [estadoMissao, location.key, visiveis, trilhaRdcAtiva, catalogo]);
 
   useEffect(() => {
     if (!focoMissao) return;
@@ -283,8 +285,8 @@ export default function Estudos() {
     const alvo = cadastro.assuntoId && entrada.find(({ assunto }) =>
       assunto.id === cadastro.assuntoId || assunto.origensUnificadas?.some(o => o.assuntoId === cadastro.assuntoId)
     )?.assunto;
-    const grupo = alvo && !trilhaRdcAtiva && agruparAssuntosParaExibicao(materia.nome, modulo.id,
-      entrada.map(item => item.assunto))
+    const grupo = alvo && agruparAssuntosParaExibicao(materia.nome, modulo.id,
+      entrada.map(item => item.assunto), trilhaRdcAtiva)
       .find(g => g.tipo !== "unico" && g.assuntos.some(a => a.id === alvo.id));
     setModulosFechados(anterior => ({ ...anterior, [chave]: false }));
     if (grupo) setAssuntosExpandidos(anterior => ({ ...anterior, [grupo.chave]: true }));
@@ -731,28 +733,28 @@ export default function Estudos() {
                       <>
                         <div className="conteudos-progresso conteudos-progresso-modulo"><div style={{ width: `${pct}%` }} /></div>
                         <div className="conteudos-assuntos">
-                          {(trilhaRdcAtiva
-                            ? modulo.assuntos.map(assunto => ({
-                                chave: assunto.id, titulo: assunto.nome, tipo: "unico" as const, assuntos: [assunto],
-                              }))
-                            : agruparAssuntosParaExibicao(materia.nome, modulo.id, modulo.assuntos)
-                          ).map((grupo) => (
+                          {agruparAssuntosParaExibicao(materia.nome, modulo.id, modulo.assuntos, trilhaRdcAtiva).map((grupo) => {
+                            const expandido = assuntosExpandidos[grupo.chave] ?? Boolean(termoBusca);
+                            const aulasGrupo = grupo.assuntos.flatMap(a => a.aulas ?? []);
+                            return (
                             <div key={grupo.chave} className={grupo.tipo === "unico" ? "conteudos-grupo-simples" : "conteudos-grupo-agregado"}>
                               {grupo.tipo !== "unico" && (
                                 <button
                                   type="button"
                                   className="conteudos-grupo-cabecalho"
-                                  aria-expanded={Boolean(assuntosExpandidos[grupo.chave])}
-                                  onClick={() => alternarAssunto(grupo.chave)}
+                                  aria-expanded={expandido}
+                                  onClick={() => setAssuntosExpandidos(atual => ({...atual,[grupo.chave]:!expandido}))}
                                 >
                                   <span className="conteudos-grupo-titulo">{grupo.titulo}</span>
                                   <span className="conteudos-grupo-progresso">
-                                    {grupo.assuntos.filter(conteudoConcluido).length} de {grupo.assuntos.length} {grupo.tipo === "partes" ? "aulas" : "assuntos"} · {Math.round(grupo.assuntos.filter(conteudoConcluido).length / grupo.assuntos.length * 100)}%
+                                    {grupo.titulo === "Fonologia" && aulasGrupo.length ? (
+                                      <>{grupo.assuntos.length} assuntos · {aulasGrupo.filter(a => a.concluida || a.progresso?.status === "concluida").length} de {aulasGrupo.length} aulas vistas</>
+                                    ) : <>{grupo.assuntos.filter(conteudoConcluido).length} de {grupo.assuntos.length} {grupo.tipo === "partes" ? "aulas" : "assuntos"} · {Math.round(grupo.assuntos.filter(conteudoConcluido).length / grupo.assuntos.length * 100)}%</>}
                                   </span>
-                                  <span aria-hidden="true">{assuntosExpandidos[grupo.chave] ? "▴" : "▾"}</span>
+                                  <span aria-hidden="true">{expandido ? "▴" : "▾"}</span>
                                 </button>
                               )}
-                              {(grupo.tipo === "unico" || assuntosExpandidos[grupo.chave]) && grupo.assuntos.map((assunto) => {
+                              {(grupo.tipo === "unico" || expandido) && grupo.assuntos.map((assunto) => {
                                 const moduloOrigem = modulosOriginais.find(m => m.assuntos.some(a => a.id === assunto.id));
                                 const modulo = moduloOrigem ?? modulosExibidos[0];
                                 const moduloCurso = moduloGerenciadoPorCurso(modulo);
@@ -835,6 +837,7 @@ export default function Estudos() {
                                           {historiaPernambuco ? `Subassunto ${indice + 1} · ` : `${indice + 1}. `}
                                           {aula.nome}
                                         </span>
+                                        <OrigemAula aula={aula}/>
                                       </label>
                                       {aula.url && <button type="button" onClick={() => window.open(aula.url, "_blank", "noopener,noreferrer")}>Abrir aula</button>}
                                     </div>
@@ -856,7 +859,7 @@ export default function Estudos() {
                         </div>
                               ); })}
                             </div>
-                          ))}
+                          ); })}
                           {modulo.assuntos.length === 0 && (pessoal && !trilhaFixa ?
                             <div className="sp-vazio">
                               <span>Adicione seu primeiro assunto para estudar e anexar materiais.</span>
@@ -1093,7 +1096,7 @@ function EditorAssuntoModal({
           <p>As aulas são etapas internas e não aparecem como assuntos separados no edital.</p>
           {aulas.map((aula, indice) => (
             <div key={aula.id} className="conteudos-editor-item">
-              <span>{indice + 1}. {aula.nome}</span>
+              <span>{indice + 1}. {aula.nome} <OrigemAula aula={aula}/></span>
               {!trilhaFixa && <button type="button" onClick={() => setAulas((atuais) => atuais.filter((item) => item.id !== aula.id))}>Remover</button>}
             </div>
           ))}

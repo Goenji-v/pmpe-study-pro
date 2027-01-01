@@ -1,3 +1,4 @@
+import { OrigemAula } from "../OrigemAula";
 import { useMemo } from 'react';
 import type { Assunto, Materia, Modulo } from '../../types';
 import { useApp } from '../../context/AppContext';
@@ -13,17 +14,19 @@ export default function PerfilAssunto({materia,modulo,assunto,fechar,adicionarMa
  const idsMateriais=useMemo(() => [
   ...(assunto.idsLegados??[]), ...(assunto.referenciasEdital??[])
  ],[assunto.idsLegados, assunto.referenciasEdital]);
- const links=[...(assunto.materiais??[]),...(assunto.pdf?[{id:'pdf',nome:'PDF do assunto',url:assunto.pdf,tipo:'pdf'}]:[]),...(assunto.aula?[{id:'aula',nome:'Aula',url:assunto.aula,tipo:'link'}]:[]),...(assunto.questoes?[{id:'questoes',nome:'Lista de questões',url:assunto.questoes,tipo:'link'}]:[]),...(assunto.aulas??[]).filter(a=>a.url).map(a=>({id:a.id,nome:a.nome,url:a.url!,tipo:'link'}))];
+ const aulas = assunto.aulas ?? [];
+ const links=[...(assunto.materiais??[]),...(assunto.pdf?[{id:'pdf',nome:'PDF do assunto',url:assunto.pdf,tipo:'pdf'}]:[]),...(assunto.aula && !aulas.some(a => a.url === assunto.aula)?[{id:'aula',nome:'Aula',url:assunto.aula,tipo:'link'}]:[]),...(assunto.questoes?[{id:'questoes',nome:'Lista de questões',url:assunto.questoes,tipo:'link'}]:[]),...(assunto.aulas??[]).filter(a=>a.url).map(a=>({id:a.id,nome:a.nome,url:a.url!,tipo:'link'}))];
  const visiveis = links.filter(l => /^https?:\/\//i.test(l.url)).filter((l,i,a)=>a.findIndex(x=>x.url===l.url)===i);
  return <PainelAssunto materia={materia.nome} modulo={modulo.nome} nome={assunto.nome}
   dados={metricas} fechar={fechar} adicionarMaterial={adicionarMaterial} materiais={<>
-   {visiveis.length > 0 && <div className="perfil-assunto-links">{visiveis.map(l =>
-    <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" onClick={e=>{
+   {visiveis.length > 0 && <div className="perfil-assunto-links">{visiveis.map(l => {
+    const aula = aulas.find(a => a.url === l.url);
+    return <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" onClick={e=>{
      if(l.tipo==='pdf'||ehLinkPdf(l.url)){
       e.preventDefault();
       abrirPdfInterno({id:[materia.id,assunto.id,l.id].join(":"),nome:l.nome,url:l.url});
      }
-    }}>{l.tipo==='pdf' ? <FileText size={18}/> : <ArrowUpRight size={18}/>} {l.nome}</a>)}</div>}
+    }}>{l.tipo==='pdf' ? <FileText size={18}/> : <ArrowUpRight size={18}/>} {aula?.nome || l.nome}{aula && <OrigemAula aula={aula}/>}</a>})}</div>}
    <MateriaisDoAssunto materia={materia.nome} materiaId={materia.id} modulo={modulo.nome} moduloId={modulo.id} assunto={assunto.nome} assuntoId={assunto.id} assuntoIdsLegados={idsMateriais} assuntoNomesAlternativos={assunto.nomesAlternativos} identidadeConteudoId={assunto.identidadeConteudo?.id} materiaIdsLegados={materia.idsLegados}/>
   </>}>
   {(assunto.anotacoes||assunto.resumo)&&<section><h3>Suas anotações</h3><p style={{whiteSpace:'pre-wrap'}}>{assunto.anotacoes||assunto.resumo}</p></section>}

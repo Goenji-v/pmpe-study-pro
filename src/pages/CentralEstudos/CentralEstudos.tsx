@@ -1,3 +1,5 @@
+import { OrigemAula } from "../../components/OrigemAula";
+import { agruparAssuntosParaExibicao } from "../../utils/auditoriaAgrupamentoAssuntos";
 import { useTutorialAtivo } from "../../components/Tutorial/useAbrirTutorial";
 import { Maximize2, Minimize2, ChevronDown, ExternalLink, Check } from "lucide-react";
 import { assuntoDaTrilhaRdc, ehGradeSoldadoPMPE } from "../../utils/completarConteudosSoldadoPMPE";
@@ -419,10 +421,17 @@ const [
     [materiaSelecionada]
   );
 
-  const assuntosDisponiveis = useMemo(
-    () => assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status !== "revisar").map(({ assunto }) => assunto),
-    [assuntosComModulo]
-  );
+  const opcoesDeAssunto = useMemo(() => {
+    const grupos = agruparAssuntosParaExibicao(materiaSelecionada?.nome ?? "", "central",
+      assuntosComModulo.map(item => item.assunto), true);
+    const fonologia = grupos.find(g => g.tipo === "tema");
+    const demais = grupos.filter(g => g !== fonologia).flatMap(g => g.assuntos);
+    return {
+      fonologia: fonologia?.assuntos ?? [],
+      comuns: demais.filter(a => a.identidadeConteudo?.status !== "revisar"),
+      separados: demais.filter(a => a.identidadeConteudo?.status === "revisar"),
+    };
+  }, [materiaSelecionada, assuntosComModulo]);
 
   const selecaoAssunto = useMemo(() => {
     const porAlias = assuntosComModulo.find(({assunto}) => assunto.id === estado.assuntoId ||
@@ -1263,26 +1272,15 @@ const [
                         : "Selecione primeiro a matéria"}
                     </option>
 
-                    {assuntosDisponiveis.map(
-                      (assunto) => (
-                        <option
-                          key={
-                            assunto.id
-                          }
-                          value={
-                            assunto.id
-                          }
-                        >
-                          {
-                            assunto.nome
-                          }
-                        </option>
-                      )
+                    {opcoesDeAssunto.fonologia.length > 0 && (
+                      <optgroup label="Fonologia">
+                        {opcoesDeAssunto.fonologia.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                      </optgroup>
                     )}
-                    {assuntosComModulo.some(({assunto}) => assunto.identidadeConteudo?.status === "revisar") && (
+                    {opcoesDeAssunto.comuns.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                    {opcoesDeAssunto.separados.length > 0 && (
                       <optgroup label="Assuntos separados">
-                        {assuntosComModulo.filter(({assunto}) => assunto.identidadeConteudo?.status === "revisar")
-                          .map(({assunto}) => <option key={assunto.id} value={assunto.id}>{assunto.nome}</option>)}
+                        {opcoesDeAssunto.separados.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
                       </optgroup>
                     )}
                   </select>
@@ -1290,6 +1288,7 @@ const [
                   {assuntoComAula ? (
                     <div className="central-assunto-escolhido">
                       <output aria-label="Assunto e aula">{assuntoComAula}</output>
+                      {aulaSelecionada && <OrigemAula aula={aulaSelecionada}/>}
                       {aulaSelecionada && !mostrarAulas && aulaVista(aulaSelecionada) &&
                         <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
                       {!estado.ativo && <button type="button" onClick={() => {
@@ -1333,7 +1332,7 @@ const [
                         <input type="radio" name="aula-da-sessao" value={aula.id}
                           checked={aulaSelecionada?.id === aula.id}
                           onChange={() => selecionarAula(aula.id)}/>
-                        <span>{titulo}
+                        <span>{titulo} <OrigemAula aula={aula}/>
                           {vista && <span className="central-topico-feito"><Check size={15} aria-hidden="true" /> Vista</span>}
                           {!vista && <small>{aula.progresso?.status === "em_andamento" ? "Em andamento" : "Ainda não vista"}</small>}
                           {!url && <small>Sem link de aula</small>}
